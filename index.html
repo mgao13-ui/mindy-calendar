@@ -35,9 +35,18 @@ html[data-theme=dark] .todochip{color:#5ee07f}
 .ev{position:absolute;border-radius:10px;padding:6px 9px;font-size:12.5px;line-height:1.35;color:var(--tx);cursor:pointer;overflow:hidden;word-break:break-word;overflow-wrap:anywhere}
 .ev .t{font-weight:600;display:block}
 .ev small{display:block;color:var(--mut);font-size:10.5px;margin-top:1px}
-.ev.folded{overflow:hidden}
-.ev .foldbtn{position:absolute;right:3px;bottom:2px;background:rgba(127,127,127,.25);color:var(--tx);border:0;border-radius:8px;font-size:10px;line-height:1;padding:2px 5px;cursor:pointer;z-index:5}
-.ev.expanded{z-index:30!important;box-shadow:var(--shadow)}
+.ev.thin{padding:1px 8px;border-radius:6px;font-size:11.5px;line-height:1.25}
+.ev.thin .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev.thin small{display:none}
+.ev.tiny{padding:0;border-radius:3px}
+.ev.tiny .t,.ev.tiny small{display:none}
+.tick{position:absolute;left:43px;width:5px;border-top:.5px solid var(--hour);opacity:.55;pointer-events:none}
+.tick.major{left:39px;width:9px;opacity:.9}
+.evpoint{position:absolute;height:0;cursor:pointer;z-index:26}
+.evpoint .dot{position:absolute;left:0;top:0;width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid var(--card);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.evpoint .stem{position:absolute;left:5px;top:0;width:14px;border-top:2px solid;transform:translateY(-50%);opacity:.75}
+.evpoint .plabel{position:absolute;left:22px;top:0;transform:translateY(-50%);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 24px);font-size:12.5px;font-weight:600;color:var(--tx);text-shadow:0 0 4px var(--card),0 0 4px var(--card)}
+.evpoint .plabel small{color:var(--mut);font-weight:400;font-size:10.5px;margin-left:5px}
 .nowline{position:absolute;left:48px;right:0;height:2px;background:var(--red);z-index:25;pointer-events:none}
 .nowline::before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--red)}
 .allday{margin:4px 0 10px 48px;font-size:12px;color:var(--mut)}
@@ -279,10 +288,12 @@ function render(){
  renderCanvas();
 }
 
-const HOUR_PX=54, GUTTER=48;
+const HOUR_PX=60, GUTTER=48; /* 1 分钟 = 1px，5 分钟一个 mark = 5px */
 const minsOf=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
+/* 时间点：没结束时间，或时长 ≤1 分钟（随手打卡那种）→ 圆点标记，不画条 */
+const isPoint=e=>!!e.start&&(!e.end||minsOf(e.end)-minsOf(e.start)<=1);
 function layoutOverlap(timed){
- const items=timed.map(e=>({e,s:minsOf(e.start),en:Math.max(minsOf(e.end||e.start),minsOf(e.start)+20)}))
+ const items=timed.filter(e=>!isPoint(e)).map(e=>({e,s:minsOf(e.start),en:minsOf(e.end)}))
   .sort((a,b)=>a.s-b.s||a.en-b.en);
  let cluster=[],clusterEnd=-1;
  const flush=()=>{const cols=[];cluster.forEach(it=>{let c=cols.findIndex(end=>end<=it.s);
@@ -295,29 +306,31 @@ function layoutOverlap(timed){
 }
 function hourLines(){
  let h='';
+ for(let m=5;m<24*60;m+=5)if(m%60)h+=`<div class="tick${m%30===0?' major':''}" style="top:${m/60*HOUR_PX}px"></div>`;
  for(let i=0;i<=24;i++){const label=i===0?'':i<12?i+' AM':i===12?'12 PM':i===24?'':(i-12)+' PM';
   h+=`<div class="hourline" style="top:${i*HOUR_PX}px"><b>${label}</b></div>`}
  return h;
 }
 function evHtml(it,leftCss,widthCss){
- const{e,s,en,col,ncol}=it;
- const top=s/60*HOUR_PX, durH=Math.max(24,(en-s)/60*HOUR_PX);
- const long=e.title.length>16||(en-s)<40&&e.title.length>9;
- // height:auto with min-height=duration -> title wraps fully visible; fold button collapses to duration height
+ const{e,s,en,col}=it;
+ /* 高度严格按时长：以 5 分钟为一档向下取整（5 分钟=5px），没有默认最小高度，
+    条的底边永不超过真实结束时间，不挨着的事件绝不碰到一起；太薄就只剩一条，文字点开详情看 */
+ const top=s/60*HOUR_PX, durH=Math.max(5,Math.floor((en-s)/5)*5/60*HOUR_PX);
+ const cls=durH<=10?' tiny':durH<30?' thin':'';
  const tags=tagsOf(e);
- return `<div class="ev" data-title="${esc(e.title)}" data-date="${e.date}" data-start="${e.start}"
-  style="top:${top}px;min-height:${durH}px;left:${leftCss};width:${widthCss};z-index:${col+2};${evStyle(e)}" title="${esc(e.title)}">
-  <span class="t">${esc(e.title)}</span><small>${e.start}${e.end?' – '+e.end:''}${tags.length?' · #'+esc(tags.join(' #')):''}</small>
-  ${long?`<button class="foldbtn" data-fold="1">折叠 ▴</button>`:''}</div>`;
+ return `<div class="ev${cls}" data-title="${esc(e.title)}" data-date="${e.date}" data-start="${e.start}"
+  style="top:${top}px;height:${durH}px;left:${leftCss};width:${widthCss};z-index:${col+2};${evStyle(e)}" title="${esc(e.title)}">
+  <span class="t">${esc(e.title)}</span><small>${e.start} – ${e.end}${tags.length?' · #'+esc(tags.join(' #')):''}</small></div>`;
+}
+function pointHtml(e,leftCss,widthCss){
+ const top=minsOf(e.start)/60*HOUR_PX,c=evColor(e),tags=tagsOf(e);
+ return `<div class="evpoint" data-title="${esc(e.title)}" data-date="${e.date}" data-start="${e.start}"
+  style="top:${top}px;left:${leftCss};width:${widthCss}" title="${esc(e.title)}">
+  <span class="dot" style="background:${c}"></span><span class="stem" style="border-color:${c}"></span>
+  <span class="plabel">${esc(e.title)}<small>${e.start}${tags.length?' · #'+esc(tags.join(' #')):''}</small></span></div>`;
 }
 function bindEvents(scopeEvs){
- $$('#view .ev').forEach(n=>{
-  const fb=n.querySelector('[data-fold]');
-  if(fb)fb.onclick=ev=>{ev.stopPropagation();
-   const folded=n.classList.toggle('folded');
-   n.classList.toggle('expanded',!folded);
-   n.style.height=folded?n.style.minHeight:'';
-   fb.textContent=folded?'展开 ▾':'折叠 ▴'};
+ $$('#view .ev,#view .evpoint').forEach(n=>{
   n.onclick=()=>{const e=scopeEvs.find(x=>x.title===n.dataset.title&&x.date===n.dataset.date&&x.start===n.dataset.start);
    if(e)openEvent(e)};
  });
@@ -345,6 +358,7 @@ function renderDay(){
   const left=`calc(${GUTTER}px + (100% - ${GUTTER+4}px) * ${it.col} / ${it.ncol})`;
   const width=`calc((100% - ${GUTTER+4}px) / ${it.ncol} - 3px)`;
   h+=evHtml(it,left,width)});
+ timed.filter(isPoint).forEach(e=>{h+=pointHtml(e,`${GUTTER+6}px`,`calc(100% - ${GUTTER+10}px)`)});
  h+=`</div><div class="reflect">${isToday(cur)?'Today':''}</div></div>`;
  $('#view').innerHTML=h;
  bindEvents(timed);bindTodos();
@@ -371,7 +385,11 @@ function renderWeek(){
   layoutOverlap(timed).forEach(it=>{
    const left=`calc(${GUTTER}px + (100% - ${GUTTER}px) * ${i} / 7 + (100% - ${GUTTER}px) / 7 * ${it.col} / ${it.ncol} + 2px)`;
    const width=`calc((100% - ${GUTTER}px) / 7 / ${it.ncol} - 4px)`;
-   h+=evHtml(it,left,width)})});
+   h+=evHtml(it,left,width)});
+  timed.filter(isPoint).forEach(e=>{
+   const left=`calc(${GUTTER}px + (100% - ${GUTTER}px) * ${i} / 7 + 8px)`;
+   const width=`calc((100% - ${GUTTER}px) / 7 - 10px)`;
+   h+=pointHtml(e,left,width)})});
  h+='</div></div>';
  $('#view').innerHTML=h;
  bindEvents(allTimed);bindDays();bindTodos();
@@ -409,7 +427,7 @@ let curEv=null;
 function openEvent(e){curEv=e;closeSheets();
  $('#evTitle').textContent=e.title;
  const tags=tagsOf(e),cal=calOf(e);
- $('#evMeta').textContent=(e.date||'')+(e.start?'  '+e.start+(e.end?'–'+e.end:''):'  全天')
+ $('#evMeta').textContent=(e.date||'')+(e.start?'  '+e.start+(e.end&&!isPoint(e)?'–'+e.end:''):'  全天')
   +(cal?'  ·  '+cal.name:'')+(tags.length?'  ·  #'+tags.join(' #'):'');
  $('#evNote').textContent=e.note||'（无备注）';
  $('#evToNote').style.display=e.note?'':'none';
