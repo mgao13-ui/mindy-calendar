@@ -178,6 +178,14 @@ html[data-theme=dark] .paper-cream,html[data-theme=dark] .paper-ribbed,html[data
 #bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:2px;background:var(--bar);backdrop-filter:blur(20px) saturate(1.6);padding:7px;border-radius:999px;box-shadow:var(--shadow);border:.5px solid var(--line);max-width:96vw;overflow-x:auto}
 #bar button{background:none;border:0;color:var(--tx);font-size:13px;font-weight:500;padding:8px 11px;border-radius:999px;cursor:pointer;white-space:nowrap}
 #bar button:active{background:var(--card2)}
+/* 阅读（默认）/ 修改 两模式：阅读时底部批注栏藏起、元素可点不可拖；点「修改」才出现工具栏并可拖/缩放/旋转 */
+body:not(.editing) #bar{display:none}
+body:not(.editing) .el{cursor:default;touch-action:auto;user-select:text}
+body:not(.editing) .el.sel{outline:none}
+body:not(.editing) .handle{display:none!important}
+body.editing .el{cursor:grab}
+#modeBtn{background:var(--card2);color:var(--tx);border:0;border-radius:999px;padding:7px 13px;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap;margin-right:8px}
+body.editing #modeBtn{background:var(--blue);color:#fff}
 #scrim{position:fixed;inset:0;background:rgba(0,0,0,.32);backdrop-filter:blur(2px);z-index:65;opacity:0;pointer-events:none;transition:opacity .28s}
 #scrim.open{opacity:1;pointer-events:auto}
 .sheet{position:fixed;top:0;right:0;bottom:0;z-index:70;width:min(430px,94vw);background:var(--card);color:var(--tx);border-radius:30px 0 0 30px;padding:22px 20px calc(22px + env(safe-area-inset-bottom));overflow:auto;box-shadow:-16px 0 44px rgba(0,0,0,.22);transform:translateX(106%);transition:transform .34s cubic-bezier(.32,.72,.24,1);visibility:hidden}
@@ -299,7 +307,7 @@ html[data-theme=dark] .switch span{background:#39393d}
  <button class="iconbtn" id="syncBtn" title="同步" aria-label="同步"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-13.7 5.7L4 15.5"/><polyline points="4 20 4 15.5 8.5 15.5"/><path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5"/><polyline points="20 4 20 8.5 15.5 8.5"/></svg></button><button class="iconbtn" id="themeBtn" title="浅色/深色" aria-label="浅色/深色"></button><button class="iconbtn" id="setBtn" title="设置" aria-label="设置"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button></div>
  <div class="row" style="margin-top:8px"><div class="seg" id="seg">
   <button data-v="day">Day</button><button data-v="week">Week</button><button data-v="month">Month</button><button data-v="year">Year</button>
- </div><span class="grow"></span><button id="docLibBtn">📚 文档库</button><span id="syncState" style="font-size:12px;color:var(--mut)"></span>
+ </div><span class="grow"></span><button id="modeBtn" title="阅读时链接和文档可直接点开；点修改后才能拖动、缩放、旋转">✏️ 修改</button><button id="docLibBtn">📚 文档库</button><span id="syncState" style="font-size:12px;color:var(--mut)"></span>
  <span id="saveState" title="编辑立刻存本机；有改动时每30秒自动同步 GitHub" style="font-size:12px;color:var(--mut);white-space:nowrap;margin-left:10px"></span></div>
 </header>
 <main id="stage"><div class="view" id="view"></div><div id="canvas"></div></main>
@@ -783,12 +791,37 @@ function openEvent(e){curEv=e;closeSheets();
 $('#evToNote').onclick=()=>{if(curEv&&curEv.note){addEl({type:'note',text:curEv.note,x:54,y:20,font:'hand',color:'#fff',fs:18});closeSheets()}};
 
 /* canvas */
-let selId=null;
+/* 默认阅读模式：链接/文档直接点开，元素不动，底部栏隐藏。
+   点「修改」进编辑模式：底部栏出现，可拖/缩放/旋转，但元素被钳在页面内、大小有上下限，丢不出页面。 */
+let selId=null,editMode=false;
+function setMode(on){editMode=!!on;document.body.classList.toggle('editing',editMode);
+ const b=$('#modeBtn');if(b)b.textContent=editMode?'✓ 完成':'✏️ 修改';
+ if(!editMode){selId=null;closeSheets()}renderCanvas()}
+$('#modeBtn').onclick=()=>setMode(!editMode);
+const clampNum=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+/* 页面保护：按元素实际占的宽高钳位置（整个元素留在页面里），字号/手写宽度/旋转也钳范围。
+   渲染时也跑一遍，之前拖出页面或放太大的元素会被拉回来。返回是否改过。 */
+function clampEl(el,n){let changed=false;const set=(k,v)=>{if(el[k]!==v){el[k]=v;changed=true}};
+ if(el.fs!=null)set('fs',clampNum(el.fs,11,64));
+ if(el.rot!=null)set('rot',clampNum(el.rot,-45,45));
+ if(el.type==='ink')set('w',clampNum(el.w||26,8,92));
+ const stage=$('#stage').getBoundingClientRect();
+ let wPct=8,hPct=4;
+ if(n&&stage.width>0){wPct=n.offsetWidth/stage.width*100;hPct=n.offsetHeight/stage.height*100}
+ if(el.type==='ink'&&el.w>100-el.x&&100-el.x>=8)set('w',100-el.x);
+ set('x',clampNum(el.x||0,0,Math.max(0,100-wPct)));
+ set('y',clampNum(el.y||0,0,Math.max(0,100-hPct)));
+ if(n){n.style.left=el.x+'%';n.style.top=el.y+'%';
+  if(el.type==='ink')n.style.width=el.w+'%';
+  n.style.transform=`rotate(${el.rot||0}deg)`;
+  const b=n.querySelector('.body');if(b&&el.fs)b.style.fontSize=el.fs+'px'}
+ return changed}
 const FONT_CSS={hand:'fonts/mindy.css',hand4:'fonts/aide.css',hand5:'fonts/danren.css',hand2:'fonts/weiwan.css'};
 const _fontLoaded={};
 function ensureFont(cls){const href=FONT_CSS[cls];if(!href||_fontLoaded[cls])return;_fontLoaded[cls]=1;const l=document.createElement('link');l.rel='stylesheet';l.href=href;document.head.appendChild(l)}
 function ensureAllFonts(){Object.keys(FONT_CSS).forEach(ensureFont)}
-function renderCanvas(){try{els().forEach(e=>ensureFont(e.font||'hand'))}catch(_){}
+let _clampDirty=false;
+function renderCanvas(){_clampDirty=false;try{els().forEach(e=>ensureFont(e.font||'hand'))}catch(_){}
  const c=$('#canvas');c.innerHTML='';
  els().forEach(el=>{
   const n=document.createElement('div');n.className='el'+(el.id===selId?' sel':'');
@@ -802,14 +835,22 @@ function renderCanvas(){try{els().forEach(e=>ensureFont(e.font||'hand'))}catch(_
   else if(el.type==='sticker')inner=`<div class="body" style="font-size:${el.fs||40}px">${esc(el.text)}</div>`;
   else inner=`<div class="body ${el.type==='vert'?'vert':''} ${el.font===undefined?'hand':el.font}" style="font-size:${el.fs||19}px;color:${el.color||'#fff'}">${esc(el.text)}</div>`;
   n.innerHTML=inner+'<div class="handle"></div>';
-  c.appendChild(n);dragify(n,el);
+  c.appendChild(n);
+  if(clampEl(el,n))_clampDirty=true;
+  n.querySelectorAll('img').forEach(im=>{if(!im.complete)im.onload=()=>{if(clampEl(el,n))save()}});
+  dragify(n,el);
   n.querySelectorAll('[data-mapmode]').forEach(b=>{
    b.addEventListener('pointerdown',e=>e.stopPropagation());
    b.addEventListener('click',e=>{e.stopPropagation();el.mapMode=b.dataset.mapmode;save();renderCanvas()})});
-  n.addEventListener('dblclick',()=>el.type==='doc'?openDoc(el):el.type==='ink'?openInk(el):openEdit(el));
-  n.addEventListener('click',e=>{if(el.type==='doc'&&e.detail===1&&selId===el.id)openDoc(el);
+  n.addEventListener('dblclick',()=>{if(!editMode)return;el.type==='doc'?openDoc(el):el.type==='ink'?openInk(el):openEdit(el)});
+  n.addEventListener('click',e=>{
+    if(!editMode){/* 阅读：文档直接打开；链接走 <a> 默认跳转；其余不动不选 */
+      if(el.type==='doc')openDoc(el);return}
+    if(e.target.closest('a'))e.preventDefault();/* 修改时点链接只选中，不跳走 */
+    if(el.type==='doc'&&e.detail===1&&selId===el.id)openDoc(el);
     selId=el.id;renderCanvas()});
  });
+ if(_clampDirty)save();
 }
 function linkHtml(el){
  const t=(el.text||'').trim();
@@ -916,23 +957,23 @@ async function resolvePhotos(el){
 function dragify(n,el){
  let sx,sy,ox,oy,moved,resize=false;
  n.addEventListener('pointerdown',e=>{
-  if(e.target.tagName==='A')return;
+  if(!editMode)return;/* 阅读模式不拖、不缩放 */
+  if(e.target.closest('[data-mapmode]'))return;
   resize=e.target.classList.contains('handle');moved=false;
   sx=e.clientX;sy=e.clientY;ox=el.x;oy=el.y;n.setPointerCapture(e.pointerId);
   const stage=$('#stage').getBoundingClientRect();
   const mv=ev=>{const dx=(ev.clientX-sx)/stage.width*100,dy=(ev.clientY-sy)/stage.height*100;
     if(Math.abs(dx)+Math.abs(dy)>.3)moved=true;
-    if(resize&&el.type==='ink'){el.w=Math.max(8,Math.min(70,(el.w||26)+dx));n.style.width=el.w+'%'}
-    else if(resize){el.fs=Math.max(11,Math.min(64,(el.fs||19)+dx*1.2))}
-    else{el.x=Math.max(0,Math.min(92,ox+dx));el.y=Math.max(0,Math.min(96,oy+dy))}
-    n.style.left=el.x+'%';n.style.top=el.y+'%';if(el.type==='ink')n.style.width=(el.w||26)+'%';
-    const b=n.querySelector('.body');if(b&&resize)b.style.fontSize=el.fs+'px'};
+    if(resize&&el.type==='ink'){el.w=clampNum((el.w||26)+dx,8,Math.min(92,100-el.x))}
+    else if(resize){el.fs=clampNum((el.fs||19)+dx*1.2,11,64)}
+    else{el.x=ox+dx;el.y=oy+dy}
+    clampEl(el,n);/* 拖到边就停住，整个元素不许出页面；缩放后也重新钳位 */};
   const up=()=>{n.removeEventListener('pointermove',mv);n.removeEventListener('pointerup',up);
     if(moved)save();renderCanvas()};
   n.addEventListener('pointermove',mv);n.addEventListener('pointerup',up);
  });
 }
-function addEl(p){const el=Object.assign({id:'e'+Date.now(),x:55,y:30,rot:0,fs:19,font:'hand',color:'#fff'},p);
+function addEl(p){if(!editMode)setMode(true);const el=Object.assign({id:'e'+Date.now(),x:55,y:30,rot:0,fs:19,font:'hand',color:'#fff'},p);
  els().push(el);selId=el.id;save();renderCanvas();return el}
 $$('#bar [data-add]').forEach(b=>b.onclick=()=>{
  const t=b.dataset.add;
@@ -954,7 +995,7 @@ function openEdit(el){ensureAllFonts();editing=el;closeSheets();$('#editSheet').
  $('#rot').value=el.rot||0;
  $$('#colors .sw').forEach(s=>s.classList.toggle('on',s.dataset.c===el.color))}
 $('#editSave').onclick=()=>{if(!editing)return;editing.text=$('#editText').value;
- editing.fs=+$('#fs').value;editing.rot=+$('#rot').value;save();closeSheets();renderCanvas()};
+ editing.fs=clampNum(+$('#fs').value,11,64);editing.rot=clampNum(+$('#rot').value,-45,45);save();closeSheets();renderCanvas()};
 $('#editDel').onclick=()=>{DB.canvases[canvasId()]=els().filter(e=>e.id!==editing.id);
  save();closeSheets();renderCanvas()};
 $$('#fonts button').forEach(b=>b.onclick=()=>{if(editing){editing.font=b.dataset.f;save();renderCanvas()}});
