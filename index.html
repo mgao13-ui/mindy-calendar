@@ -222,6 +222,53 @@ html[data-theme=dark] .paper-cream,html[data-theme=dark] .paper-ribbed,html[data
 #bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:2px;background:var(--bar);backdrop-filter:blur(20px) saturate(1.6);padding:7px;border-radius:999px;box-shadow:var(--shadow);border:.5px solid var(--line);max-width:96vw;overflow-x:auto}
 #bar button{background:none;border:0;color:var(--tx);font-size:13px;font-weight:500;padding:8px 11px;border-radius:999px;cursor:pointer;white-space:nowrap}
 #bar button:active{background:var(--card2)}
+
+
+/* 日程详情三种呈现：小窗 / 全屏 / 右侧栏，按屏幕大小默认（手机全屏、中屏小窗、桌面右侧栏），手动选的按屏幕档记住 */
+#evSheet{transition:transform .34s cubic-bezier(.32,.72,.24,1),opacity .25s}
+#evSheet.ev-window{top:50%;right:auto;left:50%;bottom:auto;width:min(460px,94vw);max-height:min(86dvh,760px);border-radius:28px;transform:translate(-50%,-46%);opacity:0;box-shadow:0 24px 70px rgba(0,0,0,.32)}
+#evSheet.ev-window.open{transform:translate(-50%,-50%);opacity:1}
+#evSheet.ev-full{top:0;right:0;bottom:0;left:0;width:100vw;border-radius:0}
+#evSheet.ev-side{width:min(430px,94vw)}
+.evmode{display:inline-flex;background:var(--bg);border-radius:999px;padding:3px;gap:2px;margin-bottom:12px}
+.evmode button{border:0;background:none;color:var(--mut);font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border-radius:999px;cursor:pointer;min-height:32px}
+.evmode button.on{background:var(--card2);color:var(--tx);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+#evSheet h2{font-size:24px;line-height:1.3}
+.evfoot{position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom));display:flex;background:var(--card);border-top:.5px solid var(--line);margin:18px -20px calc(-22px - env(safe-area-inset-bottom));padding:6px 8px calc(8px + env(safe-area-inset-bottom))}
+.evfoot button{flex:1;border:0;background:none;color:var(--tx);font:inherit;font-size:12px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border-radius:16px;min-height:54px}
+.evfoot button .ic{font-size:20px;line-height:1}
+.evfoot button:active{background:var(--card2)}
+.evfoot button.danger{color:var(--danger)}
+#evEditForm{display:none;margin-top:10px}
+#evEditForm.open{display:block}
+#evEditForm .erow{display:flex;gap:8px}
+#evEditForm .erow>*{flex:1;min-width:0}
+#evEditForm input[type=date],#evEditForm input[type=time]{width:100%;background:var(--bg);border:0;border-radius:16px;color:var(--tx);padding:12px;font-size:15px;margin:5px 0;outline:none;font-family:inherit}
+@media(max-width:640px){.evfoot{margin-left:-16px;margin-right:-16px;bottom:calc(-84px - env(safe-area-inset-bottom));margin-bottom:calc(-84px - env(safe-area-inset-bottom))}
+ #evSheet.ev-window{width:calc(100vw - 20px)}}
+/* 编辑模式底部备注汇总：当前视图（日/周/月/年）所有日程备注一条条汇总 */
+#notesPanel{position:fixed;left:50%;transform:translate(-50%,16px);bottom:calc(76px + env(safe-area-inset-bottom));z-index:62;width:min(680px,96vw);max-height:min(56vh,560px);display:none;flex-direction:column;background:var(--card);color:var(--tx);border:.5px solid var(--line);border-radius:26px;box-shadow:var(--shadow);opacity:0;transition:opacity .22s,transform .22s}
+#notesPanel.open{display:flex;opacity:1;transform:translate(-50%,0)}
+body:not(.editing) #notesPanel{display:none!important}
+#notesPanel .nphead{display:flex;align-items:center;gap:8px;padding:14px 16px 8px;font-size:15px;font-weight:700}
+#notesPanel .nphead .cnt{color:var(--mut);font-weight:500;font-size:13px}
+#notesPanel .npclose{margin-left:auto;background:var(--card2);color:var(--tx);border:0;border-radius:999px;width:34px;height:34px;font-size:16px;cursor:pointer;flex:none}
+#notesList{overflow:auto;padding:4px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px}
+.npcard{background:var(--bg);border:.5px solid var(--line);border-radius:18px;padding:11px 13px 9px}
+.npcard .npnote{white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.6;color:var(--tx)}
+.npcard .npfoot{display:flex;align-items:flex-end;gap:6px;margin-top:9px}
+.npcard .npbtns{display:flex;gap:6px;flex:none}
+.npcard .npbtns button{border:.5px solid var(--line);background:var(--card2);color:var(--tx);border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;min-height:34px}
+.npcard .npbtns button:active{transform:scale(.96)}
+.npcard .npsrc{margin-left:auto;text-align:right;color:var(--mut);font-size:11.5px;line-height:1.45;min-width:0}
+.npcard .npsrc b{color:var(--tx);font-weight:600}
+.npempty{color:var(--mut);font-size:14px;text-align:center;padding:26px 10px;line-height:1.7}
+.evrows{display:flex;flex-direction:column;gap:2px;margin:6px 0 2px}
+.evrow{display:flex;gap:10px;align-items:flex-start;padding:7px 2px;font-size:14.5px;line-height:1.5}
+.evrow .ic{flex:none;width:22px;text-align:center}
+.evrow a{color:var(--blue);text-decoration:none;word-break:break-all}
+@media(max-width:640px){#notesPanel{bottom:calc(142px + env(safe-area-inset-bottom));width:calc(100vw - 12px);max-height:52dvh}
+ .npcard .npbtns button{min-height:40px;padding:8px 14px}}
 /* 阅读（默认）/ 修改 两模式：阅读时底部批注栏藏起、元素可点不可拖；点「修改」才出现工具栏并可拖/缩放/旋转 */
 body:not(.editing) #bar{display:none}
 body:not(.editing) .el{cursor:default;touch-action:auto;user-select:text}
@@ -519,8 +566,13 @@ header .row{flex-wrap:wrap;row-gap:6px;min-width:0}
 <nav id="bar">
  <button data-add="note">✎ 批注</button><button data-add="sticky">便利贴</button><button data-add="sticker">贴纸</button>
  <button data-add="text">文字</button><button data-add="vert">竖字</button><button data-add="link">链接</button>
- <button data-add="ink">🖊 手写</button><button data-add="doc">📄 文档</button><button id="aiBtn">AI</button>
+ <button data-add="ink">🖊 手写</button><button data-add="doc">📄 文档</button><button id="notesBtn">📝 备注</button><button id="aiBtn">AI</button>
 </nav>
+<div id="notesPanel" aria-label="备注汇总">
+ <div class="nphead"><span id="npTitle">备注汇总</span><span class="cnt" id="npCnt"></span>
+ <button class="npclose" id="npClose" aria-label="关备注汇总">✕</button></div>
+ <div id="notesList"></div>
+</div>
 <nav id="bottomNav" aria-label="主导航">
  <button data-bv="day"><span class="ic">◉</span>日</button>
  <button data-bv="week"><span class="ic">▦</span>周</button>
@@ -593,11 +645,31 @@ header .row{flex-wrap:wrap;row-gap:6px;min-width:0}
  <button class="btn gray" onclick="closeSheets()">关</button>
 </div>
 
-<div class="sheet" id="evSheet"><h2 id="evTitle"></h2>
- <div class="evmeta" id="evMeta"></div>
+<div class="sheet" id="evSheet">
+ <div class="evmode" id="evModeSeg" role="tablist" aria-label="详情呈现方式">
+  <button data-em="window">小窗</button><button data-em="full">全屏</button><button data-em="side">右侧栏</button></div>
+ <h2 id="evTitle"></h2>
+ <div class="evrows" id="evRows"></div>
  <label>备注</label><div class="evnote" id="evNote"></div>
+ <div id="evEditForm">
+  <label>标题</label><input type="text" id="eeTitle">
+  <div class="erow"><div><label>日期</label><input type="date" id="eeDate"></div>
+  <div><label>开始</label><input type="time" id="eeStart"></div>
+  <div><label>结束</label><input type="time" id="eeEnd"></div></div>
+  <label>地址</label><input type="text" id="eeLoc" placeholder="地址（可空）">
+  <label>备注</label><textarea id="eeNote"></textarea>
+  <div><button class="btn" id="eeSave">保存</button>
+  <button class="btn gray" id="eeCancel">取消</button></div>
+  <p class="hint">编辑/删除只改这个 app 里的显示，不会改 Google 日历原件；同步过来时按这里改的显示。</p>
+ </div>
  <div><button class="btn" id="evToNote">转成批注</button>
  <button class="btn gray" onclick="closeSheets()">关</button></div>
+ <div class="evfoot">
+  <button id="evCopy"><span class="ic">⧉</span>复制</button>
+  <button id="evEdit"><span class="ic">✏️</span>编辑</button>
+  <button id="evShare"><span class="ic">↗</span>分享</button>
+  <button id="evDel" class="danger"><span class="ic">🗑</span>删除</button>
+ </div>
 </div>
 
 <div id="tokenModal"><div id="tokenCard">
@@ -743,7 +815,7 @@ function ghQueueClear(){localStorage.removeItem(GH_QUEUE_KEY)}
 function ghOfflineState(){setSaveState(navigator.onLine===false?'● 离线 · 已存本机，联网自动上传':'● 已存本机 · 待上传，30秒后重试')}
 function ghPayloadObj(){const priv=(DB.settings.repo||'')!=='mgao13-ui/mindy-calendar';
  return{canvases:DB.canvases,docs:DB.docs,docDeleted:DB.docDeleted||{},tagColors:DB.tagColors||{},
- todos:DB.todos||[],calendars:(DB.calendars||[]).map(c=>({id:c.id,name:c.name,color:c.color,colorManual:!!c.colorManual,colorSource:c.colorSource||'',enabled:c.enabled!==false,...(priv&&c.url?{url:c.url}:{})}))}}
+ todos:DB.todos||[],evOverrides:DB.evOverrides||{},calendars:(DB.calendars||[]).map(c=>({id:c.id,name:c.name,color:c.color,colorManual:!!c.colorManual,colorSource:c.colorSource||'',enabled:c.enabled!==false,...(priv&&c.url?{url:c.url}:{})}))}}
 const ghPayloadStr=()=>JSON.stringify(ghPayloadObj());
 ghLastPayload=ghPayloadStr();
 function setSaveState(t){const el=$('#saveState');if(el)el.textContent=t}
@@ -923,7 +995,7 @@ function render(){
    :(view==='year'?`${cur.getFullYear()}`:`${M[cur.getMonth()]} <span>${cur.getFullYear()}</span>`);
  }
  ({day:renderDay,week:renderWeek,month:renderMonth,year:renderYear})[view]();
- renderCanvas();
+ renderCanvas();if(notesOpen)renderNotesPanel();
 }
 
 const HOUR_PX=60; const gutterPx=()=>innerWidth<=640?40:48; let GUTTER=gutterPx(); /* 1 分钟 = 1px，5 分钟一个 mark = 5px */
@@ -1032,14 +1104,9 @@ function renderDay(){
   const width=`calc((100% - ${GUTTER+4}px) / ${it.ncol} - 3px)`;
   h+=evHtml(it,left,width,scale)});
  timed.filter(isPoint).forEach(e=>{h+=pointHtml(e,`${GUTTER+6}px`,`calc(100% - ${GUTTER+10}px)`,scale)});
- const descEvs=evs.filter(e=>(e.note||'').trim());
- const descHtml=descEvs.length?`<div class="descpanel" id="descPanel"><button class="dphead" id="descToggle">📝 今日备注 · ${descEvs.length} 条<span style="margin-left:auto;color:var(--mut)" id="descArrow">›</span></button><div class="dplist">`+descEvs.map((e,i)=>`<div class="dpitem"><div class="dpt"><span class="addot" style="display:inline-block;background:${evColor(e)};margin-right:6px"></span>${esc(e.title)}<small>${e.start?esc(e.start)+(e.end&&!isPoint(e)?'–'+esc(e.end):''):'全天'}</small></div><div class="dpn">${esc(e.note.trim())}</div><div class="dpbtns"><button data-dpnote="${i}">转为批注</button><button data-dphand="${i}">转手写</button></div></div>`).join('')+'</div></div>':'';
- h+=`</div>${splitDivHtml()}<div class="reflect">${descHtml}${isToday(cur)?'Today':''}</div></div>`;
+ h+=`</div>${splitDivHtml()}<div class="reflect">${isToday(cur)?'Today':''}</div></div>`;
  $('#view').innerHTML=h;
  bindEvents(timed);bindTodos();bindSplit();
- const dpT=$('#descToggle');if(dpT)dpT.onclick=()=>{const p=$('#descPanel');p.classList.toggle('open');$('#descArrow').textContent=p.classList.contains('open')?'⌄':'›'};
- $$('#view [data-dpnote]').forEach(b=>b.onclick=()=>{const e=descEvs[+b.dataset.dpnote];if(e)addEl({type:'note',text:e.note.trim(),x:56,y:12+(+b.dataset.dpnote)*9,font:'hand',color:'#fff',fs:17})});
- $$('#view [data-dphand]').forEach(b=>b.onclick=()=>{const e=descEvs[+b.dataset.dphand];if(e)addEl({type:'text',text:e.note.trim(),x:56,y:12+(+b.dataset.dphand)*9,font:'hand',color:'#fff',fs:23})});
  const setFold=v=>{collapseEmpty=v;localStorage.setItem('calCollapseEmpty',v?'1':'0');render()};
  const ft=$('#foldToggle');if(ft)ft.onclick=()=>setFold(!collapseEmpty);
  $$('#view [data-foldband]').forEach(b=>b.onclick=()=>setFold(false));
@@ -1113,15 +1180,99 @@ function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt
 
 
 let curEv=null;
+function evWhen(e){const d=parseD(e.date),WD2=['周日','周一','周二','周三','周四','周五','周六'];
+ return `${e.date} ${WD2[d.getDay()]}`+(e.start?'  '+e.start+(e.end&&!isPoint(e)?' – '+e.end:''):'  全天')}
 function openEvent(e){curEv=e;closeSheets();
  $('#evTitle').textContent=e.title;
  const tags=tagsOf(e),cal=calOf(e);
- $('#evMeta').textContent=(e.date||'')+(e.start?'  '+e.start+(e.end&&!isPoint(e)?'–'+e.end:''):'  全天')
-  +(cal?'  ·  '+cal.name:'')+(tags.length?'  ·  #'+tags.join(' #'):'');
+ let rows=`<div class="evrow"><span class="ic">🕐</span><span>${esc(evWhen(e))}</span></div>`;
+ if(e.loc)rows+=`<div class="evrow"><span class="ic">📍</span><span><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.loc)}" target="_blank" rel="noopener">${esc(e.loc)}</a></span></div>`;
+ if(cal)rows+=`<div class="evrow"><span class="ic"><span class="addot" style="display:inline-block;background:${esc(cal.color||'#888')}"></span></span><span>${esc(cal.name)}</span></div>`;
+ if(tags.length)rows+=`<div class="evrow"><span class="ic">🏷️</span><span>#${esc(tags.join(' #'))}</span></div>`;
+ $('#evRows').innerHTML=rows;
  $('#evNote').textContent=e.note||'（无备注）';
  $('#evToNote').style.display=e.note?'':'none';
+ $('#evEditForm').classList.remove('open');applyEvMode();
  $('#evSheet').classList.add('open');$('#scrim').classList.add('open')}
 $('#evToNote').onclick=()=>{if(curEv&&curEv.note){addEl({type:'note',text:curEv.note,x:54,y:20,font:'hand',color:'#fff',fs:18});closeSheets()}};
+async function copyText(t,btn){let ok=false;
+ try{await navigator.clipboard.writeText(t);ok=true}catch(e){
+  const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy')}catch(_){}ta.remove()}
+ if(btn){const o=btn.textContent;btn.textContent=ok?'已复制 ✓':'复制失败';setTimeout(()=>btn.textContent=o,1400)}
+ return ok}
+function evDetailText(e){const cal=calOf(e),tags=tagsOf(e);
+ return [e.title,evWhen(e),e.loc?'📍 '+e.loc:'',cal?cal.name:'',tags.length?'#'+tags.join(' #'):'',
+  e.note?'\n'+e.note.trim():''].filter(Boolean).join('\n')}
+$('#evCopy').onclick=e=>{if(curEv)copyText(evDetailText(curEv),e.currentTarget)};
+$('#evShare').onclick=async e=>{if(!curEv)return;const t=evDetailText(curEv);
+ if(navigator.share){try{await navigator.share({title:curEv.title,text:t})}catch(_){}}
+ else copyText(t,e.currentTarget)};
+/* 本地编辑/删除覆盖层：iCal 同步换新数据后仍按覆盖显示，不动 Google 原件 */
+DB.evOverrides=DB.evOverrides||{};
+const evKey=e=>e.uid||[e.date,e.title,e.start||''].join('|');
+function applyEvOverrides(){const ov=DB.evOverrides||{};
+ DB.events=DB.events.filter(e=>!(ov[evKey(e)]||{}).deleted)
+  .map(e=>{const o=ov[evKey(e)];return o&&o.edit?Object.assign({},e,o.edit):e})}
+applyEvOverrides();
+$('#evEdit').onclick=()=>{if(!curEv)return;const f=$('#evEditForm');
+ $('#eeTitle').value=curEv.title||'';$('#eeDate').value=curEv.date||'';
+ $('#eeStart').value=curEv.start||'';$('#eeEnd').value=curEv.end||'';
+ $('#eeLoc').value=curEv.loc||'';$('#eeNote').value=curEv.note||'';
+ f.classList.add('open');f.scrollIntoView({behavior:'smooth',block:'nearest'})};
+$('#eeCancel').onclick=()=>$('#evEditForm').classList.remove('open');
+$('#eeSave').onclick=()=>{if(!curEv)return;
+ const edit={title:$('#eeTitle').value.trim()||curEv.title,date:$('#eeDate').value||curEv.date,
+  start:$('#eeStart').value,end:$('#eeEnd').value,loc:$('#eeLoc').value.trim()||undefined,
+  note:$('#eeNote').value};
+ DB.evOverrides[evKey(curEv)]={edit};Object.assign(curEv,edit);
+ save();render();openEvent(curEv)};
+$('#evDel').onclick=()=>{if(!curEv)return;
+ if(!confirm('删除「'+curEv.title+'」？只从这个 app 里删，Google 日历原件还在。'))return;
+ DB.evOverrides[evKey(curEv)]={deleted:true};
+ DB.events=DB.events.filter(e=>e!==curEv);save();closeSheets();render()};
+/* 详情呈现：手机全屏 / 中屏（折叠内屏、iPad）小窗 / 桌面右侧栏；手动选的按屏幕档记住 */
+function evBucket(){return innerWidth<=640?'phone':innerWidth<=1100?'mid':'desk'}
+function evMode(){let m={};try{m=JSON.parse(localStorage.getItem('calEvModeBySize')||'{}')}catch(e){}
+ return m[evBucket()]||{phone:'full',mid:'window',desk:'side'}[evBucket()]}
+function applyEvMode(){const m=evMode(),sh=$('#evSheet');
+ sh.classList.remove('ev-window','ev-full','ev-side');sh.classList.add('ev-'+m);
+ $$('#evModeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.em===m))}
+$('#evModeSeg').onclick=e=>{const m=e.target.dataset&&e.target.dataset.em;if(!m)return;
+ let all={};try{all=JSON.parse(localStorage.getItem('calEvModeBySize')||'{}')}catch(_){}
+ all[evBucket()]=m;localStorage.setItem('calEvModeBySize',JSON.stringify(all));applyEvMode()};
+addEventListener('resize',()=>{if($('#evSheet').classList.contains('open'))applyEvMode()});
+
+
+/* 编辑模式底部「备注」：把当前视图范围里所有日程的备注汇总成一条条卡片。
+   日=当天、周=本周一到周日、月=这个月、年=这一年；备注是主体，
+   右下角小字标哪一天的哪个日程，可直接转为批注或复制。 */
+let notesOpen=false;
+function viewRange(){const a=new Date(cur),b=new Date(cur);
+ if(view==='week'){a.setDate(cur.getDate()-((cur.getDay()+6)%7));b.setTime(a.getTime());b.setDate(a.getDate()+6)}
+ else if(view==='month'){a.setDate(1);b.setMonth(cur.getMonth()+1,0)}
+ else if(view==='year'){a.setMonth(0,1);b.setMonth(11,31)}
+ return[dstr(a),dstr(b)]}
+function notesInView(){const[a,b]=viewRange();
+ return DB.events.filter(e=>e.date>=a&&e.date<=b&&(e.note||'').trim()&&(!calOf(e)||calOf(e).enabled!==false))
+  .sort((x,y)=>x.date.localeCompare(y.date)||(x.start||'').localeCompare(y.start||''))}
+function renderNotesPanel(){const p=$('#notesPanel');if(!p)return;
+ p.classList.toggle('open',notesOpen&&editMode);if(!notesOpen)return;
+ const list=notesInView(),label={day:'今天',week:'本周',month:'本月',year:'今年'}[view]||'';
+ $('#npTitle').textContent='备注汇总 · '+label;
+ $('#npCnt').textContent=list.length?list.length+' 条':'';
+ $('#notesList').innerHTML=list.length?list.map((e,i)=>
+  `<div class="npcard"><div class="npnote">${esc(e.note.trim())}</div>
+   <div class="npfoot"><div class="npbtns"><button data-npnote="${i}">转为批注</button><button data-npcopy="${i}">复制</button></div>
+   <div class="npsrc">${esc(evWhen(e))}<br><b>${esc(e.title)}</b></div></div></div>`).join('')
+  :`<div class="npempty">${label}的日程都没有备注。<br>备注写在 3x3 / Google 日历里，同步过来就会汇总到这里。</div>`;
+ $$('#notesList [data-npnote]').forEach(btn=>btn.onclick=()=>{const e=list[+btn.dataset.npnote];
+  if(e){addEl({type:'note',text:e.note.trim(),x:56,y:14+(+btn.dataset.npnote%6)*10,font:'hand',color:'#fff',fs:17});
+   const o=btn.textContent;btn.textContent='已贴到页面 ✓';setTimeout(()=>btn.textContent=o,1400)}});
+ $$('#notesList [data-npcopy]').forEach(btn=>btn.onclick=()=>{const e=list[+btn.dataset.npcopy];
+  if(e)copyText(e.note.trim(),btn)})}
+$('#notesBtn').onclick=()=>{notesOpen=!notesOpen;renderNotesPanel()};
+$('#npClose').onclick=()=>{notesOpen=false;renderNotesPanel()};
 
 /* canvas */
 /* 默认阅读模式：链接/文档直接点开，元素不动，底部栏隐藏。
@@ -1129,7 +1280,7 @@ $('#evToNote').onclick=()=>{if(curEv&&curEv.note){addEl({type:'note',text:curEv.
 let selId=null,editMode=false;
 function setMode(on){editMode=!!on;document.body.classList.toggle('editing',editMode);
  const b=$('#modeBtn');if(b)b.textContent=editMode?'✓ 完成':'✏️ 修改';
- if(!editMode){selId=null;closeSheets()}renderCanvas()}
+ if(!editMode){selId=null;notesOpen=false;closeSheets()}renderCanvas();renderNotesPanel()}
 $('#modeBtn').onclick=()=>setMode(!editMode);
 const clampNum=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 /* 页面保护：按元素实际占的宽高钳位置（整个元素留在页面里），字号/手写宽度/旋转也钳范围。
@@ -2052,7 +2203,7 @@ async function syncIcal(){
  if(okIds.length){
   /* 同步成功的日历换成新数据；关着的/失败的日历保留旧日程；无归属的种子日程清掉 */
   const kept=DB.events.filter(e=>e.calId&&!okIds.includes(e.calId));
-  DB.events=[...kept,...fetched];save();
+  DB.events=[...kept,...fetched];applyEvOverrides();save();
   $('#syncState').textContent='日历已同步 '+fetched.length+' 条'
    +(failed.length?'（'+failed.map(f=>f.name).join('、')+' 失败，保留旧的，原因在设置里）':'');
  }else{save();$('#syncState').textContent=errText+'。旧日程保留。'}}
@@ -2080,11 +2231,11 @@ function parseIcs(txt,cal){const out=[];
   const g=k=>{const m=b.match(new RegExp('^'+k+'[^:\\n]*:(.*)$','m'));return m?m[1].trim():''};
   const ds=parseIcsDt(g('DTSTART')),de=parseIcsDt(g('DTEND'));if(!ds)continue;
   const title=stripHtml(unesc(g('SUMMARY'))).replace(/\s*\n\s*/g,' '),
-   note=stripHtml(unesc(g('DESCRIPTION')));
+   note=stripHtml(unesc(g('DESCRIPTION'))),loc=stripHtml(unesc(g('LOCATION')));
   const cats=g('CATEGORIES').split(',').map(s=>s.trim()).filter(isValidTag);
   const tags=[...new Set([...cats,...extractTags(title+' '+note)])];
   let end=de?de.time:'';if(end==='00:00'&&de.date!==ds.date)end='23:59';
-  out.push({uid:g('UID')||undefined,date:ds.date,start:ds.time,end,title,note,tags,
+  out.push({uid:g('UID')||undefined,date:ds.date,start:ds.time,end,title,note,loc:loc||undefined,tags,
    eventColor:normColor(g('COLOR'))||undefined,calId:cal?cal.id:undefined,calColor:cal?cal.color:undefined,c:0})}
  return out}
 /* GitHub data sync like reader: data/calendar-data.json；自动保存见 save() 旁的30秒定时器 */
@@ -2102,7 +2253,7 @@ async function ghPull(){if(ghDirty){await ghPush();if(ghDirty){ghOfflineState();
   if(remote.canvases||Array.isArray(remote.calendars)){DB.canvases=remote.canvases||DB.canvases;const _mg=mergeDocsByTime(DB.docs,remote.docs||{},DB.docDeleted,remote.docDeleted);DB.docs=_mg.docs;DB.docDeleted=_mg.deleted;normalizeDocs();
    if(remote.tagColors)DB.tagColors=Object.fromEntries(
     Object.entries(remote.tagColors).filter(([t])=>isValidTag(t)));
-   if(remote.todos)DB.todos=remote.todos;
+   if(remote.todos)DB.todos=remote.todos;if(remote.evOverrides){DB.evOverrides=remote.evOverrides;applyEvOverrides()}
    if(Array.isArray(remote.calendars)){/* 按 id 合并：远端带 iCal 地址（私有仓库），本机已有地址不被空值覆盖 */
     const local={};(DB.calendars||[]).forEach(c=>local[c.id]=c);
     DB.calendars=remote.calendars.map(rc=>{const lc=local[rc.id]||{};
