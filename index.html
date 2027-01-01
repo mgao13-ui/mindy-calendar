@@ -980,7 +980,7 @@ let cur=new Date(); cur.setHours(0,0,0,0);
 let view='day';
 /* 日程颜色只跟随所属日历，不按标签上色 */
 let DB=JSON.parse(localStorage.getItem('calDiary')||'null')||{canvases:{},docs:{},events:[],settings:{}};
-DB.canvases=DB.canvases||{};DB.docs=DB.docs||{};DB.events=DB.events||[];DB.settings=DB.settings||{};
+DB.canvases=DB.canvases||{};DB.elDeleted=DB.elDeleted||{};DB.docs=DB.docs||{};DB.events=DB.events||[];DB.settings=DB.settings||{};
 delete DB.tagColors;DB.todos=DB.todos||[];
 /* 数据改存私有仓库（和读书一样，token 才能读写）；公开仓库只放代码，永远不存数据。
    旧版把仓库名单独存了 calGhRepo，迁移时必须连它一起改——之前只改 DB.settings、
@@ -1021,12 +1021,12 @@ DB.calendars.forEach((c,i)=>{c.id=c.id||'cal'+(i+1);c.name=c.name||'日历';c.co
  const SEED_TODO=['口语基线测试','听力基线测试','做年夜饭','Duolingo 第40部分'];
  DB.todos=DB.todos.filter(t=>!(t.date==='2026-12-31'&&SEED_TODO.includes(t.title)));
  Object.values(DB.canvases).forEach(list=>{for(let i=list.length-1;i>=0;i--)
-  if(list[i].id==='s1'||list[i].id==='s2')list.splice(i,1)});
+  if(list[i].id==='s1'||list[i].id==='s2'){DB.elDeleted=DB.elDeleted||{};DB.elDeleted[list[i].id]=Date.now();list.splice(i,1)}});
  localStorage.setItem('calDiary',JSON.stringify(DB))})();
 
 // 备注不再默认变批注：清掉之前点日程自动生成的备注批注，reflect 保留
 Object.values(DB.canvases).forEach(list=>{for(let i=list.length-1;i>=0;i--){const el=list[i];
- if(el.type==='note'&&el.x===54&&el.y===20&&DB.events.some(e=>e.note&&e.note===el.text))list.splice(i,1)}});
+ if(el.type==='note'&&el.x===54&&el.y===20&&DB.events.some(e=>e.note&&e.note===el.text)){tombstoneEl(el.id);list.splice(i,1)}}});
 /* 自动保存：编辑立刻存本机；GitHub 每30秒检查一次，有改动才推 */
 let ghDirty=false,ghPushing=false,ghSha=null,ghLastPayload=null;
 /* 离线队列：推不上去的 payload 存本机（跨刷新保留），联网自动上传，不被拉取覆盖 */
@@ -1036,7 +1036,7 @@ function ghQueueLoad(){try{return JSON.parse(localStorage.getItem(GH_QUEUE_KEY)|
 function ghQueueClear(){localStorage.removeItem(GH_QUEUE_KEY)}
 function ghOfflineState(){setSaveState(navigator.onLine===false?'● 离线 · 已存本机，联网自动上传':'● 已存本机 · 待上传，30秒后重试')}
 function ghPayloadObj(){const priv=normGhRepo(DB.settings.repo)!=='mgao13-ui/mindy-calendar';
- return{canvases:DB.canvases,docs:DB.docs,docDeleted:DB.docDeleted||{},
+ return{canvases:DB.canvases,elDeleted:DB.elDeleted||{},docs:DB.docs,docDeleted:DB.docDeleted||{},
  todos:DB.todos||[],evOverrides:DB.evOverrides||{},calDeleted:DB.calDeleted||[],
  calendars:(DB.calendars||[]).map(c=>({id:c.id,name:c.name,color:c.color,colorManual:!!c.colorManual,colorSource:c.colorSource||'',enabled:c.enabled!==false,...(priv&&c.url?{url:c.url}:{})}))}}
 const ghPayloadStr=()=>JSON.stringify(ghPayloadObj());
@@ -1062,6 +1062,8 @@ function canvasId(){const d=cur;
  if(view==='month')return `month:${d.getFullYear()}-${pad(d.getMonth()+1)}`;
  return 'year:'+d.getFullYear()}
 function els(){return DB.canvases[canvasId()]||(DB.canvases[canvasId()]=[])}
+/* 画布元素删除留墓碑（elDeleted），合并时不许被别的设备旧数据复活 */
+function tombstoneEl(id){DB.elDeleted=DB.elDeleted||{};DB.elDeleted[id]=Date.now()}
 const calOf=e=>(DB.calendars||[]).find(c=>c.id===e.calId);
 const evOn=s=>DB.events.filter(e=>e.date===s&&(!calOf(e)||calOf(e).enabled!==false))
  .sort((a,b)=>(a.start||'').localeCompare(b.start||''));
@@ -1324,7 +1326,7 @@ function todoStrip(dateStr,allEvs){
  const foldBtn=`<div class="foldwrap"><button class="foldbtn${collapseEmpty?' on':''}" id="foldToggle" aria-pressed="${collapseEmpty}" title="空着的时段折起来，一天不用滑很久">${collapseEmpty?'⇕ 展开全部':'⇕ 折叠空时段'}</button></div>`;
  return `<div class="alldayrow"><div class="alldayinner"><div class="alldaylabel">all-day<br><button class="todoadd" data-todoadd="${dateStr}" title="加一个已完成的 todo">＋</button></div>
  <div class="alldaychips">${chips}</div></div>${foldBtn}</div>`}
-function bindTodos(){$$('#view [data-todoadd]').forEach(b=>b.onclick=()=>{const t=prompt('加一个已完成的 todo');if(t){DB.todos.push({date:b.dataset.todoadd,title:t.trim(),done:true});save();render()}});
+function bindTodos(){$$('#view [data-todoadd]').forEach(b=>b.onclick=()=>{const t=prompt('加一个已完成的 todo');if(t){DB.todos.push({id:'t'+Date.now()+Math.floor(Math.random()*1e6),date:b.dataset.todoadd,title:t.trim(),done:true});save();render()}});
  $$('#view .todochip').forEach(b=>b.onclick=()=>{const t=DB.todos.find(x=>x.date===b.dataset.tododate&&x.title===b.dataset.todotitle);if(t&&confirm('取消打勾「'+t.title+'」？')){t.done=false;save();render()}})}
 function renderDay(){
  const s=dstr(cur),evs=evOn(s),all=evs.filter(e=>!e.start),timed=evs.filter(e=>e.start);
@@ -1562,7 +1564,7 @@ function renderCanvas(){_clampDirty=false;try{els().forEach(e=>ensureFont(e.font
    b.addEventListener('click',e=>{e.stopPropagation();toggleAm(el,n)})});
   n.querySelectorAll('[data-mapmode]').forEach(b=>{
    b.addEventListener('pointerdown',e=>e.stopPropagation());
-   b.addEventListener('click',e=>{e.stopPropagation();el.mapMode=b.dataset.mapmode;save();renderCanvas()})});
+   b.addEventListener('click',e=>{e.stopPropagation();el.mapMode=b.dataset.mapmode;el.updatedAt=Date.now();save();renderCanvas()})});
   n.addEventListener('dblclick',()=>{if(!editMode)return;el.type==='doc'?openDoc(el):el.type==='ink'?openInk(el):openEdit(el)});
   n.addEventListener('click',e=>{
     if(!editMode){/* 阅读：文档直接打开；链接走 <a> 默认跳转；其余不动不选 */
@@ -1749,11 +1751,11 @@ function dragify(n,el){
     else{el.x=ox+dx;el.y=oy+dy}
     clampEl(el,n);/* 拖到边就停住，整个元素不许出页面；缩放后也重新钳位 */};
   const up=()=>{n.removeEventListener('pointermove',mv);n.removeEventListener('pointerup',up);
-    if(moved)save();renderCanvas()};
+    if(moved){el.updatedAt=Date.now();save()}renderCanvas()};
   n.addEventListener('pointermove',mv);n.addEventListener('pointerup',up);
  });
 }
-function addEl(p){if(!editMode)setMode(true);const el=Object.assign({id:'e'+Date.now(),x:55,y:30,rot:0,fs:19,font:'hand',color:'#fff'},p);
+function addEl(p){if(!editMode)setMode(true);const el=Object.assign({id:'e'+Date.now()+Math.floor(Math.random()*1e6),x:55,y:30,rot:0,fs:19,font:'hand',color:'#fff',updatedAt:Date.now()},p);
  els().push(el);selId=el.id;save();renderCanvas();return el}
 $$('#bar [data-add]').forEach(b=>b.onclick=()=>{
  const t=b.dataset.add;
@@ -1775,12 +1777,12 @@ function openEdit(el){ensureAllFonts();editing=el;if(window._aiReady)closeAiPane
  $('#rot').value=el.rot||0;
  $$('#colors .sw').forEach(s=>s.classList.toggle('on',s.dataset.c===el.color))}
 $('#editSave').onclick=()=>{if(!editing)return;editing.text=$('#editText').value;
- editing.fs=clampNum(+$('#fs').value,11,64);editing.rot=clampNum(+$('#rot').value,-45,45);save();closeSheets();renderCanvas()};
-$('#editDel').onclick=()=>{DB.canvases[canvasId()]=els().filter(e=>e.id!==editing.id);
+ editing.fs=clampNum(+$('#fs').value,11,64);editing.rot=clampNum(+$('#rot').value,-45,45);editing.updatedAt=Date.now();save();closeSheets();renderCanvas()};
+$('#editDel').onclick=()=>{tombstoneEl(editing.id);DB.canvases[canvasId()]=els().filter(e=>e.id!==editing.id);
  save();closeSheets();renderCanvas()};
-$$('#fonts button').forEach(b=>b.onclick=()=>{if(editing){editing.font=b.dataset.f;save();renderCanvas()}});
+$$('#fonts button').forEach(b=>b.onclick=()=>{if(editing){editing.font=b.dataset.f;editing.updatedAt=Date.now();save();renderCanvas()}});
 $$('#colors .sw').forEach(s=>s.onclick=()=>{if(editing){editing.color=s.dataset.c;
- if(editing.type==='sticky')editing.bg=s.dataset.c;save();renderCanvas();
+ if(editing.type==='sticky')editing.bg=s.dataset.c;editing.updatedAt=Date.now();save();renderCanvas();
  $$('#colors .sw').forEach(x=>x.classList.toggle('on',x===s))}});
 $('#fs').oninput=e=>$('#fsVal').textContent=e.target.value;
 function closeSheets(){$$('.sheet').forEach(s=>s.classList.remove('open'));$('#scrim').classList.remove('open')}
@@ -1870,7 +1872,7 @@ function createDoc(tpl,parentId){const now=Date.now();
 function deleteDoc(d){if(!confirm('删除「'+d.title+'」？'))return;
  DB.docDeleted[d.id]=Date.now();delete DB.docs[d.id];
  docListAll().forEach(x=>{if(x.parentId===d.id)x.parentId=null});
- Object.keys(DB.canvases||{}).forEach(k=>{DB.canvases[k]=(DB.canvases[k]||[]).filter(e=>e.id!==d.id)});
+ tombstoneEl(d.id);Object.keys(DB.canvases||{}).forEach(k=>{DB.canvases[k]=(DB.canvases[k]||[]).filter(e=>e.id!==d.id)});
  localStorage.removeItem('calDocDraft:'+d.id);save();renderCanvas();renderDocLib()}
 function docDescendants(id){const out=new Set();let grew=true;
  while(grew){grew=false;docListAll().forEach(d=>{
@@ -2553,6 +2555,49 @@ function mergeRemoteCalendars(remote){
  return DB.calendars.some(c=>{const rc=remoteById[c.id];
    return!rc||(c.url&&!rc.url)})||
   remoteCals.some(rc=>deleted.has(rc.id))}
+
+/* 画布合并（拉/推共用）：按 canvas+元素 id 取并集，updatedAt 新的赢，
+   删除走 elDeleted 墓碑。之前拉取整表覆盖、推送只合并日历——
+   一台空/旧设备 autosave 就把别的设备贴的文档 chip 和文档全冲掉（2027-01-01 实锤）。
+   返回 true = 合并结果和远端不一致，本机有远端没有的，需要补推。 */
+function elTs(el){return el.updatedAt||(+String(el.id).replace(/^e/,''))||0}
+function mergeRemoteCanvases(remote){
+ const deleted={};
+ [remote.elDeleted||{},DB.elDeleted||{}].forEach(m=>Object.entries(m).forEach(([k,v])=>{
+  deleted[k]=Math.max(deleted[k]||0,+v||0)}));
+ const sortedDel={};Object.keys(deleted).sort().forEach(k=>sortedDel[k]=deleted[k]);
+ DB.elDeleted=sortedDel;
+ const keys=[...new Set([...Object.keys(DB.canvases||{}),
+  ...Object.keys(remote.canvases||{})])].sort();
+ const out={};
+ keys.forEach(k=>{
+  const byId={};
+  [...((remote.canvases||{})[k]||[]),...((DB.canvases||{})[k]||[])].forEach(el=>{
+   if(!el||!el.id)return;
+   const cur=byId[el.id];
+   if(!cur||elTs(el)>=elTs(cur))byId[el.id]=el});/* 本机后入列，同时间本机赢 */
+  const list=Object.values(byId).filter(el=>!(sortedDel[el.id]&&sortedDel[el.id]>=elTs(el)));
+  if(list.length)out[k]=list});/* 空 canvas 不留键，免得空设备也触发无谓推送 */
+ DB.canvases=out;
+ return JSON.stringify({c:out,d:sortedDel})!==
+  JSON.stringify({c:remote.canvases||{},d:remote.elDeleted||{}})}
+/* 全部数据合并：画布/文档/todo/日程覆盖/日历，拉和推都走这里，
+   空设备不许整表覆盖，旧设备不许冲掉新贴的元素。 */
+function mergeRemoteData(remote){
+ let need=mergeRemoteCanvases(remote);
+ const _mg=mergeDocsByTime(DB.docs,remote.docs||{},DB.docDeleted,remote.docDeleted);
+ DB.docs=_mg.docs;DB.docDeleted=_mg.deleted;normalizeDocs();
+ if(JSON.stringify({d:DB.docs,x:DB.docDeleted})!==
+    JSON.stringify({d:remote.docs||{},x:remote.docDeleted||{}}))need=true;
+ const todoKey=t=>t.id||(t.date+'|'+t.title);
+ const todos={};[...(remote.todos||[]),...(DB.todos||[])].forEach(t=>{if(t)todos[todoKey(t)]=t});
+ DB.todos=Object.values(todos);
+ if(JSON.stringify(DB.todos)!==JSON.stringify(remote.todos||[]))need=true;
+ DB.evOverrides=Object.assign({},remote.evOverrides||{},DB.evOverrides||{});
+ if(JSON.stringify(DB.evOverrides)!==JSON.stringify(remote.evOverrides||{}))need=true;
+ applyEvOverrides();
+ if(mergeRemoteCalendars(remote))need=true;
+ return need}
 async function ghPull(){if(ghDirty){await ghPush();if(ghDirty){ghOfflineState();return}}
  const j=await ghApi('GET');if(!j){if(ghDirty)ghOfflineState();return}ghSha=j.sha;
  try{const remote=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,'')))));
@@ -2561,13 +2606,12 @@ async function ghPull(){if(ghDirty){await ghPush();if(ghDirty){ghOfflineState();
    (o.calendars||[]).some(c=>c.url||(c.name&&c.name!=='Google 日历'))||(o.todos||[]).length;
   if(!hasData(remote)&&hasData(DB)){/* 远端是空的、本机有内容：不覆盖本机，改把本机推上去 */
    ghLastPayload=null;ghDirty=true;await ghPush();return}
-  if(remote.canvases||Array.isArray(remote.calendars)){DB.canvases=remote.canvases||DB.canvases;const _mg=mergeDocsByTime(DB.docs,remote.docs||{},DB.docDeleted,remote.docDeleted);DB.docs=_mg.docs;DB.docDeleted=_mg.deleted;normalizeDocs();
-   if(remote.todos)DB.todos=remote.todos;if(remote.evOverrides){DB.evOverrides=remote.evOverrides;applyEvOverrides()}
-   const needCalPush=mergeRemoteCalendars(remote);
+  if(remote.canvases||Array.isArray(remote.calendars)){
+   const needCalPush=mergeRemoteData(remote);
    persistGhLocal();localStorage.setItem('calDiary',JSON.stringify(DB));
    if(needCalPush){/* 本机日历/地址远端还没有：标脏补推，别当已保存吞掉 */
     ghLastPayload=null;ghDirty=true;ghQueueSave(ghPayloadStr());
-    setSaveState('● 日历配置待上传 · 同步中…');await ghPush()}
+    setSaveState('● 本机内容待上传 · 同步中…');await ghPush()}
    else{ghLastPayload=ghPayloadStr();ghDirty=false;ghQueueClear();setSaveState('✓ 已保存')}
    $('#syncState').textContent='GitHub 数据已拉取'}}catch(e){}}
 async function ghPush(){DB.settings.repo=normGhRepo(DB.settings.repo);
@@ -2577,11 +2621,11 @@ async function ghPush(){DB.settings.repo=normGhRepo(DB.settings.repo);
  if(navigator.onLine===false){ghOfflineState();return}
  ghPushing=true;setSaveState('保存中…');
  try{
-  /* 推之前先拉远端合并日历：空设备/旧设备不许把真实日历配置整表覆盖掉 */
+  /* 推之前先拉远端全量合并：空/旧设备不许把别的设备贴的 chip、文档、日历整表覆盖掉 */
   const g=await ghApi('GET');
   if(g){ghSha=g.sha;
    try{const remote=JSON.parse(decodeURIComponent(escape(atob(g.content.replace(/\n/g,'')))));
-    if(Array.isArray(remote.calendars))mergeRemoteCalendars(remote)}catch(e){}}
+    mergeRemoteData(remote);renderCanvas()}catch(e){}}
   const payloadStr=ghPayloadStr();
   const payload=JSON.parse(payloadStr);payload.updated=new Date().toISOString();
   const mkBody=()=>{const b={message:'calendar diary autosave',
@@ -2928,10 +2972,10 @@ function inkTrimmed(){
  return t.toDataURL('image/png')}
 $('#inkSave').onclick=()=>{const img=inkTrimmed();
  if(!img){alert('还没写东西');return}
- if(inkEl){inkEl.img=img;inkEl.paper=inkPaper;save();renderCanvas()}
+ if(inkEl){inkEl.img=img;inkEl.paper=inkPaper;inkEl.updatedAt=Date.now();save();renderCanvas()}
  else addEl({type:'ink',img,paper:inkPaper,text:'',w:26,x:52,y:28});
  closeInk()};
-$('#inkDel').onclick=()=>{if(inkEl){DB.canvases[canvasId()]=els().filter(e=>e.id!==inkEl.id);
+$('#inkDel').onclick=()=>{if(inkEl){tombstoneEl(inkEl.id);DB.canvases[canvasId()]=els().filter(e=>e.id!==inkEl.id);
  save();renderCanvas()}closeInk()};
 
 /* 新设备首次打开没 token：弹设置卡；跳过记 sessionStorage，本次会话不再弹（关掉重开还会提醒） */
