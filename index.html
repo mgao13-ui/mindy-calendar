@@ -176,6 +176,15 @@ html[data-theme=dark] .mapseg button.on{background:#636366}
 .el .inkwrap img{max-width:none;width:100%;border-radius:6px}
 #inkModal{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center}
 #inkModal.open{display:flex}
+/* 新设备首次打开没 token：弹一次设置卡，粘贴保存到本机；跳过后本次会话不再弹 */
+#tokenModal{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.45);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:18px}
+#tokenModal.open{display:flex}
+#tokenCard{background:var(--card);color:var(--tx);width:min(420px,94vw);border-radius:28px;padding:24px 22px calc(20px + env(safe-area-inset-bottom));box-shadow:var(--shadow)}
+#tokenCard h2{margin:0 0 8px;font-size:21px;letter-spacing:-.01em}
+#tokenCard p{color:var(--mut);font-size:14px;line-height:1.65;margin:0 0 14px}
+#tokenCard input[type=password]{width:100%;background:var(--bg);border:0;border-radius:16px;color:var(--tx);padding:13px;font-size:15px;margin:0 0 6px;outline:none}
+#tokenCard .row{justify-content:flex-end}
+#tokenErr{color:var(--danger);font-size:13px;min-height:18px;margin:2px 0 4px}
 #inkCard{background:var(--card);color:var(--tx);width:min(920px,96vw);max-height:94vh;overflow:auto;border-radius:28px;padding:16px;box-shadow:var(--shadow)}
 #inkCard.full{width:96vw;height:92vh;max-height:92vh}
 .inktools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
@@ -426,6 +435,14 @@ html[data-theme=dark] .switch span{background:#39393d}
  <div><button class="btn" id="evToNote">转成批注</button>
  <button class="btn gray" onclick="closeSheets()">关</button></div>
 </div>
+
+<div id="tokenModal"><div id="tokenCard">
+ <h2>这台设备还没连同步</h2>
+ <p>把读书用的那个 GitHub token 粘进来就行，只存这台设备的浏览器，输一次以后打开自动同步。没填的话批注只存本机，换设备看不到。</p>
+ <input type="password" id="tokenFirst" placeholder="粘贴 GitHub token" autocomplete="off">
+ <div id="tokenErr"></div>
+ <div class="row"><button class="btn gray" id="tokenSkip">先跳过</button><button class="btn" id="tokenSave">保存并同步</button></div>
+</div></div>
 
 <div id="inkModal"><div id="inkCard">
  <div class="row"><h2 style="margin:0" class="grow">手写</h2>
@@ -2017,6 +2034,22 @@ $('#inkSave').onclick=()=>{const img=inkTrimmed();
  closeInk()};
 $('#inkDel').onclick=()=>{if(inkEl){DB.canvases[canvasId()]=els().filter(e=>e.id!==inkEl.id);
  save();renderCanvas()}closeInk()};
+
+/* 新设备首次打开没 token：弹设置卡；跳过记 sessionStorage，本次会话不再弹（关掉重开还会提醒） */
+(function(){const m=$('#tokenModal');if(!m)return;
+ const close=()=>m.classList.remove('open');
+ if(!DB.settings.token&&!sessionStorage.getItem('calTokenSkip')){
+  m.classList.add('open');setTimeout(()=>{const i=$('#tokenFirst');if(i)i.focus()},350)}
+ $('#tokenSkip').onclick=()=>{sessionStorage.setItem('calTokenSkip','1');close();
+  setSaveState('● 仅本机保存（设置里填一次 token）')};
+ const doSave=()=>{const v=$('#tokenFirst').value.trim();
+  if(!v){$('#tokenErr').textContent='还没粘 token，或者点「先跳过」';return}
+  DB.settings.token=v;persistGhLocal();save();renderGhTokenState();
+  sessionStorage.removeItem('calTokenSkip');close();
+  setSaveState('同步中…');syncAll()};
+ $('#tokenSave').onclick=doSave;
+ $('#tokenFirst').addEventListener('keydown',e=>{if(e.key==='Enter')doSave()});
+ m.addEventListener('click',e=>{if(e.target===m)$('#tokenSkip').onclick()})})();
 
 setSaveState(DB.settings.repo&&DB.settings.token?'同步中…':'● 仅本机保存（设置里填一次 token）');
 render();syncAll(); /* 打开自动同步：有本机 token 就直接拉 GitHub，不用再填 */
