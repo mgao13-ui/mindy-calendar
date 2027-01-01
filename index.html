@@ -1170,10 +1170,10 @@ function renderDay(){
  const ft=$('#foldToggle');if(ft)ft.onclick=()=>setFold(!collapseEmpty);
  $$('#view [data-foldband]').forEach(b=>b.onclick=()=>setFold(false));
  $$('#view .adchip[data-adtitle]').forEach(n=>n.onclick=()=>{const e=all.find(x=>x.title===n.dataset.adtitle);if(e)openEvent(e)});
- // scroll to first event (or 7 AM) like Google Calendar opening position
- const first=timed.length?Math.max(0,minsOf(timed[0].start)-60):7*60;
- requestAnimationFrame(()=>{const y=$('#view').getBoundingClientRect().top+window.scrollY+yPx(scale,first)-140;
-  if(Math.abs(window.scrollY-y)>40)window.scrollTo({top:Math.max(0,y)})});
+ /* 打开停在顶部：all-day 整行先看全，不自动滚到第一个日程把 todo 滚出屏幕 */
+ requestAnimationFrame(()=>{const v=$('#view');v.scrollTop=0;
+  const y=v.getBoundingClientRect().top+window.scrollY-150;
+  if(window.scrollY>y+40)window.scrollTo({top:Math.max(0,y)})});
 }
 function renderWeek(){
  const m=new Date(cur);m.setDate(cur.getDate()-((cur.getDay()+6)%7));
@@ -1204,10 +1204,9 @@ function renderWeek(){
  $('#view').innerHTML=h;
  bindEvents(allTimed);bindDays();bindTodos();bindSplit();
  $$('#view .wkall .chip').forEach(n=>n.onclick=()=>{const e=DB.events.find(x=>x.title===n.dataset.title&&x.date===n.dataset.date);if(e)openEvent(e)});
- const firsts=days.flatMap(d=>evOn(dstr(d)).filter(e=>e.start));
- const first=firsts.length?Math.max(0,Math.min(...firsts.map(e=>minsOf(e.start)))-60):7*60;
- requestAnimationFrame(()=>{const y=$('#view').getBoundingClientRect().top+window.scrollY+first/60*HOUR_PX-180;
-  if(Math.abs(window.scrollY-y)>40)window.scrollTo({top:Math.max(0,y)})});
+ requestAnimationFrame(()=>{const v=$('#view');v.scrollTop=0;
+  const y=v.getBoundingClientRect().top+window.scrollY-150;
+  if(window.scrollY>y+40)window.scrollTo({top:Math.max(0,y)})});
 }
 function renderMonth(){
  const y=cur.getFullYear(),mo=cur.getMonth(),first=new Date(y,mo,1);
@@ -2239,7 +2238,9 @@ const ICAL_ROUTES=[
  {id:'codetabs',name:'代理 codetabs',make:u=>'https://api.codetabs.com/v1/proxy/?quest='+encodeURIComponent(u)},
  {id:'allorigins',name:'代理 allorigins',make:u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)}];
 async function fetchIcal(cal){
- const url=normIcalUrl(cal.url);
+ /* 加时间戳绕开代理/Google 的 iCal 缓存，刚改的状态能马上拉到 */
+ const base=normIcalUrl(cal.url);
+ const url=base+(base.includes('?')?'&':'?')+'_t='+Date.now();
  if(!/^https:\/\//i.test(url))throw new Error('地址不对：要填 https 开头的秘密 iCal 地址');
  const routes=[...ICAL_ROUTES].sort((a,b)=>(b.id===cal.via)-(a.id===cal.via));
  const errs=[];
