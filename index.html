@@ -245,11 +245,14 @@ html[data-theme=dark] .mapseg button.on{background:#636366}
 .paper-crinkle{background:repeating-linear-gradient(35deg,#fbf4e6 0 14px,#f1e4cc 14px 15px),repeating-linear-gradient(-55deg,#fffaf0 0 18px,#eee0c6 18px 19px)}
 .paper-vellum{background:linear-gradient(160deg,rgba(255,255,255,.92),rgba(235,240,244,.85))}
 .paper-grid{background:linear-gradient(#dbe7f5 1px,transparent 1px),linear-gradient(90deg,#dbe7f5 1px,transparent 1px),#fffdf6;background-size:22px 22px}
-.paper-none{background:repeating-conic-gradient(rgba(0,0,0,.05) 0% 25%,transparent 0% 50%) 50%/16px 16px}
+.paper-none{background:transparent}
+.el .inkwrap.paper-none{box-shadow:none}
 html[data-theme=dark] .paper-cream,html[data-theme=dark] .paper-ribbed,html[data-theme=dark] .paper-kraft,html[data-theme=dark] .paper-crinkle,html[data-theme=dark] .paper-vellum,html[data-theme=dark] .paper-grid{filter:brightness(.82)}
 .vert{writing-mode:vertical-rl;letter-spacing:.15em}
 .el.sel{outline:1.5px dashed var(--blue);outline-offset:3px}
-.handle{position:absolute;right:-10px;bottom:-10px;width:20px;height:20px;border-radius:50%;background:var(--blue);display:none;cursor:nwse-resize}
+.handle{position:absolute;right:-10px;bottom:-10px;width:20px;height:20px;border-radius:50%;background:var(--blue);display:none;cursor:nwse-resize;touch-action:none;z-index:4}
+.handle.hx{right:-10px;bottom:auto;top:50%;margin-top:-10px;cursor:ew-resize}
+.handle.hy{right:auto;left:50%;margin-left:-10px;bottom:-10px;cursor:ns-resize}
 .el.sel .handle{display:block}
 .eldel{position:absolute;right:-13px;top:-13px;width:26px;height:26px;border-radius:50%;border:2px solid var(--card);background:#ff453a;color:#fff;font-size:13px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;z-index:5;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 body.editing .el.sel .eldel{display:flex}
@@ -336,8 +339,14 @@ body.editing #modeBtn{background:var(--blue);color:#fff}
 #fonts{flex-wrap:wrap;gap:8px;margin:6px 0 2px}
 #fonts .btn{flex:none;white-space:nowrap;word-break:keep-all;margin:0;padding:9px 16px;border-radius:999px;font-size:16px;line-height:1.35;writing-mode:horizontal-tb}
 #fonts .btn.on{background:var(--blue);color:#fff;outline:2px solid var(--blue);outline-offset:2px}
-.swatches{display:flex;gap:9px;margin:9px 0}.sw{width:29px;height:29px;border-radius:50%;cursor:pointer;border:2px solid var(--line)}
+.swatches{display:flex;flex-wrap:wrap;gap:9px;margin:9px 0}.sw{width:29px;height:29px;border-radius:50%;cursor:pointer;border:2px solid var(--line)}
 .sw.on{border-color:var(--blue)}
+.swcustom{position:relative;flex:none;background:conic-gradient(#ff6482,#ffd60a,#30d158,#64d2ff,#bf5af2,#ff6482)}
+.swcustom::after{content:'+';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.5);pointer-events:none}
+.swcustom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:0}
+.inkcustom{position:relative;flex:none;background:conic-gradient(#ff6482,#ffd60a,#30d158,#64d2ff,#bf5af2,#ff6482)}
+.inkcustom::after{content:'+';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.5);pointer-events:none}
+.inkcustom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:0}
 label{font-size:13px;color:var(--mut)}
 #docpage{position:fixed;inset:0;z-index:80;background:var(--card);color:var(--tx);padding:22px;display:none;overflow:auto}
 #docpage.open{display:block}
@@ -539,6 +548,7 @@ html[data-theme=dark] .switch span{background:#39393d}
  #bar{bottom:calc(76px + env(safe-area-inset-bottom));max-width:calc(100vw - 12px);padding:6px}
  #bar button{min-height:46px;padding:10px 13px;font-size:14px}
  .handle{width:28px;height:28px;right:-14px;bottom:-14px}
+ .handle.hx{margin-top:-14px}.handle.hy{margin-left:-14px}
  /* 抽屉/文档：全宽、安全区、字不缩放 */
  .sheet{width:100vw;border-radius:0;padding:calc(14px + env(safe-area-inset-top)) 16px calc(84px + env(safe-area-inset-bottom))}
  .sheethead{top:calc(-14px - env(safe-area-inset-top));padding-top:calc(14px + env(safe-area-inset-top))}
@@ -1566,23 +1576,30 @@ function setMode(on){editMode=!!on;document.body.classList.toggle('editing',edit
  if(!editMode){selId=null;notesOpen=false;closeSheets()}renderCanvas();renderNotesPanel()}
 $('#modeBtn').onclick=()=>setMode(!editMode);
 const clampNum=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+/* 元素宽高可独立拉伸（像读书 comment：横拖只改宽、竖拖只改高）：
+   sx/sy 分别存，旧数据只有统一 scale 时两边都用它 */
+const elScale=el=>({x:el.sx||el.scale||1,y:el.sy||el.scale||1});
+const elTransform=(el,extra='')=>{const sc=elScale(el);
+ return extra+`rotate(${el.rot||0}deg)`+((sc.x!==1||sc.y!==1)?` scale(${sc.x},${sc.y})`:'')};
 /* 页面保护：按元素实际占的宽高钳位置（整个元素留在页面里），字号/手写宽度/旋转也钳范围。
    渲染时也跑一遍，之前拖出页面或放太大的元素会被拉回来。返回是否改过。 */
 function clampEl(el,n){let changed=false;const set=(k,v)=>{if(el[k]!==v){el[k]=v;changed=true}};
  if(el.fs!=null)set('fs',clampNum(el.fs,11,64));
  if(el.rot!=null)set('rot',clampNum(el.rot,-45,45));
  if(el.type==='ink')set('w',clampNum(el.w||26,8,92));
- const box=contentBox();
+ if(el.sx!=null)set('sx',clampNum(el.sx,.1,4));
+ if(el.sy!=null)set('sy',clampNum(el.sy,.1,4));
+ const box=contentBox(),esc=elScale(el);
  let wPct=8,hPct=4;
- if(n){wPct=n.offsetWidth/box.w*100;hPct=n.offsetHeight/box.h*100}
+ if(n){wPct=n.offsetWidth*esc.x/box.w*100;hPct=n.offsetHeight*esc.y/box.h*100}
  if(el.type==='ink'&&el.w>100-el.x&&100-el.x>=8)set('w',100-el.x);
  /* x/y 只做视觉钳位不写回：元素像素大小各设备不同，写回会把位置改漂移并同步出去 */
  const vx=clampNum(el.x||0,0,Math.max(0,100-wPct));
  const vy=clampNum(el.y||0,0,Math.max(0,100-hPct));
  if(n){if(!el.anchor){n.style.left=vx+'%';n.style.top=vy+'%'}
   if(el.type==='ink')n.style.width=el.w+'%';
-  n.style.transform=`rotate(${el.rot||0}deg)`+(el.scale&&el.scale!==1?` scale(${el.scale})`:'');
-  if(el.scale&&el.scale!==1)n.style.transformOrigin='0 0';
+  n.style.transform=elTransform(el);
+  if(esc.x!==1||esc.y!==1)n.style.transformOrigin='0 0';
   const b=n.querySelector('.body');if(b&&el.fs)b.style.fontSize=el.fs+'px'}
  return changed}
 const FONT_CSS={hand:'fonts/mindy.css',hand4:'fonts/aide.css',hand5:'fonts/danren.css',hand2:'fonts/weiwan.css'};
@@ -1714,7 +1731,7 @@ function renderCanvas(){migratePosV2();sizeCanvas();_clampDirty=false;try{els().
  const c=$('#canvas');c.innerHTML='<svg id="pinsvg" width="100%" height="100%"></svg>';
  els().forEach(el=>{
   const n=document.createElement('div');n.className='el'+(el.id===selId?' sel':'');
-  n.style.left=el.x+'%';n.style.top=el.y+'%';if(el.type==='ink')n.style.width=(el.w||26)+'%';n.style.transform=`rotate(${el.rot||0}deg)`+(el.scale&&el.scale!==1?` scale(${el.scale})`:'');if(el.scale&&el.scale!==1)n.style.transformOrigin='0 0';
+  n.style.left=el.x+'%';n.style.top=el.y+'%';if(el.type==='ink')n.style.width=(el.w||26)+'%';n.style.transform=elTransform(el);{const esc=elScale(el);if(esc.x!==1||esc.y!==1)n.style.transformOrigin='0 0'}
   n.dataset.id=el.id;
   let inner='';
   if(el.type==='sticky')inner=`<div class="body sticky ${el.font||'hand'}" style="font-size:${el.fs||17}px;background:${el.bg||'#fff6c7'}">${esc(el.text)}</div>`;
@@ -1723,7 +1740,7 @@ function renderCanvas(){migratePosV2();sizeCanvas();_clampDirty=false;try{els().
   else if(el.type==='link')inner=linkHtml(el);
   else if(el.type==='sticker')inner=`<div class="body" style="font-size:${el.fs||40}px">${esc(el.text)}</div>`;
   else inner=`<div class="body ${el.type==='vert'?'vert':''} ${el.font===undefined?'hand':el.font}" style="font-size:${el.fs||19}px;color:${el.color||'#fff'}">${esc(el.text)}</div>`;
-  n.innerHTML=inner+'<div class="handle"></div><button class="eldel" title="删除" aria-label="删除这个元素">✕</button>'
+  n.innerHTML=inner+'<div class="handle hx" data-rsz="x" title="只拉宽"></div><div class="handle hy" data-rsz="y" title="只拉高"></div><div class="handle" data-rsz="xy" title="宽高一起拉"></div><button class="eldel" title="删除" aria-label="删除这个元素">✕</button>'
    +'<button class="elpin'+(el.anchor?' on':'')+'" title="'+(el.anchor?'已钉住，点一下解除':'📌 钉到日程/文字的某个点')+'" aria-label="锚点钉">'+(el.anchor?'📍':'📌')+'</button>';
   c.appendChild(n);
   if(clampEl(el,n))_clampDirty=true;
@@ -1992,28 +2009,31 @@ function dragify(n,el){
   if(!editMode||pinningId)return;/* 阅读模式不拖、不缩放；钉住模式下点按是定钉点 */
   if(e.target.closest('[data-mapmode]'))return;
   if(e.button&&e.button!==0)return;
-  const resize=e.target.classList.contains('handle');
+  const resize=e.target.classList.contains('handle')?e.target.dataset.rsz||'xy':null;
   const sx=e.clientX,sy=e.clientY,ox=el.x||0,oy=el.y||0;
   const odx=el.anchor?el.anchor.dx||0:0,ody=el.anchor?el.anchor.dy||0:0;
-  const ofs=el.fs||19,ow=el.w||26,oscale=el.scale||1;
+  const ofs=el.fs||19,ow=el.w||26,osc=elScale(el),osx=osc.x,osy=osc.y;
   const box=contentBox();/* 只量一次，move 里不再读布局 */
-  const startW=Math.max(1,n.offsetWidth),startLeft=n.offsetLeft,startTop=n.offsetTop;
-  const minDx=-startLeft,maxDx=Math.max(minDx,box.w-startLeft-startW);
-  const minDy=-startTop,maxDy=Math.max(minDy,box.h-startTop-n.offsetHeight);
-  let moved=false,raf=0,lastX=sx,lastY=sy,dxPx=0,dyPx=0,scale=1;
+  const startW=Math.max(1,n.offsetWidth),startH=Math.max(1,n.offsetHeight),startLeft=n.offsetLeft,startTop=n.offsetTop;
+  const minDx=-startLeft,maxDx=Math.max(minDx,box.w-startLeft-startW*osx);
+  const minDy=-startTop,maxDy=Math.max(minDy,box.h-startTop-startH*osy);
+  let moved=false,raf=0,lastX=sx,lastY=sy,dxPx=0,dyPx=0,nsx=osx,nsy=osy;
   try{n.setPointerCapture(e.pointerId)}catch(_){}
   const apply=()=>{raf=0;
    if(resize){
-    /* 拖柄在右下角：宽度跟手指走，缩放比 = 新宽/起始宽（和读书版 width+scale 同理） */
-    let sc=(startW+(lastX-sx))/startW;
-    if(el.type==='ink')sc=clampNum(sc,8/ow,Math.min(92,Math.max(8,100-ox))/ow);
-    else if(el.type==='doc'||el.type==='link')sc=clampNum(sc,.4/oscale,2.5/oscale);
-    else sc=clampNum(sc,11/ofs,64/ofs);
-    scale=sc;n.style.transformOrigin='0 0';
-    n.style.transform=`rotate(${el.rot||0}deg) scale(${oscale*sc})`;
+    /* 宽高独立拉伸（像读书 comment）：右柄只改宽、下柄只改高、右下角横竖分别跟手指。
+       先把屏幕位移转到元素自己的轴（旋转过也不串），每帧只写 transform 保持丝滑 */
+    const rad=(el.rot||0)*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad);
+    const ddx=lastX-sx,ddy=lastY-sy,ldx=ddx*cos+ddy*sin,ldy=-ddx*sin+ddy*cos;
+    const xRange=el.type==='ink'?[8/ow,92/ow]:(el.type==='doc'||el.type==='link')?[.4,2.5]:[11/ofs,64/ofs];
+    const yRange=el.type==='ink'?[.15,4]:(el.type==='doc'||el.type==='link')?[.4,2.5]:[11/ofs,64/ofs];
+    if(resize.includes('x'))nsx=clampNum(osx+ldx/startW,xRange[0],Math.min(xRange[1],Math.max(xRange[0],(box.w-startLeft)/startW)));
+    if(resize.includes('y'))nsy=clampNum(osy+ldy/startH,yRange[0],Math.min(yRange[1],Math.max(yRange[0],(box.h-startTop)/startH)));
+    n.style.transformOrigin='0 0';
+    n.style.transform=`rotate(${el.rot||0}deg) scale(${nsx},${nsy})`;
    }else{
     dxPx=clampNum(lastX-sx,minDx,maxDx);dyPx=clampNum(lastY-sy,minDy,maxDy);
-    n.style.transform=`translate3d(${dxPx}px,${dyPx}px,0) rotate(${el.rot||0}deg)`+(oscale!==1?` scale(${oscale})`:'');
+    n.style.transform=elTransform(el,`translate3d(${dxPx}px,${dyPx}px,0) `);
    }};
   const mv=ev=>{lastX=ev.clientX;lastY=ev.clientY;
    if(!moved&&Math.hypot(lastX-sx,lastY-sy)>4){moved=true;n.classList.add('dragging')}
@@ -2027,9 +2047,7 @@ function dragify(n,el){
    apply();/* 用松手位置算最终值 */
    window._suppressElClick=Date.now();
    if(resize){
-    if(el.type==='ink')el.w=Math.round(ow*scale*10)/10;
-    else if(el.type==='doc'||el.type==='link')el.scale=Math.round(oscale*scale*100)/100;
-    else el.fs=Math.round(ofs*scale*10)/10;
+    el.sx=Math.round(nsx*1000)/1000;el.sy=Math.round(nsy*1000)/1000;delete el.scale;
    }else{
     el.x=Math.round((ox+dxPx/box.w*100)*10)/10;
     el.y=Math.round((oy+dyPx/box.h*100)*10)/10;
@@ -2056,13 +2074,18 @@ $$('#bar [data-add]').forEach(b=>b.onclick=()=>{
 /* edit sheet */
 let editing=null;
 const COLORS=['#ffffff','#ffd60a','#ff9f0a','#ff6482','#64d2ff','#30d158','#bf5af2','#0a84ff'];
-$('#colors').innerHTML=COLORS.map(c=>`<div class="sw" data-c="${c}" style="background:${c}"></div>`).join('');
+$('#colors').innerHTML=COLORS.map(c=>`<div class="sw" data-c="${c}" style="background:${c}"></div>`).join('')
+ +'<label class="sw swcustom" id="customSw" title="自定义颜色"><input type="color" id="customColor" value="#ff6482" aria-label="自定义颜色"></label>';
 /* 编辑框打开时把全部控件对齐到元素当前状态：文字/字体（按钮高亮+输入框用该字体预览）/颜色/字号/旋转 */
 function syncEditControls(){if(!editing)return;const f=editing.font===undefined?'hand':editing.font;
  $$('#fonts button').forEach(b=>b.classList.toggle('on',b.dataset.f===f));
  const fam=FONT_FAMILY[f];
  $('#editText').style.fontFamily=fam?('"'+fam+'","PingFang SC",cursive'):'inherit';
- $$('#colors .sw').forEach(s=>s.classList.toggle('on',s.dataset.c===editing.color))}
+ $$('#colors .sw[data-c]').forEach(s=>s.classList.toggle('on',s.dataset.c===editing.color));
+ const cc=$('#customColor'),cs=$('#customSw');
+ if(cc&&cs){const cur=(editing.type==='sticky'?editing.bg:editing.color)||'';
+  if(/^#[0-9a-f]{6}$/i.test(cur))cc.value=cur;
+  cs.classList.toggle('on',!!cur&&!COLORS.includes(cur))}}
 function openEdit(el){ensureAllFonts();editing=el;selId=el.id;if(window._aiReady)closeAiPanel(true);closeSheets();$('#editSheet').classList.add('open');$('#scrim').classList.add('open');
  $('#editText').value=el.text;$('#fs').value=el.fs||19;$('#fsVal').textContent=el.fs||19;
  $('#rot').value=el.rot||0;syncEditControls();syncPinControls()}
@@ -2076,15 +2099,18 @@ $('#editDel').onclick=()=>{if(!editing)return;const el=editing;editing=null;clos
 $$('#fonts button').forEach(b=>b.onclick=()=>{if(!editing)return;
  editing.font=b.dataset.f;editing.updatedAt=Date.now();
  ensureFont(b.dataset.f);syncEditControls();save();renderCanvas()});
-$$('#colors .sw').forEach(s=>s.onclick=()=>{if(editing){editing.color=s.dataset.c;
+$$('#colors .sw[data-c]').forEach(s=>s.onclick=()=>{if(editing){editing.color=s.dataset.c;
  if(editing.type==='sticky')editing.bg=s.dataset.c;editing.updatedAt=Date.now();save();renderCanvas();
- $$('#colors .sw').forEach(x=>x.classList.toggle('on',x===s))}});
+ syncEditControls()}});
+$('#customColor').addEventListener('input',e=>{if(!editing)return;
+ editing.color=e.target.value;if(editing.type==='sticky')editing.bg=e.target.value;
+ editing.updatedAt=Date.now();save();renderCanvas();syncEditControls()});
 /* 字号/旋转和字体颜色一样实时生效，不用等点「好」 */
 /* 滑杆拖动时只改当前节点样式（不整页重渲染、不每帧存盘），松手才 save+重渲染钳位 */
 function applyEditingStyle(){if(!editing)return;
  const n=document.querySelector('#canvas .el[data-id="'+CSS.escape(editing.id)+'"]');if(!n)return;
  const b=n.querySelector('.body');if(b&&editing.fs)b.style.fontSize=editing.fs+'px';
- n.style.transform=`rotate(${editing.rot||0}deg)`+(editing.scale&&editing.scale!==1?` scale(${editing.scale})`:'')}
+ n.style.transform=elTransform(editing)}
 $('#fs').oninput=e=>{$('#fsVal').textContent=e.target.value;
  if(editing){editing.fs=clampNum(+e.target.value,11,64);applyEditingStyle()}};
 $('#rot').oninput=e=>{if(editing){editing.rot=clampNum(+e.target.value,-45,45);applyEditingStyle()}};
@@ -2709,7 +2735,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=5;
+const APP_VER=6;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
@@ -3221,14 +3247,17 @@ const INK_PAPERS=[['cream','暖白'],['ribbed','竖纹'],['kraft','牛皮'],['cr
 let inkEl=null,inkColor='#24201c',inkW=3.5,inkErase=false,inkPencilOnly=false,inkPaper='cream',inkHist=[];
 const inkCv=$('#inkCv'),ictx=inkCv.getContext('2d');
 ictx.lineCap='round';ictx.lineJoin='round';
-$('#inkColors').innerHTML=INK_COLORS.map(([n,c])=>`<button class="inkdot${c===inkColor?' on':''}" data-c="${c}" title="${n}" style="background:${c}"></button>`).join('');
+$('#inkColors').innerHTML=INK_COLORS.map(([n,c])=>`<button class="inkdot${c===inkColor?' on':''}" data-c="${c}" title="${n}" style="background:${c}"></button>`).join('')
+ +'<label class="inkdot inkcustom" id="inkCustomSw" title="自定义颜色"><input type="color" id="inkCustomColor" value="#6b4c7a" aria-label="自定义颜色"></label>';
 $('#inkWidths').innerHTML=INK_WIDTHS.map(([n,w])=>`<button class="inkbtn${w===inkW?' on':''}" data-w="${w}">${n}</button>`).join('');
 $('#inkPapers').innerHTML=INK_PAPERS.map(([k,n])=>`<button class="inkbtn${k===inkPaper?' on':''}" data-p="${k}">${n}</button>`).join('');
-$$('#inkColors .inkdot').forEach(b=>b.onclick=()=>{inkColor=b.dataset.c;inkErase=false;syncInkTools()});
+$$('#inkColors .inkdot[data-c]').forEach(b=>b.onclick=()=>{inkColor=b.dataset.c;inkErase=false;syncInkTools()});
+$('#inkCustomColor').addEventListener('input',e=>{inkColor=e.target.value;inkErase=false;syncInkTools()});
 $$('#inkWidths .inkbtn').forEach(b=>b.onclick=()=>{inkW=+b.dataset.w;syncInkTools()});
 $$('#inkPapers .inkbtn').forEach(b=>b.onclick=()=>{inkPaper=b.dataset.p;$('#inkWrap').className='paper-'+inkPaper;syncInkTools()});
 function syncInkTools(){
- $$('#inkColors .inkdot').forEach(b=>b.classList.toggle('on',b.dataset.c===inkColor&&!inkErase));
+ $$('#inkColors .inkdot[data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===inkColor&&!inkErase));
+ const ics=$('#inkCustomSw');if(ics)ics.classList.toggle('on',!inkErase&&!INK_COLORS.some(([,c])=>c===inkColor));
  $$('#inkWidths .inkbtn').forEach(b=>b.classList.toggle('on',+b.dataset.w===inkW));
  $$('#inkPapers .inkbtn').forEach(b=>b.classList.toggle('on',b.dataset.p===inkPaper));
  $('#inkErase').classList.toggle('on',inkErase);
