@@ -6,11 +6,12 @@
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2">
 <link rel="manifest" href="manifest.json?v=2">
-<meta name="theme-color" content="#f2704d">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f3f1">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111110">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="日历日记">
-<meta name="apple-mobile-web-app-status-bar-style" content="default"><script>var _t=localStorage.getItem("calTheme")||"auto";document.documentElement.dataset.theme=_t==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;document.documentElement.dataset.skin=localStorage.getItem("calSkin")||"orange"</script>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><script>var _t=localStorage.getItem("calTheme")||"auto";document.documentElement.dataset.theme=_t==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;document.documentElement.dataset.skin=localStorage.getItem("calSkin")||"orange"</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -353,6 +354,112 @@ html[data-theme=dark] .switch span{background:#39393d}
  .docgrid{grid-template-columns:1fr 1fr;gap:9px}.doccard{padding:13px;min-height:104px}#docTitleInput{font-size:25px}}
 @media print{body>*{display:none!important}#docpage{display:block!important;position:static;overflow:visible}
  #docpage .noprint{display:none!important}#docBody{min-height:0}}
+
+/* ===== 手机 App 化（Z Fold 外屏窄屏 / 内屏平板 / 普通手机）=====
+   外屏 ≤640：底部导航 + 紧凑顶栏，不是把桌面缩小；
+   内屏 641–1100：平板布局，分栏更宽、触控目标加大。 */
+#bottomNav{display:none}
+@media(max-width:1100px){
+ .iconbtn{width:42px;height:42px}
+ .seg button{padding:9px 18px;min-height:40px}
+ #modeBtn,#docLibBtn{min-height:40px;padding:8px 15px}
+ .adchip{min-height:34px}.foldbtn{min-height:38px;padding:8px 15px}
+ .sheet input[type=text],.sheet input[type=url],.sheet input[type=password],.sheet textarea{font-size:16px}
+ #docSearch{font-size:16px}
+}
+@media(max-width:640px){
+ html,body{height:100dvh;overscroll-behavior:none}
+ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+ header{padding:calc(6px + env(safe-area-inset-top)) 10px 6px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+ header .row:last-child{display:none} /* Day/Week/Month/Year + 文档库 + 修改 挪到底部导航/顶栏 */
+ .titlerow{gap:4px;min-height:48px}
+ .titlerow h1{font-size:21px;min-height:48px;overflow:hidden}
+ h1 .titlecircle{width:34px;height:34px;font-size:20px}
+ h1 .lunar{font-size:12.5px}
+ .navgroup .navbtn{width:36px;height:48px}
+ #syncBtn,#themeBtn,#setBtn{display:none} /* 同步自动跑，主题/设置在底部导航设置里 */
+ #todayBtn{height:40px!important;padding:0 12px!important}
+ #modeBtn{margin:0;min-height:40px}
+ #stage{margin:6px 6px 6px}
+ .view{padding:8px 4px 28px;border-radius:22px}
+ /* 日时间轴可读：时间槽收窄，事件字放大，默认时间轴占 64% */
+ .hourline b{width:34px;font-size:10.5px;padding-right:5px}
+ .tick{left:35px}.tick.major{left:31px}
+ .nowline,.foldband{left:40px}
+ .ev{font-size:13.5px;padding:6px 9px;border-radius:13px}
+ .ev small{font-size:11px}
+ .evpoint .plabel{font-size:13.5px}
+ .alldayinner{grid-template-columns:44px minmax(0,1fr)}
+ .alldaylabel{font-size:11px;padding-right:7px}
+ .adchip{font-size:14.5px;min-height:38px}
+ .todoadd{font-size:18px;padding:6px 8px}
+ .foldbtn{font-size:12px}
+ /* 周：横向滑动看七天，每列够宽，不挤成一团；右侧 reflect 区收起 */
+ .weekwrap{grid-template-columns:minmax(0,1fr)}
+ .weekwrap .splitdiv,.weekwrap .reflect{display:none}
+ .wkhead,.wkall,.weekwrap .tlgrid{min-width:660px!important}
+ .wkhead .dnum{font-size:19px}
+ .wkall .chip{font-size:12.5px;min-height:30px}
+ /* 月：只显示日期 + 彩点，点某天进日视图 */
+ .mowrap{min-height:0;height:100%}
+ .mo{gap:4px}
+ .mo>div{padding:5px 2px;border-radius:14px;text-align:center;font-size:14px}
+ .mo .mev{display:inline-block;width:7px;height:7px;border-radius:50%;padding:0;margin:3px 1.5px 0;color:transparent!important;font-size:0;line-height:0;vertical-align:top}
+ .mo .mmore{display:none}
+ .todaynum{width:30px;height:30px}
+ /* 年：两列滚动 */
+ .yr{min-height:0;height:auto;gap:20px 14px}
+ .yr .mini{font-size:12.5px}
+ .yr .mini i{padding:5px 0}
+ /* 底部导航：App 的样子，安全区垫底 */
+ #bottomNav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:62;
+  background:var(--bar);backdrop-filter:blur(22px) saturate(1.6);
+  border-top:.5px solid var(--line);
+  padding:4px 6px calc(4px + env(safe-area-inset-bottom));
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+ #bottomNav button{flex:1;background:none;border:0;color:var(--mut);font-family:inherit;
+  font-size:11px;font-weight:600;min-height:52px;border-radius:16px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 0}
+ #bottomNav button .ic{font-size:20px;line-height:1.1}
+ #bottomNav button.on{color:var(--acc1)}
+ #bottomNav button:active{background:var(--card2)}
+ /* 修改模式的批注栏浮在底部导航上方，按钮够大 */
+ #bar{bottom:calc(76px + env(safe-area-inset-bottom));max-width:calc(100vw - 12px);padding:6px}
+ #bar button{min-height:46px;padding:10px 13px;font-size:14px}
+ .handle{width:28px;height:28px;right:-14px;bottom:-14px}
+ /* 抽屉/文档：全宽、安全区、字不缩放 */
+ .sheet{width:100vw;border-radius:0;padding:calc(18px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom))}
+ .btn{min-height:48px;padding:12px 20px}
+ .sw{width:38px;height:38px}
+ #doclib{padding:calc(14px + env(safe-area-inset-top)) 12px calc(84px + env(safe-area-inset-bottom))}
+ .docgrid{grid-template-columns:1fr}
+ .doccard{min-height:0}
+ #docpage{padding:calc(12px + env(safe-area-inset-top)) 14px calc(30px + env(safe-area-inset-bottom))}
+ #docToolbar button{min-width:40px;height:42px}
+ #inkCard{width:100vw;max-height:100dvh;border-radius:0;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
+ .inkbtn{min-height:42px;padding:9px 14px}.inkdot{width:34px;height:34px}
+ .el{max-width:86%}
+ #saveState{position:fixed;right:10px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:61;
+  background:var(--bar);backdrop-filter:blur(16px);border:.5px solid var(--line);
+  border-radius:999px;padding:4px 10px;font-size:11px!important}
+ #saveState:empty{display:none}
+ .ytcard,.mapcard{width:min(220px,72vw)}
+}
+@media(max-width:400px){ /* Z Fold 外屏 */
+ .titlerow h1{font-size:19px}
+ h1 .lunar{display:none}
+ #todayBtn{padding:0 10px!important}
+ #bottomNav button{font-size:10.5px}
+ #bottomNav button .ic{font-size:19px}
+ .ev{font-size:13px}
+}
+@media(min-width:641px) and (max-width:1100px){ /* Z Fold 内屏 / iPad 竖屏 */
+ header{padding:calc(10px + env(safe-area-inset-top)) 16px 8px}
+ #stage{margin:8px 10px calc(10px + env(safe-area-inset-bottom))}
+ .view{padding:12px 10px 84px}
+ .ev{font-size:13px}
+ .docgrid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+}
 </style></head><body>
 <header>
  <div class="row titlerow"><h1 id="title"></h1><span class="navgroup"><button class="navbtn" id="prev" aria-label="上一页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 5 8 12 14.5 19"/></svg></button><button class="navbtn" id="next" aria-label="下一页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9.5 5 16 12 9.5 19"/></svg></button></span><span class="grow"></span>
@@ -368,6 +475,14 @@ html[data-theme=dark] .switch span{background:#39393d}
  <button data-add="note">✎ 批注</button><button data-add="sticky">便利贴</button><button data-add="sticker">贴纸</button>
  <button data-add="text">文字</button><button data-add="vert">竖字</button><button data-add="link">链接</button>
  <button data-add="ink">🖊 手写</button><button data-add="doc">📄 文档</button><button id="aiBtn">AI</button>
+</nav>
+<nav id="bottomNav" aria-label="主导航">
+ <button data-bv="day"><span class="ic">◉</span>日</button>
+ <button data-bv="week"><span class="ic">▦</span>周</button>
+ <button data-bv="month"><span class="ic">▤</span>月</button>
+ <button data-bv="year"><span class="ic">▥</span>年</button>
+ <button data-bv="docs"><span class="ic">📚</span>文档</button>
+ <button data-bv="settings"><span class="ic">⚙️</span>设置</button>
 </nav>
 
 <div id="scrim" onclick="closeSheets()"></div>
@@ -686,7 +801,7 @@ function lunarLabel(d){
 /* 左右分栏比例：中间线可拖，时间轴和右侧画布区等比例缩放。
    按视图（day/week）× 屏幕档（phone/tablet/desktop）分别记在本机，
    手机默认时间轴占多一点，桌面给右侧留多一点；双击分隔线恢复默认。 */
-const SPLIT_DEFAULTS={'day-phone':58,'day-tablet':56,'day-desktop':54,
+const SPLIT_DEFAULTS={'day-phone':64,'day-tablet':56,'day-desktop':54,
  'week-phone':68,'week-tablet':72,'week-desktop':74};
 const splitBucket=()=>innerWidth<=640?'phone':innerWidth<=1100?'tablet':'desktop';
 const splitKey=()=>view+'-'+splitBucket();
@@ -733,27 +848,34 @@ function bindSplit(){
 }
 let _splitBucket=splitBucket();
 addEventListener('resize',()=>{const b=splitBucket();
- if(b!==_splitBucket){_splitBucket=b;applySplit()}});
+ if(b!==_splitBucket){_splitBucket=b;applySplit();render()}});
 
 function render(){
+ GUTTER=gutterPx();
  $$('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+ $$('#bottomNav button').forEach(b=>b.classList.toggle('on',b.dataset.bv===view));
+ const mob=innerWidth<=640, WD2=['周日','周一','周二','周三','周四','周五','周六'];
  const M=['January','February','March','April','May','June','July','August','September','October','November','December'];
  const WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
  if(view==='day'){ /* 顶部把当天日期标清楚：星期几、几月几号，今天的话日期数字标红 */
-  $('#title').innerHTML=`${WD[cur.getDay()]}, ${M[cur.getMonth()]} ${isToday(cur)?`<span class="titlecircle">${cur.getDate()}</span>`:`<span class="datenum">${cur.getDate()}</span>`}<span class="lunar">${lunarLabel(cur)}</span> <span>${cur.getFullYear()}</span>`;
+  $('#title').innerHTML=mob
+   ?`${cur.getMonth()+1}月${isToday(cur)?`<span class="titlecircle">${cur.getDate()}</span>`:`<span class="datenum">${cur.getDate()}</span>`}日 <span>${WD2[cur.getDay()]}</span><span class="lunar">${lunarLabel(cur)}</span>`
+   :`${WD[cur.getDay()]}, ${M[cur.getMonth()]} ${isToday(cur)?`<span class="titlecircle">${cur.getDate()}</span>`:`<span class="datenum">${cur.getDate()}</span>`}<span class="lunar">${lunarLabel(cur)}</span> <span>${cur.getFullYear()}</span>`;
  }else if(view==='week'){
   const m=new Date(cur);m.setDate(cur.getDate()-((cur.getDay()+6)%7));
   const e=new Date(m);e.setDate(m.getDate()+6);
   const sm=M[m.getMonth()].slice(0,3),se=M[e.getMonth()].slice(0,3);
-  $('#title').innerHTML=`${sm} ${m.getDate()} – ${m.getMonth()===e.getMonth()?'':se+' '}${e.getDate()} <span>${e.getFullYear()}</span>`;
+  $('#title').innerHTML=mob?`${m.getMonth()+1}月${m.getDate()}日 – ${e.getMonth()+1}月${e.getDate()}日`
+   :`${sm} ${m.getDate()} – ${m.getMonth()===e.getMonth()?'':se+' '}${e.getDate()} <span>${e.getFullYear()}</span>`;
  }else{
-  $('#title').innerHTML=view==='year'?`${cur.getFullYear()}`:`${M[cur.getMonth()]} <span>${cur.getFullYear()}</span>`;
+  $('#title').innerHTML=mob?(view==='year'?`${cur.getFullYear()}年`:`${cur.getFullYear()}年${cur.getMonth()+1}月`)
+   :(view==='year'?`${cur.getFullYear()}`:`${M[cur.getMonth()]} <span>${cur.getFullYear()}</span>`);
  }
  ({day:renderDay,week:renderWeek,month:renderMonth,year:renderYear})[view]();
  renderCanvas();
 }
 
-const HOUR_PX=60, GUTTER=48; /* 1 分钟 = 1px，5 分钟一个 mark = 5px */
+const HOUR_PX=60; const gutterPx=()=>innerWidth<=640?40:48; let GUTTER=gutterPx(); /* 1 分钟 = 1px，5 分钟一个 mark = 5px */
 const minsOf=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
 /* 时间点：没结束时间，或时长 ≤1 分钟（随手打卡那种）→ 圆点标记，不画条 */
 const isPoint=e=>!!e.start&&(!e.end||minsOf(e.end)-minsOf(e.start)<=1);
@@ -1675,6 +1797,16 @@ $('#docToolbar').onclick=e=>{
 
 /* nav */
 $('#seg').onclick=e=>{if(e.target.dataset.v){view=e.target.dataset.v;render()}};
+$('#bottomNav').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.bv;
+ if(v==='docs'){$('#docLibBtn').click()}
+ else if(v==='settings'){$('#setBtn').click()}
+ else{view=v;render()}};
+(function(){const mb=$('#modeBtn'),tb=$('#todayBtn'),ss=$('#saveState');
+ const place=()=>{if(innerWidth<=640){if(mb.parentElement!==tb.parentElement||mb.nextSibling!==tb)tb.before(mb);
+   if(ss.parentElement!==document.body)document.body.appendChild(ss)}
+  else{if(mb.parentElement===tb.parentElement)$('#docLibBtn').before(mb);
+   if(ss.parentElement===document.body)$('#docLibBtn').after(ss)}};
+ place();addEventListener('resize',place)})();
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
 function step(n){if(view==='day')cur.setDate(cur.getDate()+n);
  else if(view==='week')cur.setDate(cur.getDate()+7*n);
