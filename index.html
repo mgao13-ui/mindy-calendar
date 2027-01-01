@@ -294,10 +294,30 @@ html[data-theme=dark] .switch span{background:#39393d}
 .doccol{max-width:760px;margin:0 auto}
 #docTitleInput{width:100%;background:none;border:0;outline:none;color:var(--tx);font-size:30px;font-weight:700;letter-spacing:-.01em;padding:14px 0 4px;font-family:inherit}
 #docMeta{color:var(--mut);font-size:12.5px;margin:2px 0 8px}
-#docToolbar{display:none;gap:4px;flex-wrap:wrap;background:var(--bar);backdrop-filter:blur(16px);border:.5px solid var(--line);border-radius:18px;padding:6px;position:sticky;top:8px;z-index:5;box-shadow:var(--shadow)}
+#docToolbar{display:none;align-items:center;gap:2px;flex-wrap:wrap;background:var(--bar);backdrop-filter:blur(16px);border:.5px solid var(--line);border-radius:16px;padding:5px 7px;position:sticky;top:8px;z-index:6;box-shadow:var(--shadow)}
 #docpage.editing #docToolbar{display:flex}
-#docToolbar button{background:none;border:0;color:var(--tx);font-size:13.5px;font-weight:600;padding:7px 10px;border-radius:11px;cursor:pointer;font-family:inherit;white-space:nowrap}
+#docToolbar button{background:none;border:0;color:var(--tx);font-size:13.5px;font-weight:600;min-width:34px;height:34px;padding:0 7px;border-radius:10px;cursor:pointer;font-family:inherit;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:2px;position:relative}
+#docToolbar button:hover{background:var(--card2)}
 #docToolbar button:active{background:var(--card2)}
+#docToolbar button svg{width:18px;height:18px;flex:none}
+#docToolbar .tbsep{width:.5px;height:20px;background:var(--line);margin:0 5px;flex:none}
+#docToolbar .tbchev{font-size:9px;color:var(--mut);margin-left:1px}
+#docToolbar .tbA{display:flex;flex-direction:column;align-items:center;line-height:1;font-size:16px;font-weight:650}
+#docToolbar .tbA i{display:block;width:16px;height:3.5px;border-radius:2px;margin-top:2.5px;background:var(--tbTextColor,#e8873a)}
+#docToolbar .tbHlBar{position:absolute;left:7px;right:13px;bottom:4px;height:3.5px;border-radius:2px;background:var(--tbHlColor,#ffe9a8)}
+.tbpop{position:absolute;top:calc(100% + 8px);left:0;z-index:20;background:var(--card);border:.5px solid var(--line);border-radius:16px;box-shadow:0 14px 44px rgba(0,0,0,.24);padding:10px;display:none;cursor:default}
+.tbpop.open{display:block}
+.tbpop .popt{font-size:12px;color:var(--mut);margin:0 2px 8px;font-weight:600}
+.tbsw{display:grid;grid-template-columns:repeat(5,30px);gap:7px}
+#docToolbar .tbsw button{min-width:30px;width:30px;height:30px;padding:0;border-radius:50%;border:.5px solid var(--line)}
+#docToolbar .tbsw button:hover{transform:scale(1.12)}
+#docToolbar .tbsw button.none{background:var(--card);color:var(--mut);font-size:11px;font-weight:600}
+.tbpop .custom{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12.5px;color:var(--mut);padding:0 2px}
+.tbpop input[type=color]{width:34px;height:26px;border:0;background:none;padding:0;cursor:pointer}
+.tbmenu{display:flex;flex-direction:column;min-width:168px}
+#docToolbar .tbmenu button{justify-content:flex-start;height:38px;padding:0 10px;font-size:14px;font-weight:550;gap:9px;border-radius:11px}
+.tbmenu .cdot{width:10px;height:10px;border-radius:50%;flex:none}
+@media(max-width:640px){#docToolbar button{min-width:32px;height:36px;padding:0 5px}#docToolbar .tbsep{margin:0 3px}}
 #docBody{outline:none;font-size:17px;line-height:1.85;padding:14px 2px 60px;min-height:55vh;word-break:break-word}
 #docBody h1{font-size:27px;line-height:1.3;margin:.9em 0 .4em}#docBody h2{font-size:22px;margin:1em 0 .4em}#docBody h3{font-size:18.5px;margin:1em 0 .35em}
 #docBody p{margin:.55em 0}#docBody ul,#docBody ol{margin:.5em 0;padding-left:1.5em}#docBody li{margin:.28em 0}
@@ -449,14 +469,24 @@ html[data-theme=dark] .switch span{background:#39393d}
  <input type="text" id="docTitleInput" placeholder="标题">
  <div id="docMeta"></div>
  <div id="docToolbar" class="noprint">
-  <button data-cmd="h1">H1</button><button data-cmd="h2">H2</button><button data-cmd="h3">H3</button>
-  <button data-cmd="bold"><b>B</b></button><button data-cmd="italic"><i>I</i></button>
-  <button data-cmd="strike"><s>S</s></button><button data-cmd="highlight">==高亮==</button>
-  <button data-cmd="ul">• 列表</button><button data-cmd="ol">1. 列表</button><button data-cmd="task">☑ 待办</button>
-  <button data-cmd="quote">❝ 引用</button><button data-cmd="callout">💡 Callout</button>
-  <button data-cmd="table">▦ 表格</button><button data-cmd="code">&lt;/&gt; 代码</button>
-  <button data-cmd="wiki">[[双链]]</button>
-  <button data-cmd="undo">↩ 撤销</button><button data-cmd="redo">↪ 重做</button>
+  <button data-cmd="h1" title="大标题" aria-label="大标题">H1</button><button data-cmd="h2" title="中标题" aria-label="中标题">H2</button><button data-cmd="h3" title="小标题" aria-label="小标题">H3</button>
+  <span class="tbsep"></span>
+  <button data-cmd="bold" title="加粗" aria-label="加粗"><b>B</b></button><button data-cmd="italic" title="斜体" aria-label="斜体"><i>I</i></button><button data-cmd="strike" title="删除线" aria-label="删除线"><s>S</s></button>
+  <span style="position:relative"><button data-pop="textColor" title="文字颜色" aria-label="文字颜色"><span class="tbA">A<i></i></span><span class="tbchev">▾</span></button><div class="tbpop" id="popTextColor"></div></span>
+  <span style="position:relative"><button data-pop="highlight" title="高光" aria-label="高光"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 4.5 5 5L10 19H5v-5z"/><path d="m12.5 6.5 5 5"/><path d="M4 21h16"/></svg><span class="tbHlBar"></span><span class="tbchev">▾</span></button><div class="tbpop" id="popHighlight"></div></span>
+  <span class="tbsep"></span>
+  <button data-cmd="ul" title="列表" aria-label="列表"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1" fill="currentColor" stroke="none"/></svg></button>
+  <button data-cmd="ol" title="编号列表" aria-label="编号列表"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5v3M3.2 5.8 4 5l.8.8M3.5 11.5h1.6l-1.6 2h1.7M3.5 17.2c.5-.5 1.7-.3 1.7.5 0 .9-1.2 1-1.7.5"/></svg></button>
+  <button data-cmd="task" title="待办" aria-label="待办"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="16" height="16" rx="4.5"/><path d="m8 12.5 2.7 2.7L16.5 9"/></svg></button>
+  <span class="tbsep"></span>
+  <button data-cmd="quote" title="引用" aria-label="引用"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h5v5c0 3-1.6 4.8-4 6M14 7h5v5c0 3-1.6 4.8-4 6"/></svg></button>
+  <span style="position:relative"><button data-pop="callout" title="提示块" aria-label="提示块"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><circle cx="12" cy="8" r="1.1" fill="currentColor" stroke="none"/></svg><span class="tbchev">▾</span></button><div class="tbpop" id="popCallout" style="left:auto;right:0"></div></span>
+  <button data-cmd="table" title="表格" aria-label="表格"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M3.5 14.5h17M9.2 4.5v15M15 4.5v15"/></svg></button>
+  <button data-cmd="code" title="代码" aria-label="代码"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5"/></svg></button>
+  <button data-cmd="wiki" title="链接到另一篇文档" aria-label="链接到另一篇文档"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.54 4.54 0 1 0-6.4-6.4l-1.5 1.5"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.54 4.54 0 1 0 6.4 6.4l1.5-1.5"/></svg></button>
+  <span class="tbsep"></span>
+  <button data-cmd="undo" title="撤销" aria-label="撤销"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 6 4.5 10l4 4"/><path d="M4.5 10H14a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
+  <button data-cmd="redo" title="重做" aria-label="重做"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15.5 6 4 4-4 4"/><path d="M19.5 10H10a5.5 5.5 0 0 0 0 11h3"/></svg></button>
  </div>
  <div id="docBody" contenteditable="false"></div>
  <div id="backlinks" class="noprint"></div>
@@ -1218,13 +1248,18 @@ function exportDoc(d,kind){const safe=d.title.replace(/[\\/:*?"<>|]/g,'_')||'doc
   `blockquote{border-left:3px solid #f2c14e;margin:.8em 0;padding-left:16px;color:#666}`+
   `.callout{background:#f4f3f1;border-left:4px solid #e8873a;border-radius:14px;padding:12px 16px}`+
   `pre{background:#f4f3f1;border-radius:14px;padding:14px;overflow:auto}code{background:#f4f3f1;border-radius:6px;padding:1px 6px}`+
-  `table{border-collapse:collapse}th,td{border:1px solid #ddd;padding:8px 11px}mark{background:#ffe9a8}`+
+  `table{border-collapse:collapse}th,td{border:1px solid #ddd;padding:8px 11px}mark{background:#ffe9a8;border-radius:4px;padding:0 2px}`+
   `a{color:#e8873a;text-decoration:none}img{max-width:100%}</style></head><body>`+
   `<h1>${esc(d.title)}</h1>${mdToHtml(d.content)}</body></html>`,'text/html;charset=utf-8');
  else if(kind==='pdf'){openDoc(d.id);setTimeout(()=>window.print(),350)}}
 
 /* ---- markdown <-> html ---- */
-function mdInline(s){let h=esc(s);
+function mdInline(s){const stash=[];
+ s=String(s).replace(/<span style="color:(#[0-9a-fA-F]{3,8})">([\s\S]*?)<\/span>/g,(m,c,t)=>{
+  stash.push(`<span style="color:${c}">${mdInline(t)}</span>`);return '\u0001'+(stash.length-1)+'\u0002'});
+ s=s.replace(/<mark style="background:(#[0-9a-fA-F]{3,8})">([\s\S]*?)<\/mark>/g,(m,c,t)=>{
+  stash.push(`<mark style="background:${c}">${mdInline(t)}</mark>`);return '\u0001'+(stash.length-1)+'\u0002'});
+ let h=esc(s);
  h=h.replace(/`([^`]+)`/g,'<code>$1</code>');
  h=h.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g,'<img alt="$1" src="$2">');
  h=h.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(m,t,a)=>
@@ -1234,6 +1269,7 @@ function mdInline(s){let h=esc(s);
  h=h.replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<em>$2</em>');
  h=h.replace(/~~([^~]+)~~/g,'<s>$1</s>');
  h=h.replace(/==([^=]+)==/g,'<mark>$1</mark>');
+ h=h.replace(/\u0001(\d+)\u0002/g,(m,i)=>stash[+i]||'');
  return h}
 function mdToHtml(md){const lines=String(md||'').split('\n');let h='',i=0;
  const isTableRow=l=>/^\s*\|.*\|\s*$/.test(l);
@@ -1275,6 +1311,11 @@ function mdToHtml(md){const lines=String(md||'').split('\n');let h='',i=0;
    &&!isTableRow(lines[i]))buf.push(lines[i++]);
   h+='<p>'+buf.map(mdInline).join('<br>')+'</p>'}
  return h||'<p></p>'}
+function cssColorHex(c){c=String(c||'').trim();
+ if(/^#[0-9a-f]{3,8}$/i.test(c))return c.toLowerCase();
+ const m=c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+ if(m)return '#'+m.slice(1).map(x=>(+x).toString(16).padStart(2,'0')).join('');
+ return c}
 function inlineMd(node){let s='';
  node.childNodes.forEach(n=>{
   if(n.nodeType===3){s+=n.textContent;return}
@@ -1283,7 +1324,12 @@ function inlineMd(node){let s='';
   else if(t==='strong'||t==='b')s+='**'+inlineMd(n)+'**';
   else if(t==='em'||t==='i')s+='*'+inlineMd(n)+'*';
   else if(t==='s'||t==='del'||t==='strike')s+='~~'+inlineMd(n)+'~~';
-  else if(t==='mark')s+='=='+inlineMd(n)+'==';
+  else if(t==='mark'){const bg=(n.style&&n.style.backgroundColor)||'';
+   s+=bg?`<mark style="background:${cssColorHex(bg)}">${inlineMd(n)}</mark>`:'=='+inlineMd(n)+'=='}
+  else if(t==='span'&&n.style&&n.style.color)
+   s+=`<span style="color:${cssColorHex(n.style.color)}">${inlineMd(n)}</span>`;
+  else if(t==='font'&&n.getAttribute('color'))
+   s+=`<span style="color:${n.getAttribute('color')}">${inlineMd(n)}</span>`;
   else if(t==='code')s+='`'+n.textContent+'`';
   else if(t==='a'&&n.classList.contains('wiki')){
    const title=n.dataset.title||n.textContent.trim();
@@ -1441,7 +1487,7 @@ function renderDocMeta(){const d=currentDoc();if(!d)return;
 $('#docCrumbs').onclick=e=>{const b=e.target.closest('[data-dcrumb]');if(!b)return;
  flushDoc();$('#docpage').classList.remove('open');
  libParent=b.dataset.dcrumb||null;$('#doclib').classList.add('open');renderDocLib()};
-function setDocMode(edit){docEditing=edit;
+function setDocMode(edit){docEditing=edit;if(!edit&&typeof tbClosePops==='function')tbClosePops();
  $('#docBody').contentEditable=edit?'true':'false';
  $('#docTitleInput').readOnly=!edit;
  $('#docpage').classList.toggle('editing',edit);
@@ -1502,22 +1548,91 @@ function placeCaretEnd(){const sel=getSelection(),r=document.createRange();
  const li=$('#docBody').querySelector('li.task:last-child');
  if(li){r.selectNodeContents(li);r.collapse(false);sel.removeAllRanges();sel.addRange(r)}}
 function insertHtmlAtCaret(html){document.execCommand('insertHTML',false,html)}
-$('#docToolbar').addEventListener('pointerdown',e=>e.preventDefault());
-$('#docToolbar').onclick=e=>{const b=e.target.closest('[data-cmd]');if(!b)return;
- const c=b.dataset.cmd;$('#docBody').focus();
+/* ---- 工具栏：图标 + 文字颜色 / 高光颜色 ---- */
+const TB_TEXT_COLORS=[['','自动'],['#e8873a','橘'],['#d94f4f','红'],['#e56b9f','粉'],['#8b6cc9','紫'],
+ ['#4a7fc9','蓝'],['#2f9e8f','青'],['#4c9a52','绿'],['#9a6b4f','棕'],['#8a8a8e','灰']];
+const TB_HL_COLORS=[['','无'],['#ffe9a8','黄'],['#ffd9b8','橘'],['#ffd6e0','粉'],['#e4d7ff','紫'],
+ ['#cfe6ff','蓝'],['#cdeeda','绿'],['#c9f0e8','薄荷'],['#f6e3c5','奶油'],['#e8e6e3','灰']];
+let tbSavedRange=null,tbTextColor='#e8873a',tbHlColor='#ffe9a8';
+function tbSaveSel(){const sel=getSelection();
+ if(sel.rangeCount&&$('#docBody').contains(sel.anchorNode))tbSavedRange=sel.getRangeAt(0).cloneRange()}
+document.addEventListener('selectionchange',()=>{if(docEditing)tbSaveSel()});
+function tbRestoreSel(){$('#docBody').focus();
+ if(tbSavedRange){const sel=getSelection();sel.removeAllRanges();sel.addRange(tbSavedRange)}}
+function tbClosePops(){$$('#docToolbar .tbpop').forEach(x=>x.classList.remove('open'))}
+function tbWrap(tag,color,prop){tbRestoreSel();const sel=getSelection();
+ if(!sel.rangeCount)return;const range=sel.getRangeAt(0);
+ if(range.collapsed){ /* 没选中就插入一小段带颜色的字，选中它方便直接打字替换 */
+  const el=document.createElement(tag);if(color)el.style[prop]=color;
+  el.textContent=tag==='mark'?'高光':'文字';range.insertNode(el);
+  const r=document.createRange();r.selectNodeContents(el);
+  sel.removeAllRanges();sel.addRange(r);tbSavedRange=r.cloneRange();return}
+ const el=document.createElement(tag);if(color)el.style[prop]=color;
+ try{el.appendChild(range.extractContents());range.insertNode(el)}catch(e){return}
+ const r=document.createRange();r.selectNodeContents(el);
+ sel.removeAllRanges();sel.addRange(r);tbSavedRange=r.cloneRange()}
+function tbUnwrap(tag){tbRestoreSel();const sel=getSelection();if(!sel.rangeCount)return;
+ let n=sel.anchorNode;if(n.nodeType===3)n=n.parentNode;
+ const el=n&&n.closest?n.closest(tag):null;
+ if(el&&$('#docBody').contains(el)){const parent=el.parentNode;
+  while(el.firstChild)parent.insertBefore(el.firstChild,el);el.remove()}}
+function tbBuildPop(id,title,colors,kind){
+ const pop=$(id);
+ pop.innerHTML=`<div class="popt">${title}</div><div class="tbsw">`+
+  colors.map(([c,name])=>c
+   ?`<button data-color="${c}" data-kind="${kind}" title="${name}" aria-label="${name}" style="background:${c}"></button>`
+   :`<button class="none" data-color="" data-kind="${kind}" title="${name}">${name}</button>`).join('')+
+  `</div><label class="custom">自定义<input type="color" data-custom="${kind}" value="${kind==='text'?'#e8873a':'#ffe9a8'}"></label>`}
+tbBuildPop('#popTextColor','文字颜色',TB_TEXT_COLORS,'text');
+tbBuildPop('#popHighlight','高光颜色',TB_HL_COLORS,'hl');
+$('#popCallout').innerHTML='<div class="tbmenu">'+
+ [['note','提示','#e8873a'],['tip','小技巧','#2f9e8f'],['warning','注意','#d94f4f']]
+ .map(([k,t,c])=>`<button data-callout-kind="${k}"><span class="cdot" style="background:${c}"></span>${t}</button>`).join('')+'</div>';
+$('#docToolbar').addEventListener('pointerdown',e=>{
+ if(e.target.closest('input[type=color]'))return; /* 自定义颜色要能点开系统取色 */
+ e.preventDefault();tbSaveSel()});
+document.addEventListener('pointerdown',e=>{
+ if(!e.target.closest('#docToolbar'))tbClosePops()});
+$('#docToolbar').addEventListener('change',e=>{
+ const inp=e.target.closest('input[data-custom]');if(!inp)return;
+ const c=inp.value;
+ if(inp.dataset.custom==='text'){tbTextColor=c;
+  $('#docToolbar').style.setProperty('--tbTextColor',c);tbWrap('span',c,'color')}
+ else{tbHlColor=c;$('#docToolbar').style.setProperty('--tbHlColor',c);
+  tbWrap('mark',c,'backgroundColor')}
+ scheduleDocSave()});
+$('#docToolbar').onclick=e=>{
+ const sw=e.target.closest('[data-color]');
+ if(sw){const c=sw.dataset.color;tbClosePops();
+  if(sw.dataset.kind==='text'){
+   if(!c)tbUnwrap('span');
+   else{tbTextColor=c;$('#docToolbar').style.setProperty('--tbTextColor',c);
+    tbWrap('span',c,'color')}}
+  else{
+   if(!c)tbUnwrap('mark');
+   else{tbHlColor=c;$('#docToolbar').style.setProperty('--tbHlColor',c);
+    tbWrap('mark',c,'backgroundColor')}}
+  scheduleDocSave();return}
+ const ck=e.target.closest('[data-callout-kind]');
+ if(ck){tbClosePops();tbRestoreSel();const k=ck.dataset.calloutKind;
+  const t={note:'提示',tip:'小技巧',warning:'注意'}[k];
+  insertHtmlAtCaret(`<div class="callout ${k}" data-callout="${k}"><div class="cot">${t}</div><p>写点什么</p></div><p></p>`);
+  scheduleDocSave();return}
+ const popBtn=e.target.closest('[data-pop]');
+ if(popBtn){const map={textColor:'#popTextColor',highlight:'#popHighlight',callout:'#popCallout'};
+  const pop=$(map[popBtn.dataset.pop]),was=pop.classList.contains('open');
+  tbClosePops();if(!was)pop.classList.add('open');return}
+ const b=e.target.closest('[data-cmd]');if(!b)return;
+ tbClosePops();tbRestoreSel();
+ const c=b.dataset.cmd;
  if(c==='h1'||c==='h2'||c==='h3')document.execCommand('formatBlock',false,c);
  else if(c==='bold')document.execCommand('bold');
  else if(c==='italic')document.execCommand('italic');
  else if(c==='strike')document.execCommand('strikeThrough');
- else if(c==='highlight'){const s=getSelection().toString();
-  if(s)insertHtmlAtCaret('<mark>'+esc(s)+'</mark>')}
  else if(c==='ul')document.execCommand('insertUnorderedList');
  else if(c==='ol')document.execCommand('insertOrderedList');
  else if(c==='task')insertHtmlAtCaret('<ul><li class="task"><input type="checkbox">待办</li></ul><p></p>');
  else if(c==='quote')document.execCommand('formatBlock',false,'blockquote');
- else if(c==='callout'){const kind=(prompt('Callout 类型：note / tip / warning','note')||'note').toLowerCase();
-  const k=['note','tip','warning'].includes(kind)?kind:'note';
-  insertHtmlAtCaret(`<div class="callout ${k}" data-callout="${k}"><div class="cot">${k}</div><p>写点什么</p></div><p></p>`)}
  else if(c==='table')insertHtmlAtCaret(
   '<table><tr><th>列 1</th><th>列 2</th></tr><tr><td></td><td></td></tr><tr><td></td><td></td></tr></table><p></p>');
  else if(c==='code')insertHtmlAtCaret('<pre><code>// 代码</code></pre><p></p>');
