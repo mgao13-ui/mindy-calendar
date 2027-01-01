@@ -247,6 +247,8 @@ html[data-theme=dark] .paper-cream,html[data-theme=dark] .paper-ribbed,html[data
 .el.sel{outline:1.5px dashed var(--blue);outline-offset:3px}
 .handle{position:absolute;right:-10px;bottom:-10px;width:20px;height:20px;border-radius:50%;background:var(--blue);display:none;cursor:nwse-resize}
 .el.sel .handle{display:block}
+.eldel{position:absolute;right:-13px;top:-13px;width:26px;height:26px;border-radius:50%;border:2px solid var(--card);background:#ff453a;color:#fff;font-size:13px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;z-index:5;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+body.editing .el.sel .eldel{display:flex}
 #bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:2px;background:var(--bar);backdrop-filter:blur(20px) saturate(1.6);padding:7px;border-radius:999px;box-shadow:var(--shadow);border:.5px solid var(--line);max-width:96vw;overflow-x:auto}
 #bar button{background:none;border:0;color:var(--tx);font-size:13px;font-weight:500;padding:8px 11px;border-radius:999px;cursor:pointer;white-space:nowrap}
 #bar button:active{background:var(--card2)}
@@ -301,7 +303,7 @@ body:not(.editing) #notesPanel{display:none!important}
 body:not(.editing) #bar{display:none}
 body:not(.editing) .el{cursor:default;touch-action:auto;user-select:text}
 body:not(.editing) .el.sel{outline:none}
-body:not(.editing) .handle{display:none!important}
+body:not(.editing) .handle,body:not(.editing) .eldel{display:none!important}
 body.editing .el{cursor:grab}
 #modeBtn{background:var(--card2);color:var(--tx);border:0;border-radius:999px;padding:7px 13px;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap;margin-right:8px}
 body.editing #modeBtn{background:var(--blue);color:#fff}
@@ -621,7 +623,7 @@ header .row{flex-wrap:wrap;row-gap:6px;min-width:0}
 #exportMenu button:hover{background:var(--card2)}
 #exportMenu .sub{margin-left:auto;font-size:11.5px;color:var(--mut)}
 #exportMenu .mhead{font-size:12px;color:var(--mut);padding:7px 12px 3px}
-body.exporting .foldbtn,body.exporting .todoadd,body.exporting .handle{display:none!important}
+body.exporting .foldbtn,body.exporting .todoadd,body.exporting .handle,body.exporting .eldel{display:none!important}
 body.exporting .el.sel{outline:none!important}
 body.exporting .view{scrollbar-width:none}
 body.exporting .view::-webkit-scrollbar{display:none}
@@ -1577,6 +1579,14 @@ function migratePosV2(){DB.posV2=DB.posV2||{};const id=canvasId();
  const stageH=$('#stage').clientHeight,{h}=contentBox();
  if(stageH>0&&h>0){els().forEach(el=>{el.y=Math.round((el.y||0)*stageH/h*10)/10;
   el.updatedAt=Date.now()});DB.posV2[id]=1;save()}}
+/* 删画布元素：留墓碑防别的设备旧数据复活；文档 chip 只删 chip，文档本身留在文档库 */
+function deleteEl(el){if(!el)return;tombstoneEl(el.id);
+ DB.canvases[canvasId()]=els().filter(e=>e.id!==el.id);
+ if(selId===el.id)selId=null;save();renderCanvas()}
+addEventListener('keydown',e=>{if(!editMode||!selId)return;
+ if(e.key!=='Delete'&&e.key!=='Backspace')return;
+ const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
+ e.preventDefault();deleteEl(els().find(x=>x.id===selId))});
 function renderCanvas(){migratePosV2();sizeCanvas();_clampDirty=false;try{els().forEach(e=>ensureFont(e.font||'hand'))}catch(_){}
  const c=$('#canvas');c.innerHTML='';
  els().forEach(el=>{
@@ -1590,11 +1600,14 @@ function renderCanvas(){migratePosV2();sizeCanvas();_clampDirty=false;try{els().
   else if(el.type==='link')inner=linkHtml(el);
   else if(el.type==='sticker')inner=`<div class="body" style="font-size:${el.fs||40}px">${esc(el.text)}</div>`;
   else inner=`<div class="body ${el.type==='vert'?'vert':''} ${el.font===undefined?'hand':el.font}" style="font-size:${el.fs||19}px;color:${el.color||'#fff'}">${esc(el.text)}</div>`;
-  n.innerHTML=inner+'<div class="handle"></div>';
+  n.innerHTML=inner+'<div class="handle"></div><button class="eldel" title="删除" aria-label="删除这个元素">✕</button>';
   c.appendChild(n);
   if(clampEl(el,n))_clampDirty=true;
   n.querySelectorAll('img').forEach(im=>{if(!im.complete)im.onload=()=>{if(clampEl(el,n))save()}});
   dragify(n,el);
+  const delBtn=n.querySelector('.eldel');
+  delBtn.addEventListener('pointerdown',e=>e.stopPropagation());
+  delBtn.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();deleteEl(el)});
   n.querySelectorAll('[data-amplay]').forEach(b=>{
    b.addEventListener('pointerdown',e=>e.stopPropagation());
    b.addEventListener('click',e=>{e.stopPropagation();toggleAm(el,n)})});
@@ -1812,10 +1825,11 @@ function openEdit(el){ensureAllFonts();editing=el;if(window._aiReady)closeAiPane
  $('#editText').value=el.text;$('#fs').value=el.fs||19;$('#fsVal').textContent=el.fs||19;
  $('#rot').value=el.rot||0;
  $$('#colors .sw').forEach(s=>s.classList.toggle('on',s.dataset.c===el.color))}
-$('#editSave').onclick=()=>{if(!editing)return;editing.text=$('#editText').value;
+$('#editSave').onclick=()=>{if(!editing)return;
+ if(!$('#editText').value.trim()){const el=editing;editing=null;closeSheets();deleteEl(el);return}
+ editing.text=$('#editText').value;
  editing.fs=clampNum(+$('#fs').value,11,64);editing.rot=clampNum(+$('#rot').value,-45,45);editing.updatedAt=Date.now();save();closeSheets();renderCanvas()};
-$('#editDel').onclick=()=>{tombstoneEl(editing.id);DB.canvases[canvasId()]=els().filter(e=>e.id!==editing.id);
- save();closeSheets();renderCanvas()};
+$('#editDel').onclick=()=>{if(!editing)return;const el=editing;editing=null;closeSheets();deleteEl(el)};
 $$('#fonts button').forEach(b=>b.onclick=()=>{if(editing){editing.font=b.dataset.f;editing.updatedAt=Date.now();save();renderCanvas()}});
 $$('#colors .sw').forEach(s=>s.onclick=()=>{if(editing){editing.color=s.dataset.c;
  if(editing.type==='sticky')editing.bg=s.dataset.c;editing.updatedAt=Date.now();save();renderCanvas();
