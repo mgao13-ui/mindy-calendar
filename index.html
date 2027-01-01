@@ -49,7 +49,7 @@ html[data-theme=dark] .seg button.on{background:#636366}
 .view{position:relative;flex:1;min-width:0;background:var(--card);border-radius:28px;box-shadow:var(--shadow);padding:14px 12px 84px;overflow:auto}
 /* all-day 行照截图：左侧 all-day 标签，右侧每行彩色圆点/圆圈 + 纯文字标题，
    不用全宽色条；下方一条细分隔线 */
-.alldayrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:.5px solid var(--line);padding:2px 0 9px;margin-bottom:2px;position:sticky;top:-14px;z-index:25;background:var(--card)}
+.alldayrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:.5px solid var(--line);padding:2px 0 9px;margin-bottom:2px;position:sticky;top:-14px;z-index:40;background:var(--card)}
 .alldayinner{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:start}
 .alldaylabel{text-align:right;padding:5px 10px 0 0;font-size:12px;color:var(--mut);line-height:1.5}
 .todoadd{border:0;background:none;color:var(--mut);font-size:14px;line-height:1;cursor:pointer;padding:1px 2px}
@@ -72,13 +72,27 @@ html[data-theme=dark] .seg button.on{background:#636366}
 .todochip.st-cancelled{opacity:.5}
 .todochip.st-cancelled .adtitle{text-decoration:line-through}
 .todochip.st-cancelled .ck{background:none;border:1.6px solid color-mix(in srgb,var(--mut) 60%,transparent);color:var(--mut);font-size:9px}
+/* 手机日视图：todo 可折叠。默认收起已完成/已取消，只留待办+节日，
+   吸顶行变矮不再占满屏；展开后不吸顶，滑下去看时间轴不被压住 */
+.alldaytoggle{display:none}
+@media(max-width:640px){
+ .alldayrow{top:-8px}
+ .alldayrow.open{position:relative;top:auto}
+ .alldayrow.closed .todochip.st-done,.alldayrow.closed .todochip.st-cancelled{display:none}
+ .alldaytoggle{display:inline-flex;align-items:center;gap:5px;border:.5px solid var(--line);
+  background:var(--card2);color:var(--tx);border-radius:999px;padding:7px 12px;min-height:36px;
+  font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap}
+ .alldaytoggle .chev{color:var(--mut);font-size:11px}
+ .alldayrow{grid-template-columns:minmax(0,1fr)}
+ .foldwrap{flex-direction:row;justify-content:space-between;align-items:center;gap:8px;padding:6px 2px 0}
+}
 h1 .datenum.today{color:var(--red)}
 h1 .titlecircle{display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--red);color:#fff;font-size:24px;font-weight:600;line-height:1}
 h1 .lunar{font-size:14px;color:var(--mut);font-weight:400;white-space:nowrap;line-height:1}
 .wkhead .lunar{display:block;font-size:10px;color:var(--mut);margin-top:1px}
 .daywrap,.weekwrap{display:grid;grid-template-columns:calc(var(--split,54%) - 12px) 24px calc(100% - var(--split,54%) - 12px);gap:0;align-items:stretch}
 .weekwrap>.tlscroll{min-width:0}
-.splitdiv{position:relative;cursor:col-resize;touch-action:none;user-select:none;-webkit-user-select:none;z-index:45;outline:none;pointer-events:auto}
+.splitdiv{position:relative;cursor:col-resize;touch-action:none;user-select:none;-webkit-user-select:none;z-index:30;outline:none;pointer-events:auto}
 .splitdiv::after{content:'';position:absolute;inset:0 -6px;z-index:1}
 body.splitting #canvas,body.splitting #canvas .el{pointer-events:none!important}
 .splitdiv::before{content:'';position:absolute;left:50%;top:0;bottom:0;border-left:.5px solid var(--line);transform:translateX(-.25px)}
@@ -661,8 +675,10 @@ header .row{flex-wrap:wrap;row-gap:6px;min-width:0}
 #exportMenu button:hover{background:var(--card2)}
 #exportMenu .sub{margin-left:auto;font-size:11.5px;color:var(--mut)}
 #exportMenu .mhead{font-size:12px;color:var(--mut);padding:7px 12px 3px}
-body.exporting .foldbtn,body.exporting .todoadd,body.exporting .handle,body.exporting .eldel,body.exporting .elpin,body.exporting #pinsvg,body.exporting #pinBanner{display:none!important}
+body.exporting .foldbtn,body.exporting .alldaytoggle,body.exporting .todoadd,body.exporting .handle,body.exporting .eldel,body.exporting .elpin,body.exporting #pinsvg,body.exporting #pinBanner{display:none!important}
 body.exporting .el.sel{outline:none!important}
+body.exporting .alldayrow{position:relative;top:auto}
+body.exporting .alldayrow.closed .todochip.st-done,body.exporting .alldayrow.closed .todochip.st-cancelled{display:flex!important}
 body.exporting .view{scrollbar-width:none}
 body.exporting .view::-webkit-scrollbar{display:none}
 
@@ -1412,10 +1428,20 @@ function todoStrip(dateStr,allEvs){
    :`<button class="adchip" data-adtitle="${esc(e.title)}" data-date="${dateStr}" data-start=""><span class="addot" style="background:${evColor(e)}"></span><span class="adtitle">${esc(e.title)}</span></button>`).join('')
   +local.map(t=>todoChipHtml(t.title,todoStyle(t),todoStatusOf(t),
     `data-todotitle="${esc(t.title)}" data-tododate="${dateStr}"`)).join('');
- const foldBtn=`<div class="foldwrap"><button class="foldbtn${collapseEmpty?' on':''}" id="foldToggle" aria-pressed="${collapseEmpty}" title="空着的时段折起来，一天不用滑很久">${collapseEmpty?'⇕ 展开全部':'⇕ 折叠空时段'}</button></div>`;
- return `<div class="alldayrow"><div class="alldayinner"><div class="alldaylabel">all-day<br><button class="todoadd" data-todoadd="${dateStr}" title="加一个已完成的 todo">＋</button></div>
+ const cnt={done:0,pending:0,cancelled:0};
+ evs.forEach(e=>{if(isTodoEv(e))cnt[todoStatusOf(e)]++});
+ local.forEach(t=>cnt[todoStatusOf(t)]++);
+ const todoTotal=cnt.done+cnt.pending+cnt.cancelled,hidden=cnt.done+cnt.cancelled;
+ const todoOpen=localStorage.getItem('calTodoOpen')==='1';
+ const toggle=hidden?`<button class="alldaytoggle" id="todoToggle" aria-expanded="${todoOpen}" title="手机上折叠/展开已完成和已取消的 todo">todo ${todoTotal} · ✓${cnt.done}${cnt.pending?' · 待办'+cnt.pending:''}<span class="chev">${todoOpen?'收起⌃':'展开⌄'}</span></button>`:'';
+ const foldBtn=`<div class="foldwrap">${toggle}<button class="foldbtn${collapseEmpty?' on':''}" id="foldToggle" aria-pressed="${collapseEmpty}" title="空着的时段折起来，一天不用滑很久">${collapseEmpty?'⇕ 展开全部':'⇕ 折叠空时段'}</button></div>`;
+ return `<div class="alldayrow ${todoOpen?'open':'closed'}"><div class="alldayinner"><div class="alldaylabel">all-day<br><button class="todoadd" data-todoadd="${dateStr}" title="加一个已完成的 todo">＋</button></div>
  <div class="alldaychips">${chips}</div></div>${foldBtn}</div>`}
-function bindTodos(){$$('#view [data-todoadd]').forEach(b=>b.onclick=()=>{const t=prompt('加一个已完成的 todo');if(t){DB.todos.push({id:'t'+Date.now()+Math.floor(Math.random()*1e6),date:b.dataset.todoadd,title:t.trim(),done:true});save();render()}});
+function bindTodos(){const tt=$('#todoToggle');if(tt)tt.onclick=()=>{const row=tt.closest('.alldayrow');const open=!row.classList.contains('open');
+  row.classList.toggle('open',open);row.classList.toggle('closed',!open);
+  tt.setAttribute('aria-expanded',open);localStorage.setItem('calTodoOpen',open?'1':'0');
+  const ch=tt.querySelector('.chev');if(ch)ch.textContent=open?'收起⌃':'展开⌄'};
+ $$('#view [data-todoadd]').forEach(b=>b.onclick=()=>{const t=prompt('加一个已完成的 todo');if(t){DB.todos.push({id:'t'+Date.now()+Math.floor(Math.random()*1e6),date:b.dataset.todoadd,title:t.trim(),done:true});save();render()}});
  $$('#view .todochip').forEach(b=>b.onclick=()=>{const t=DB.todos.find(x=>x.date===b.dataset.tododate&&x.title===b.dataset.todotitle);if(t&&confirm('取消打勾「'+t.title+'」？')){t.done=false;save();render()}})}
 function renderDay(){
  const s=dstr(cur),evs=evOn(s),all=evs.filter(e=>!e.start),timed=evs.filter(e=>e.start);
@@ -2775,7 +2801,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=9;
+const APP_VER=10;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
