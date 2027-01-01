@@ -77,8 +77,11 @@ h1 .lunar{font-size:14px;color:var(--mut);font-weight:400;white-space:nowrap;lin
 .evpoint .plabel small{color:var(--mut);font-weight:400;font-size:10.5px;margin-left:5px}
 .nowline{position:absolute;left:48px;right:0;height:2px;background:var(--acc3);z-index:25;pointer-events:none}
 .nowline::before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--acc3)}
-.foldband{position:absolute;left:48px;right:0;display:flex;align-items:center;justify-content:center;gap:8px;border-top:.5px dashed var(--line);border-bottom:.5px dashed var(--line);background:repeating-linear-gradient(-45deg,transparent 0 10px,color-mix(in srgb,var(--mut) 7%,transparent) 10px 20px);color:var(--mut);font-size:11px;cursor:pointer;z-index:1;border-left:0;border-right:0;font-family:inherit}
+.foldband{position:absolute;left:48px;right:0;display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--mut);font-size:10.5px;cursor:pointer;z-index:1;padding:0;font-family:inherit}
+.foldband::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:.5px solid var(--line)}
+.foldband span{position:relative;background:var(--card);border:.5px solid var(--line);border-radius:999px;padding:2px 10px;line-height:1.5;letter-spacing:.01em;white-space:nowrap}
 .foldband:hover{color:var(--tx)}
+.foldband:hover span{border-color:color-mix(in srgb,var(--mut) 45%,transparent)}
 .foldwrap{display:flex;justify-content:flex-end;align-items:flex-start;padding:2px 2px 0}
 .foldbtn{display:inline-flex;align-items:center;gap:6px;border:.5px solid var(--line);background:var(--card2);color:var(--tx);border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:500;cursor:pointer;font-family:inherit;white-space:nowrap}
 .foldbtn.on{background:color-mix(in srgb,var(--acc2) 18%,transparent);border-color:color-mix(in srgb,var(--acc2) 45%,transparent)}
@@ -499,7 +502,7 @@ function buildScale(timed){
  const busy=[];iv.forEach(([a,b])=>{const last=busy[busy.length-1];
   if(last&&a<=last[1])last[1]=Math.max(last[1],b);else busy.push([a,b])});
  const segs=[];let cur=0,y=0;
- const push=(a,b,fold)=>{if(b<=a)return;const h=fold?38:(b-a);segs.push({a,b,y,h,fold});y+=h};
+ const push=(a,b,fold)=>{if(b<=a)return;const h=fold?30:(b-a);segs.push({a,b,y,h,fold});y+=h};
  busy.forEach(([a,b])=>{if(a>cur)push(cur,a,a-cur>75);push(a,b,false);cur=b});
  if(cur<1440)push(cur,1440,1440-cur>75);
  return{segs,total:y,
@@ -512,7 +515,7 @@ const yPx=(scale,m)=>scale?scale.yOf(m):m/60*HOUR_PX;
 function foldBandsHtml(scale){
  if(!scale)return'';
  return scale.segs.filter(g=>g.fold).map(g=>
-  `<button class="foldband" data-foldband style="top:${g.y}px;height:${g.h}px" title="点一下展开全部">⋯ ${fmtMin(g.a)} – ${fmtMin(g.b)} 空 · 已折叠 ⋯</button>`).join('');
+  `<button class="foldband" data-foldband style="top:${g.y}px;height:${g.h}px" title="点一下展开全部"><span>${fmtMin(g.a)} – ${fmtMin(g.b)} 空</span></button>`).join('');
 }
 function layoutOverlap(timed){
  const items=timed.filter(e=>!isPoint(e)).map(e=>({e,s:minsOf(e.start),en:minsOf(e.end)}))
