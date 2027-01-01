@@ -354,11 +354,18 @@ DB.tagColors=DB.tagColors||{};DB.todos=DB.todos||[];
 if(!DB.settings.repo||DB.settings.repo==='mgao13-ui/mindy-calendar')DB.settings.repo='mgao13-ui/mindy-reader-app';
 /* 链接解析的临时标记不跨会话保留，失败过的下次打开再试 */
 Object.values(DB.canvases).forEach(list=>list.forEach(el=>{delete el._mapBusy;delete el._mapFail;delete el._gpBusy;delete el._gpFail}));
+/* 她的 Google 日历默认色（按名字对，截图取色）；手动改过（colorManual）的不覆盖 */
+const CAL_DEFAULT_COLORS={'일정':'#8ea8b8','birthdays':'#e28a8a','tasks':'#a85f3d',
+ '성장':'#b5c99a','일상':'#d9c7a5','여가':'#c3b2d9','커리어':'#8fc1b5','함께':'#e0b56f'};
+function calDefaultColor(name){const k=(name||'').toLowerCase().replace(/[^a-z\uac00-\ud7a3]/g,'');
+ return CAL_DEFAULT_COLORS[k]||null}
+function applyCalDefaultColor(cal){if(cal&&!cal.colorManual){const d=calDefaultColor(cal.name);
+ if(d)cal.color=d}}
 /* 日历列表：{id,name,color,url,enabled}，url 是秘密 iCal 地址，只存本机 */
 if(!Array.isArray(DB.calendars))
  DB.calendars=[{id:'cal1',name:'Google 日历',color:'#0a84ff',url:DB.settings.ical||'',enabled:true}];
 DB.calendars.forEach((c,i)=>{c.id=c.id||'cal'+(i+1);c.name=c.name||'日历';c.color=c.color||'#0a84ff';
- if(c.enabled===undefined)c.enabled=true;c.url=c.url||''});
+ if(c.enabled===undefined)c.enabled=true;c.url=c.url||'';applyCalDefaultColor(c)});
 /* 清掉早期种子演示数据：空着开始，她导入自己的日历时不会重复。
    只删没有 calId/uid 的种子日程和种子 todo/批注，真实导入的不动 */
 (function(){const SEED_EV=['咖啡+1','Rover M&S | 32m','回程去取奶茶 | 3m','口语基线测试','听力基线测试','做+吃年夜饭 | 3h32m','第39-40部分 | 34m'];
@@ -930,7 +937,8 @@ function renderCalList(){const wrap=$('#calList');wrap.innerHTML='';
   q('.calColor').oninput=e=>{cal.color=e.target.value;cal.colorManual=true;save()};
   row.querySelectorAll('.gpal button').forEach(b=>b.onclick=()=>{cal.color=b.dataset.c;cal.colorManual=true;save();renderCalList();render()});
   q('.calColor').onchange=()=>render();
-  q('.calName').oninput=e=>{cal.name=e.target.value;save()};
+  q('.calName').oninput=e=>{cal.name=e.target.value;applyCalDefaultColor(cal);q('.calColor').value=cal.color;save()};
+  q('.calName').onchange=()=>render();
   q('.calUrl').oninput=e=>{cal.url=e.target.value.trim();compatIcal();save()};
   q('.calOn').onchange=e=>{cal.enabled=e.target.checked;compatIcal();save();render()};
   q('.calDel').onclick=()=>{if(confirm(`删除日历「${cal.name||'未命名'}」？它同步来的日程也会一起删掉。`)){
@@ -1063,9 +1071,9 @@ function parseIcs(txt,cal){const out=[];
  const clean=txt.replace(/\r\n/g,'\n').replace(/\n[ \t]/g,'');
  const head=clean.split('BEGIN:VEVENT')[0];
  const hc=normColor((head.match(/^(?:X-WR-CALCOLOR|X-APPLE-CALENDAR-COLOR|COLOR)[^:\n]*:(.*)$/m)||[])[1]);
- if(cal&&hc&&!cal.colorManual)cal.color=hc;
  const hn=(head.match(/^X-WR-CALNAME[^:\n]*:(.*)$/m)||[])[1];
  if(cal&&hn&&(!cal.name||cal.name==='新日历'||cal.name==='Google 日历'))cal.name=hn.trim();
+ if(cal&&!cal.colorManual){const d=calDefaultColor(cal.name);if(d)cal.color=d;else if(hc)cal.color=hc}
  const unesc=s=>s.replace(/\\n/gi,'\n').replace(/\\,/g,',').replace(/\\;/g,';').replace(/\\\\/g,'\\');
  for(const b of clean.split('BEGIN:VEVENT').slice(1)){
   const g=k=>{const m=b.match(new RegExp('^'+k+'[^:\\n]*:(.*)$','m'));return m?m[1].trim():''};
@@ -1098,6 +1106,7 @@ async function ghPull(){const j=await ghApi('GET');if(!j)return;ghSha=j.sha;
     DB.calendars=remote.calendars.map(rc=>Object.assign({},rc,
      {url:(local[rc.id]||{}).url||'',via:(local[rc.id]||{}).via,colorManual:rc.colorManual||(local[rc.id]||{}).colorManual}));
     Object.values(local).forEach(c=>{if(!DB.calendars.some(x=>x.id===c.id))DB.calendars.push(c)});
+    DB.calendars.forEach(applyCalDefaultColor);
     compatIcal()}
    localStorage.setItem('calDiary',JSON.stringify(DB));
    ghLastPayload=ghPayloadStr();ghDirty=false;setSaveState('✓ 已保存');
