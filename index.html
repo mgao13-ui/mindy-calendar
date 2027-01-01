@@ -309,8 +309,18 @@ DB.calendars.forEach((c,i)=>{c.id=c.id||'cal'+(i+1);c.name=c.name||'日历';c.co
 // 备注不再默认变批注：清掉之前点日程自动生成的备注批注，reflect 保留
 Object.values(DB.canvases).forEach(list=>{for(let i=list.length-1;i>=0;i--){const el=list[i];
  if(el.type==='note'&&el.x===54&&el.y===20&&DB.events.some(e=>e.note&&e.note===el.text))list.splice(i,1)}});
-let dirty=false;function save(){localStorage.setItem('calDiary',JSON.stringify(DB));dirty=true;ghPushDebounced()}
-setInterval(()=>{if(dirty){dirty=false;ghPush()}},30000);
+/* 自动保存：编辑立刻存本机；GitHub 每30秒检查一次，有改动才推 */
+let ghDirty=false,ghPushing=false,ghSha=null,ghLastPayload=null;
+function ghPayloadObj(){return{canvases:DB.canvases,docs:DB.docs,tagColors:DB.tagColors||{},
+ todos:DB.todos||[],calendars:(DB.calendars||[]).map(c=>({id:c.id,name:c.name,color:c.color,enabled:c.enabled!==false}))}}
+const ghPayloadStr=()=>JSON.stringify(ghPayloadObj());
+ghLastPayload=ghPayloadStr();
+function setSaveState(t){const el=$('#saveState');if(el)el.textContent=t}
+function save(){localStorage.setItem('calDiary',JSON.stringify(DB));
+ if(ghPayloadStr()!==ghLastPayload){ghDirty=true;
+  setSaveState(DB.settings.repo&&DB.settings.token?'● 已存本机 · 30秒内同步':'● 已存本机（未连 GitHub）')}
+ else{ghDirty=false;setSaveState('✓ 已保存')}}
+setInterval(()=>{if(ghDirty)ghPush()},30000);
 function canvasId(){const d=cur;
  if(view==='day')return 'day:'+dstr(d);
  if(view==='week'){const m=new Date(d);m.setDate(d.getDate()-((d.getDay()+6)%7));return 'week:'+dstr(m)}
@@ -618,6 +628,7 @@ $('#themeBtn').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 let docId=null;
 function openDoc(el){docId=el.id;$('#docTitle').textContent=el.text;
  $('#docText').value=DB.docs[el.id]||'';$('#docpage').classList.add('open')}
+$('#docText').oninput=e=>{if(docId){DB.docs[docId]=e.target.value;save()}};
 $('#docBack').onclick=()=>{DB.docs[docId]=$('#docText').value;save();
  $('#docpage').classList.remove('open')};
 /* nav */
@@ -695,7 +706,7 @@ $('#syncBtn').onclick=syncAll;
 $('#exportBtn').onclick=()=>{const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify(DB,null,2)],{type:'application/json'}));
  a.download='calendar-data.json';a.click()};
-async function syncAll(){await syncIcal();await ghPull();render()}
+async function syncAll(){if(ghDirty)await ghPush();await syncIcal();await ghPull();render()}
 /* iCal 抓取：Google 不给网页 CORS 头，直连必被浏览器拦，所以依次试公共代理，
    一条通了就停（少把秘密地址发给别的代理）；上次成功的那条排最前 */
 function normIcalUrl(u){u=(u||'').trim().replace(/^["']|["']$/g,'');
@@ -766,9 +777,7 @@ function parseIcs(txt,cal){const out=[];
   out.push({uid:g('UID')||undefined,date:ds.date,start:ds.time,end,title,note,tags,
    calId:cal?cal.id:undefined,calColor:cal?cal.color:undefined,c:0})}
  return out}
-/* GitHub data sync like reader: data/calendar-data.json */
-let ghTimer=null,ghSha=null;
-function ghPushDebounced(){clearTimeout(ghTimer);ghTimer=setTimeout(ghPush,2500)}
+/* GitHub data sync like reader: data/calendar-data.json；自动保存见 save() 旁的30秒定时器 */
 async function ghApi(method,body){const{repo,token}=DB.settings;if(!repo||!token)return null;
  const r=await fetch(`https://api.github.com/repos/${repo}/contents/data/calendar-data.json`,
   {method,headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},
@@ -776,6 +785,9 @@ async function ghApi(method,body){const{repo,token}=DB.settings;if(!repo||!token
  return r.ok?r.json():null}
 async function ghPull(){const j=await ghApi('GET');if(!j)return;ghSha=j.sha;
  try{const remote=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,'')))));
+  const hasData=o=>Object.values(o.canvases||{}).some(l=>l&&l.length)||Object.values(o.docs||{}).some(v=>v);
+  if(!hasData(remote)&&hasData(DB)){/* 远端是空的、本机有内容：不覆盖本机，改把本机推上去 */
+   ghLastPayload=null;ghDirty=true;await ghPush();return}
   if(remote.canvases){DB.canvases=remote.canvases;DB.docs=remote.docs||DB.docs;
    if(remote.tagColors)DB.tagColors=remote.tagColors;if(remote.todos)DB.todos=remote.todos;
    if(Array.isArray(remote.calendars)){/* 远端只有名字/颜色/开关，iCal 地址只在本机，合并时保留本地地址 */
@@ -785,18 +797,29 @@ async function ghPull(){const j=await ghApi('GET');if(!j)return;ghSha=j.sha;
     Object.values(local).forEach(c=>{if(!DB.calendars.some(x=>x.id===c.id))DB.calendars.push(c)});
     compatIcal()}
    localStorage.setItem('calDiary',JSON.stringify(DB));
+   ghLastPayload=ghPayloadStr();ghDirty=false;setSaveState('✓ 已保存');
    $('#syncState').textContent='GitHub 数据已拉取'}}catch(e){}}
-async function ghPush(){const{repo,token}=DB.settings;if(!repo||!token)return;
- if(!ghSha){const j=await ghApi('GET');ghSha=j&&j.sha}
- /* 标签颜色和日历名字/颜色/开关进数据 JSON 跨设备同步；iCal 秘密地址不进仓库，只存本机 */
- const payload={canvases:DB.canvases,docs:DB.docs,tagColors:DB.tagColors||{},
-  todos:DB.todos||[],calendars:(DB.calendars||[]).map(c=>({id:c.id,name:c.name,color:c.color,enabled:c.enabled!==false})),
-  updated:new Date().toISOString()};
- const body={message:'calendar diary sync',
-  content:btoa(unescape(encodeURIComponent(JSON.stringify(payload,null,2))))};
- if(ghSha)body.sha=ghSha;
- const j=await ghApi('PUT',body);if(j){ghSha=j.content.sha;
-  $('#syncState').textContent='已同步 GitHub '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}}
+async function ghPush(){const{repo,token}=DB.settings;if(!repo||!token||ghPushing)return;
+ const payloadStr=ghPayloadStr();
+ if(payloadStr===ghLastPayload){ghDirty=false;setSaveState('✓ 已保存');return}
+ ghPushing=true;setSaveState('保存中…');
+ try{
+  if(!ghSha){const j=await ghApi('GET');ghSha=j&&j.sha}
+  /* 标签颜色和日历名字/颜色/开关进数据 JSON 跨设备同步；iCal 秘密地址不进仓库，只存本机 */
+  const payload=JSON.parse(payloadStr);payload.updated=new Date().toISOString();
+  const mkBody=()=>{const b={message:'calendar diary autosave',
+   content:btoa(unescape(encodeURIComponent(JSON.stringify(payload,null,2))))};
+   if(ghSha)b.sha=ghSha;return b};
+  let j=await ghApi('PUT',mkBody());
+  if(!j){const g=await ghApi('GET');ghSha=g&&g.sha;j=await ghApi('PUT',mkBody())}
+  if(j){ghSha=j.content.sha;ghLastPayload=payloadStr;
+   ghDirty=ghPayloadStr()!==ghLastPayload;
+   const t=new Date();
+   setSaveState(ghDirty?'● 已存本机 · 30秒内同步'
+    :'✓ 已保存 '+pad(t.getHours())+':'+pad(t.getMinutes()))}
+  else setSaveState('⚠ GitHub 保存失败 · 已存本机，30秒后重试');
+ }catch(e){setSaveState('⚠ GitHub 保存失败 · 已存本机，30秒后重试')}
+ ghPushing=false}
 /* AI */
 $('#aiBtn').onclick=()=>{closeSheets();
  const s=dstr(cur),evs=evOn(s).map(e=>`${e.start||'全天'} ${e.title}${e.note?'（'+e.note+'）':''}`).join('\n');
@@ -895,5 +918,6 @@ $('#inkSave').onclick=()=>{const img=inkTrimmed();
 $('#inkDel').onclick=()=>{if(inkEl){DB.canvases[canvasId()]=els().filter(e=>e.id!==inkEl.id);
  save();renderCanvas()}closeInk()};
 
+setSaveState(DB.settings.repo&&DB.settings.token?'✓ 已保存':'● 仅本机保存');
 render();syncAll();
 </script></body></html>
