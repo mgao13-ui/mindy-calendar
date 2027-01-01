@@ -1442,17 +1442,7 @@ function exportDoc(d,kind){const safe=d.title.replace(/[\\/:*?"<>|]/g,'_')||'doc
   `pre{background:#f4f3f1;border-radius:14px;padding:14px;overflow:auto}code{background:#f4f3f1;border-radius:6px;padding:1px 6px}`+
   `table{border-collapse:collapse}th,td{border:1px solid #ddd;padding:8px 11px}mark{background:#ffe9a8;border-radius:4px;padding:0 2px}`+
   `a{color:#e8873a;text-decoration:none}img{max-width:100%}</style></head><body>`+
-  `<h1>${esc(d.title)}</h1>${mdToHtml(d.content)}<script>
-if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
-let _installEvt=null;
-addEventListener("beforeinstallprompt",e=>{e.preventDefault();_installEvt=e;
- if(localStorage.getItem("calInstallDismiss"))return;
- const b=document.createElement("button");b.id="installBtn";b.textContent="⬇ 安装日历日记";
- b.style.cssText="position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:999;padding:12px 18px;border:0;border-radius:999px;background:var(--acc1,#f2704d);color:#fff;font-size:15px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer";
- b.onclick=async()=>{b.remove();_installEvt.prompt();const r=await _installEvt.userChoice;if(r.outcome!=="accepted")localStorage.setItem("calInstallDismiss","1");_installEvt=null};
- document.body.appendChild(b);setTimeout(()=>b.remove(),30000)});
-addEventListener("appinstalled",()=>{const b=document.getElementById("installBtn");if(b)b.remove()});
-</script></body></html>`,'text/html;charset=utf-8');
+  `<h1>${esc(d.title)}</h1>${mdToHtml(d.content)}</body></html>`,'text/html;charset=utf-8');
  else if(kind==='pdf'){openDoc(d.id);setTimeout(()=>window.print(),350)}}
 
 /* ---- markdown <-> html ---- */
@@ -2248,6 +2238,16 @@ $('#inkDel').onclick=()=>{if(inkEl){DB.canvases[canvasId()]=els().filter(e=>e.id
  $('#tokenSave').onclick=doSave;
  $('#tokenFirst').addEventListener('keydown',e=>{if(e.key==='Enter')doSave()});
  m.addEventListener('click',e=>{if(e.target===m)$('#tokenSkip').onclick()})})();
+
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+let _installEvt=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();_installEvt=e;
+ if(localStorage.getItem("calInstallDismiss"))return;
+ const b=document.createElement("button");b.id="installBtn";b.textContent="⬇ 安装日历日记";
+ b.style.cssText="position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:999;padding:12px 18px;border:0;border-radius:999px;background:var(--acc1,#f2704d);color:#fff;font-size:15px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer";
+ b.onclick=async()=>{b.remove();_installEvt.prompt();const r=await _installEvt.userChoice;if(r.outcome!=="accepted")localStorage.setItem("calInstallDismiss","1");_installEvt=null};
+ document.body.appendChild(b);setTimeout(()=>b.remove(),30000)});
+addEventListener("appinstalled",()=>{const b=document.getElementById("installBtn");if(b)b.remove()});
 
 setSaveState(DB.settings.repo&&DB.settings.token?'同步中…':'● 仅本机保存（设置里填一次 token）');
 render();syncAll(); /* 打开自动同步：有本机 token 就直接拉 GitHub，不用再填 */
