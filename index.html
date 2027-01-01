@@ -72,13 +72,13 @@ html[data-theme=dark] .seg button.on{background:#636366}
 .todochip.st-cancelled{opacity:.5}
 .todochip.st-cancelled .adtitle{text-decoration:line-through}
 .todochip.st-cancelled .ck{background:none;border:1.6px solid color-mix(in srgb,var(--mut) 60%,transparent);color:var(--mut);font-size:9px}
-/* 手机日视图：todo 可折叠。默认收起已完成/已取消，只留待办+节日，
+/* 手机日视图：所有 todo 可折叠（已完成/待办/已取消全收起，只留节日等全天日程+汇总条），
    吸顶行变矮不再占满屏；展开后不吸顶，滑下去看时间轴不被压住 */
 .alldaytoggle{display:none}
 @media(max-width:640px){
  .alldayrow{top:-8px}
  .alldayrow.open{position:relative;top:auto}
- .alldayrow.closed .todochip.st-done,.alldayrow.closed .todochip.st-cancelled{display:none}
+ .alldayrow.closed .todochip{display:none}
  .alldaytoggle{display:inline-flex;align-items:center;gap:5px;border:.5px solid var(--line);
   background:var(--card2);color:var(--tx);border-radius:999px;padding:7px 12px;min-height:36px;
   font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap}
@@ -685,7 +685,7 @@ header .row{flex-wrap:wrap;row-gap:6px;min-width:0}
 body.exporting .foldbtn,body.exporting .alldaytoggle,body.exporting .todoadd,body.exporting .handle,body.exporting .eldel,body.exporting .elpin,body.exporting #pinsvg,body.exporting #pinBanner{display:none!important}
 body.exporting .el.sel{outline:none!important}
 body.exporting .alldayrow{position:relative;top:auto}
-body.exporting .alldayrow.closed .todochip.st-done,body.exporting .alldayrow.closed .todochip.st-cancelled{display:flex!important}
+body.exporting .alldayrow.closed .todochip{display:flex!important}
 body.exporting .view{scrollbar-width:none}
 body.exporting .view::-webkit-scrollbar{display:none}
 
@@ -1444,15 +1444,16 @@ function todoStrip(dateStr,allEvs){
  const cnt={done:0,pending:0,cancelled:0};
  evs.forEach(e=>{if(isTodoEv(e))cnt[todoStatusOf(e)]++});
  local.forEach(t=>cnt[todoStatusOf(t)]++);
- const todoTotal=cnt.done+cnt.pending+cnt.cancelled,hidden=cnt.done+cnt.cancelled;
- const todoOpen=localStorage.getItem('calTodoOpen')==='1';
- const toggle=hidden?`<button class="alldaytoggle" id="todoToggle" aria-expanded="${todoOpen}" title="手机上折叠/展开已完成和已取消的 todo">todo ${todoTotal} · ✓${cnt.done}${cnt.pending?' · 待办'+cnt.pending:''}<span class="chev">${todoOpen?'收起⌃':'展开⌄'}</span></button>`:'';
+ const todoTotal=cnt.done+cnt.pending+cnt.cancelled;
+ /* 手机上所有 todo 默认全折叠（含待办），只留汇总条点开；换新 key 让旧的展开选择不带过来 */
+ const todoOpen=localStorage.getItem('calTodoOpenAll')==='1';
+ const toggle=todoTotal?`<button class="alldaytoggle" id="todoToggle" aria-expanded="${todoOpen}" title="手机上折叠/展开全部 todo">todo ${todoTotal} · ✓${cnt.done}${cnt.pending?' · 待办'+cnt.pending:''}${cnt.cancelled?' · ✕'+cnt.cancelled:''}<span class="chev">${todoOpen?'收起⌃':'展开⌄'}</span></button>`:'';
  const foldBtn=`<div class="foldwrap">${toggle}<button class="foldbtn${collapseEmpty?' on':''}" id="foldToggle" aria-pressed="${collapseEmpty}" title="空着的时段折起来，一天不用滑很久">${collapseEmpty?'⇕ 展开全部':'⇕ 折叠空时段'}</button></div>`;
  return `<div class="alldayrow ${todoOpen?'open':'closed'}"><div class="alldayinner"><div class="alldaylabel">all-day<br><button class="todoadd" data-todoadd="${dateStr}" title="加一个已完成的 todo">＋</button></div>
  <div class="alldaychips">${chips}</div></div>${foldBtn}</div>`}
 function bindTodos(){const tt=$('#todoToggle');if(tt)tt.onclick=()=>{const row=tt.closest('.alldayrow');const open=!row.classList.contains('open');
   row.classList.toggle('open',open);row.classList.toggle('closed',!open);
-  tt.setAttribute('aria-expanded',open);localStorage.setItem('calTodoOpen',open?'1':'0');
+  tt.setAttribute('aria-expanded',open);localStorage.setItem('calTodoOpenAll',open?'1':'0');
   const ch=tt.querySelector('.chev');if(ch)ch.textContent=open?'收起⌃':'展开⌄'};
  $$('#view [data-todoadd]').forEach(b=>b.onclick=()=>{const t=prompt('加一个已完成的 todo');if(t){DB.todos.push({id:'t'+Date.now()+Math.floor(Math.random()*1e6),date:b.dataset.todoadd,title:t.trim(),done:true});save();render()}});
  $$('#view .todochip').forEach(b=>b.onclick=()=>{const t=DB.todos.find(x=>x.date===b.dataset.tododate&&x.title===b.dataset.todotitle);if(t&&confirm('取消打勾「'+t.title+'」？')){t.done=false;save();render()}})}
@@ -2829,7 +2830,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=11;
+const APP_VER=12;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
