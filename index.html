@@ -77,6 +77,11 @@ h1 .lunar{font-size:14px;color:var(--mut);font-weight:400;white-space:nowrap;lin
 .evpoint .plabel small{color:var(--mut);font-weight:400;font-size:10.5px;margin-left:5px}
 .nowline{position:absolute;left:48px;right:0;height:2px;background:var(--acc3);z-index:25;pointer-events:none}
 .nowline::before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--acc3)}
+.foldband{position:absolute;left:48px;right:0;display:flex;align-items:center;justify-content:center;gap:8px;border-top:.5px dashed var(--line);border-bottom:.5px dashed var(--line);background:repeating-linear-gradient(-45deg,transparent 0 10px,color-mix(in srgb,var(--mut) 7%,transparent) 10px 20px);color:var(--mut);font-size:11px;cursor:pointer;z-index:1;border-left:0;border-right:0;font-family:inherit}
+.foldband:hover{color:var(--tx)}
+.foldwrap{display:flex;justify-content:flex-end;align-items:flex-start;padding:2px 2px 0}
+.foldbtn{display:inline-flex;align-items:center;gap:6px;border:.5px solid var(--line);background:var(--card2);color:var(--tx);border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:500;cursor:pointer;font-family:inherit;white-space:nowrap}
+.foldbtn.on{background:color-mix(in srgb,var(--acc2) 18%,transparent);border-color:color-mix(in srgb,var(--acc2) 45%,transparent)}
 
 .evnote{white-space:pre-wrap;word-break:break-word;line-height:1.65;font-size:15px;background:var(--bg);border-radius:18px;padding:14px;margin:10px 0}
 .evmeta{color:var(--mut);font-size:14px;margin:4px 0}
@@ -453,6 +458,35 @@ const HOUR_PX=60, GUTTER=48; /* 1 分钟 = 1px，5 分钟一个 mark = 5px */
 const minsOf=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
 /* 时间点：没结束时间，或时长 ≤1 分钟（随手打卡那种）→ 圆点标记，不画条 */
 const isPoint=e=>!!e.start&&(!e.end||minsOf(e.end)-minsOf(e.start)<=1);
+/* 折叠空时段（默认开）：有事的时段前后各留一段正常展开，超过 75 分钟的空档
+   压成一条 38px 的折叠带；关掉就回到整天 24 小时全展开。选择记在本机。 */
+let collapseEmpty=localStorage.getItem('calCollapseEmpty')!=='0';
+const fmtMin=m=>{m=((m%1440)+1440)%1440;const h=Math.floor(m/60),mm=m%60;
+ const ap=h<12?'AM':'PM',h12=h%12===0?12:h%12;return mm?`${h12}:${String(mm).padStart(2,'0')} ${ap}`:`${h12} ${ap}`};
+function buildScale(timed){
+ if(!collapseEmpty)return null;
+ let iv=timed.map(e=>{const st=minsOf(e.start);
+   return isPoint(e)?[st-20,st+20]:[st-30,Math.min(1440,minsOf(e.end))+30]});
+ if(!iv.length)iv=[[9*60,18*60]]; /* 没日程的日子只展开白天，夜里折起来 */
+ iv=iv.map(([a,b])=>[Math.max(0,a),Math.min(1440,b)]).sort((x,y)=>x[0]-y[0]);
+ const busy=[];iv.forEach(([a,b])=>{const last=busy[busy.length-1];
+  if(last&&a<=last[1])last[1]=Math.max(last[1],b);else busy.push([a,b])});
+ const segs=[];let cur=0,y=0;
+ const push=(a,b,fold)=>{if(b<=a)return;const h=fold?38:(b-a);segs.push({a,b,y,h,fold});y+=h};
+ busy.forEach(([a,b])=>{if(a>cur)push(cur,a,a-cur>75);push(a,b,false);cur=b});
+ if(cur<1440)push(cur,1440,1440-cur>75);
+ return{segs,total:y,
+  yOf(m){m=Math.max(0,Math.min(1440,m));
+   const g=segs.find(g=>m>=g.a&&m<=g.b)||segs[segs.length-1];
+   return g.y+(g.b>g.a?(m-g.a)/(g.b-g.a)*g.h:0)},
+  folded(m){const g=segs.find(g=>m>g.a&&m<g.b);return !!(g&&g.fold)}};
+}
+const yPx=(scale,m)=>scale?scale.yOf(m):m/60*HOUR_PX;
+function foldBandsHtml(scale){
+ if(!scale)return'';
+ return scale.segs.filter(g=>g.fold).map(g=>
+  `<button class="foldband" data-foldband style="top:${g.y}px;height:${g.h}px" title="点一下展开全部">⋯ ${fmtMin(g.a)} – ${fmtMin(g.b)} 空 · 已折叠 ⋯</button>`).join('');
+}
 function layoutOverlap(timed){
  const items=timed.filter(e=>!isPoint(e)).map(e=>({e,s:minsOf(e.start),en:minsOf(e.end)}))
   .sort((a,b)=>a.s-b.s||a.en-b.en);
@@ -465,26 +499,28 @@ function layoutOverlap(timed){
  if(cluster.length)flush();
  return items;
 }
-function hourLines(){
+function hourLines(scale){
  let h='';
- for(let m=5;m<24*60;m+=5)if(m%60)h+=`<div class="tick${m%30===0?' major':''}" style="top:${m/60*HOUR_PX}px"></div>`;
- for(let i=0;i<=24;i++){const label=i===0?'':i<12?i+' AM':i===12?'12 PM':i===24?'':(i-12)+' PM';
-  h+=`<div class="hourline" style="top:${i*HOUR_PX}px"><b>${label}</b></div>`}
+ for(let m=5;m<24*60;m+=5)if(m%60&&!(scale&&scale.folded(m)))
+  h+=`<div class="tick${m%30===0?' major':''}" style="top:${yPx(scale,m)}px"></div>`;
+ for(let i=0;i<=24;i++){if(scale&&scale.folded(i*60))continue;
+  const label=i===0?'':i<12?i+' AM':i===12?'12 PM':i===24?'':(i-12)+' PM';
+  h+=`<div class="hourline" style="top:${yPx(scale,i*60)}px"><b>${label}</b></div>`}
  return h;
 }
-function evHtml(it,leftCss,widthCss){
+function evHtml(it,leftCss,widthCss,scale){
  const{e,s,en,col}=it;
  /* 高度严格按时长：以 5 分钟为一档向下取整（5 分钟=5px），没有默认最小高度，
     条的底边永不超过真实结束时间，不挨着的事件绝不碰到一起；太薄就只剩一条，文字点开详情看 */
- const top=s/60*HOUR_PX, durH=Math.max(5,Math.floor((en-s)/5)*5/60*HOUR_PX);
+ const top=yPx(scale,s), durH=Math.max(5,Math.floor((en-s)/5)*5/60*HOUR_PX);
  const cls=durH<=10?' tiny':durH<30?' thin':'';
  const tags=tagsOf(e);
  return `<div class="ev${cls}" data-title="${esc(e.title)}" data-date="${e.date}" data-start="${e.start}"
   style="top:${top}px;height:${durH}px;left:${leftCss};width:${widthCss};z-index:${col+2};${evStyle(e)}" title="${esc(e.title)}">
   <span class="t">${esc(e.title)}</span><small>${e.start} – ${e.end}${tags.length?' · #'+esc(tags.join(' #')):''}</small></div>`;
 }
-function pointHtml(e,leftCss,widthCss){
- const top=minsOf(e.start)/60*HOUR_PX,c=evColor(e),tags=tagsOf(e);
+function pointHtml(e,leftCss,widthCss,scale){
+ const top=yPx(scale,minsOf(e.start)),c=evColor(e),tags=tagsOf(e);
  return `<div class="evpoint" data-title="${esc(e.title)}" data-date="${e.date}" data-start="${e.start}"
   style="top:${top}px;left:${leftCss};width:${widthCss}" title="${esc(e.title)}">
   <span class="dot" style="background:${c}"></span><span class="stem" style="border-color:${c}"></span>
@@ -496,9 +532,9 @@ function bindEvents(scopeEvs){
    if(e)openEvent(e)};
  });
 }
-function nowLineHtml(dates){
+function nowLineHtml(dates,scale){
  const now=new Date();const idx=dates.indexOf(dstr(now));if(idx<0)return'';
- const top=(now.getHours()*60+now.getMinutes())/60*HOUR_PX;
+ const top=yPx(scale,now.getHours()*60+now.getMinutes());
  return `<div class="nowline" style="top:${top}px"></div>`;
 }
 
@@ -507,29 +543,33 @@ function todoStrip(dateStr,allEvs){
  const done=(DB.todos||[]).filter(t=>t.date===dateStr&&t.done);
  const chips=(allEvs||[]).map(e=>`<button class="adchip" data-adtitle="${esc(e.title)}" style="background:${evColor(e)}">${esc(e.title)}</button>`).join('')
   +done.map(t=>`<button class="adchip todochip" data-todotitle="${esc(t.title)}" data-tododate="${dateStr}"><span class="ck">✓</span>${esc(t.title)}</button>`).join('');
- if(!chips)return `<div class="alldayrow"><div class="alldayinner"><div class="alldaylabel">all-day<br><button class="todoadd" data-todoadd="${dateStr}" title="加一个已完成的 todo">＋</button></div><div class="alldaychips"></div></div><div></div></div>`;
+ const foldBtn=`<div class="foldwrap"><button class="foldbtn${collapseEmpty?' on':''}" id="foldToggle" aria-pressed="${collapseEmpty}" title="空着的时段折起来，一天不用滑很久">${collapseEmpty?'⇕ 展开全部':'⇕ 折叠空时段'}</button></div>`;
+ if(!chips)return `<div class="alldayrow"><div class="alldayinner"><div class="alldaylabel">all-day<br><button class="todoadd" data-todoadd="${dateStr}" title="加一个已完成的 todo">＋</button></div><div class="alldaychips"></div></div>${foldBtn}</div>`;
  return `<div class="alldayrow"><div class="alldayinner"><div class="alldaylabel">all-day<br><button class="todoadd" data-todoadd="${dateStr}" title="加一个已完成的 todo">＋</button></div>
- <div class="alldaychips">${chips}</div></div><div></div></div>`}
+ <div class="alldaychips">${chips}</div></div>${foldBtn}</div>`}
 function bindTodos(){$$('#view [data-todoadd]').forEach(b=>b.onclick=()=>{const t=prompt('加一个已完成的 todo');if(t){DB.todos.push({date:b.dataset.todoadd,title:t.trim(),done:true});save();render()}});
  $$('#view .todochip').forEach(b=>b.onclick=()=>{const t=DB.todos.find(x=>x.date===b.dataset.tododate&&x.title===b.dataset.todotitle);if(t&&confirm('取消打勾「'+t.title+'」？')){t.done=false;save();render()}})}
 function renderDay(){
  const s=dstr(cur),evs=evOn(s),all=evs.filter(e=>!e.start),timed=evs.filter(e=>e.start);
- const total=24*HOUR_PX;
+ const scale=buildScale(timed),total=scale?scale.total:24*HOUR_PX;
  let h=todoStrip(s,all);
- h+=`<div class="daywrap"><div class="tl tlgrid" style="height:${total}px">${hourLines()}
-  <div class="daycol" style="left:${GUTTER}px;right:0"></div>${nowLineHtml([s])}`;
+ h+=`<div class="daywrap"><div class="tl tlgrid" style="height:${total}px">${hourLines(scale)}${foldBandsHtml(scale)}
+  <div class="daycol" style="left:${GUTTER}px;right:0"></div>${nowLineHtml([s],scale)}`;
  layoutOverlap(timed).forEach(it=>{
   const left=`calc(${GUTTER}px + (100% - ${GUTTER+4}px) * ${it.col} / ${it.ncol})`;
   const width=`calc((100% - ${GUTTER+4}px) / ${it.ncol} - 3px)`;
-  h+=evHtml(it,left,width)});
- timed.filter(isPoint).forEach(e=>{h+=pointHtml(e,`${GUTTER+6}px`,`calc(100% - ${GUTTER+10}px)`)});
+  h+=evHtml(it,left,width,scale)});
+ timed.filter(isPoint).forEach(e=>{h+=pointHtml(e,`${GUTTER+6}px`,`calc(100% - ${GUTTER+10}px)`,scale)});
  h+=`</div><div class="reflect">${isToday(cur)?'Today':''}</div></div>`;
  $('#view').innerHTML=h;
  bindEvents(timed);bindTodos();
+ const setFold=v=>{collapseEmpty=v;localStorage.setItem('calCollapseEmpty',v?'1':'0');render()};
+ const ft=$('#foldToggle');if(ft)ft.onclick=()=>setFold(!collapseEmpty);
+ $$('#view [data-foldband]').forEach(b=>b.onclick=()=>setFold(false));
  $$('#view .adchip[data-adtitle]').forEach(n=>n.onclick=()=>{const e=all.find(x=>x.title===n.dataset.adtitle);if(e)openEvent(e)});
  // scroll to first event (or 7 AM) like Google Calendar opening position
  const first=timed.length?Math.max(0,minsOf(timed[0].start)-60):7*60;
- requestAnimationFrame(()=>{const y=$('#view').getBoundingClientRect().top+window.scrollY+first/60*HOUR_PX-140;
+ requestAnimationFrame(()=>{const y=$('#view').getBoundingClientRect().top+window.scrollY+yPx(scale,first)-140;
   if(Math.abs(window.scrollY-y)>40)window.scrollTo({top:Math.max(0,y)})});
 }
 function renderWeek(){
