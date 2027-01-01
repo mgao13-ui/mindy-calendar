@@ -1858,7 +1858,7 @@ function openEvent(e){curEv=e;if(window._aiReady)closeAiPanel(true);closeSheets(
  $('#evToNote').style.display=e.note?'':'none';
  $('#evEditForm').classList.remove('open');applyEvMode();
  $('#evSheet').classList.add('open');$('#scrim').classList.add('open')}
-$('#evToNote').onclick=()=>{if(curEv&&curEv.note){addEl({type:'note',text:curEv.note,x:54,y:8,color:'#fff',fsp:100,anchor:{kind:'ev',title:curEv.title,date:curEv.date,start:curEv.start||'',fx:1,fy:0,dx:28,dy:0}});closeSheets()}};
+$('#evToNote').onclick=()=>{if(curEv&&curEv.note){addEl({type:'note',text:curEv.note,x:54,y:8,color:'#fff',anchor:{kind:'ev',title:curEv.title,date:curEv.date,start:curEv.start||'',fx:1,fy:0,dx:28,dy:0}});closeSheets()}};
 async function copyText(t,btn){let ok=false;
  try{await navigator.clipboard.writeText(t);ok=true}catch(e){
   const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';
@@ -1935,7 +1935,7 @@ function renderNotesPanel(){const p=$('#notesPanel');if(!p)return;
    <div class="npsrc">${esc(evWhen(e))}<br><b>${esc(e.title)}</b></div></div></div>`).join('')
   :`<div class="npempty">${label}的日程都没有备注。<br>备注写在 3x3 / Google 日历里，同步过来就会汇总到这里。</div>`;
  $$('#notesList [data-npnote]').forEach(btn=>btn.onclick=()=>{const e=list[+btn.dataset.npnote];
-  if(e){addEl({type:'note',text:e.note.trim(),x:56,y:6+(+btn.dataset.npnote%6)*4,color:'#fff',fsp:100});
+  if(e){addEl({type:'note',text:e.note.trim(),x:56,y:6+(+btn.dataset.npnote%6)*4,color:'#fff'});
    const o=btn.textContent;btn.textContent='已贴到页面 ✓';setTimeout(()=>btn.textContent=o,1400)}});
  $$('#notesList [data-npcopy]').forEach(btn=>btn.onclick=()=>{const e=list[+btn.dataset.npcopy];
   if(e)copyText(e.note.trim(),btn)})}
@@ -2644,12 +2644,14 @@ function dragify(n,el){
   n.addEventListener('pointercancel',up);
  });
 }
-/* 只记住上次用的字体：存本机，下次新建默认带上；字号/颜色/mark/框位不记 */
+/* 记住上次用的字体和字号（百分比）：存本机，下次新建默认带上；颜色/mark/框位不记 */
 function fxLast(){try{return JSON.parse(localStorage.getItem('calFxLast')||'{}')}catch(e){return{}}}
 function fxRemember(patch){try{localStorage.setItem('calFxLast',JSON.stringify(Object.assign(fxLast(),patch)))}catch(e){}}
+function fxLastFsp(){const v=fxLast().fsp;return v==null?100:clampNum(Math.round(v),50,300)}
 function addEl(p){if(!editMode)setMode(true);const L=fxLast();
+ const lf=fxLastFsp();
  const el=Object.assign({id:'e'+Date.now()+Math.floor(Math.random()*1e6),x:55,y:12,rot:0,
-  fsp:100,fs:19,font:L.font===undefined?'hand':L.font,color:'#fff',updatedAt:Date.now()},p);
+  fsp:lf,fs:Math.round(19*lf/100),font:L.font===undefined?'hand':L.font,color:'#fff',updatedAt:Date.now()},p);
  els().push(el);selId=el.id;save();renderCanvas();return el}
 $$('#bar [data-add]').forEach(b=>b.onclick=()=>{
  const t=b.dataset.add;
@@ -2691,7 +2693,7 @@ $('#editSave').onclick=()=>{if(!editing)return;
  if(!$('#editText').value.trim()){const el=editing;editing=null;closeSheets();deleteEl(el);return}
  editing.text=$('#editText').value;
  if(editing.type==='sticker')editing.fs=clampNum(+$('#fs').value,11,64);else setFsPct(editing,+$('#fs').value);editing.rot=clampNum(+$('#rot').value,-45,45);editing.updatedAt=Date.now();
- fxRemember({font:editing.font===undefined?'hand':editing.font});
+ fxRemember(editing.type==='sticker'?{font:editing.font===undefined?'hand':editing.font}:{font:editing.font===undefined?'hand':editing.font,fsp:fsPctOf(editing)});
  save();closeSheets();renderCanvas()};
 $('#editPin').onclick=()=>{if(editing)startPin(editing)};
 $('#editUnpin').onclick=()=>{if(editing)unpin(editing)};
@@ -2714,7 +2716,7 @@ function applyEditingStyle(){if(!editing)return;
 $('#fs').oninput=e=>{if(!editing)return;
  const stk=editing.type==='sticker';
  $('#fsVal').textContent=e.target.value+(stk?'px':'%');
- if(stk)editing.fs=clampNum(+e.target.value,11,64);else setFsPct(editing,+e.target.value);
+ if(stk)editing.fs=clampNum(+e.target.value,11,64);else{setFsPct(editing,+e.target.value);fxRemember({fsp:fsPctOf(editing)})}
  applyEditingStyle()};
 $('#rot').oninput=e=>{if(editing){editing.rot=clampNum(+e.target.value,-45,45);applyEditingStyle()}};
 const commitEditing=()=>{if(editing){editing.updatedAt=Date.now();save();renderCanvas()}};
@@ -2760,8 +2762,9 @@ function fxMonthText(e){const en=fxEvEntry(e);
  const t=FX_SLOTS.map(x=>(en[x]||{}).text).filter(Boolean).join(' · ');
  return t?` <span style="opacity:.85">✎ ${esc(t)}</span>`:''}
 function fxRightEntry(create){const st=fxStore(),k=canvasId();
- if(!st.right[k]&&create){const L=fxLast();st.right[k]={text:'',font:L.font===undefined?'hand':L.font,fsp:100,fs:19,color:'',mode:'text',files:[],updatedAt:0}}
- return st.right[k]||{text:'',font:'hand',fsp:100,fs:19,color:'',mode:'text',files:[]}}
+ if(!st.right[k]&&create){const L=fxLast(),lf=fxLastFsp();st.right[k]={text:'',font:L.font===undefined?'hand':L.font,fsp:lf,fs:Math.round(19*lf/100),color:'',mode:'text',files:[],updatedAt:0}}
+ if(st.right[k])return st.right[k];
+ const L=fxLast(),lf=fxLastFsp();return{text:'',font:L.font===undefined?'hand':L.font,fsp:lf,fs:Math.round(19*lf/100),color:'',mode:'text',files:[]}}
 function wordCountOf(text){const t=stripMd(String(text||'')).trim();
  if(!t)return 0;
  const cjk=(t.match(/[㐀-鿿豈-﫿぀-ヿ가-힯]/g)||[]).length;
@@ -2878,6 +2881,7 @@ function fxFilesHtml(en){const files=en.files||[];if(!files.length)return'';
    <span class="fmeta" style="display:block">${esc(f.type||'文件')}${kb?' · '+kb:''}</span>${media}</span>
    <button class="fdel" data-fxfdel="${esc(f.id)}" title="删这个文件" aria-label="删文件">✕</button></div>`}).join('')+`</div>`}
 function fxRightHtml(){const en=fxRightEntry(),L=fxLast(),rf=en.text?(en.font===undefined?'hand':en.font):(L.font!==undefined?L.font:(en.font===undefined?'hand':en.font));ensureFont(rf||'hand');
+ const rfsp=en.text?fsPctOf(en):fxLastFsp();
  const tools=[['h2','H2 标题'],['bold','B 加粗'],['italic','I 斜体'],['strike','S 删除线'],
   ['highlight','🖍 高光'],['link','🔗 链接'],['wiki','[[双链]]'],['ul','• 列表'],['task','☑ 待办'],
   ['quote','❝ 引用'],['callout','💡 提示块'],['file','📎 文件'],['inkseg','🖊 手写片段'],
@@ -2892,16 +2896,17 @@ function fxRightHtml(){const en=fxRightEntry(),L=fxLast(),rf=en.text?(en.font===
   <div class="fxtool">${tools}</div>
   <div class="fxbox fxright"><div class="fxdoc ${rf}" contenteditable="${editMode?'true':'false'}"
    data-ph="${pref==='doc'?'点这里打开文档编辑':'右边写 reflect：直接打字，或用上面工具排版/高光/双链/文件/手写片段'}"
-   style="${fsVarOf(en)};${en.color?'color:'+esc(en.color):''}">${wholeInk}${doc}</div>
+   style="--fsp:${rfsp/100};${en.color?'color:'+esc(en.color):''}">${wholeInk}${doc}</div>
    ${fxFilesHtml(en)}<div class="fxbackwrap">${fxBacksHtml()}</div>${fxCountHtml(en.text)}</div>
   <input type="file" class="fxfileinput" multiple style="display:none"></div>`}
 let fxSavedRange=null,fxSaveTimer=null;
 function fxSaveRightDoc(){const doc=$('.fxdoc');if(!doc)return;
- const en=fxRightEntry(true),prevTs=en.updatedAt||0;
+ const en=fxRightEntry(true),prevTs=en.updatedAt||0,wasEmpty=!en.text;
  const clone=doc.cloneNode(true);
  clone.querySelectorAll('img[alt="整框手写"]').forEach(x=>x.remove());
  en.text=clone.querySelector('p,div,h1,h2,h3,ul,ol,blockquote,pre,table,hr,img')
   ?htmlToMd(clone):(clone.textContent||'').trim();if(en.text.trim())en.mode='text';
+ if(wasEmpty&&en.text.trim()){const L=fxLast();en.font=L.font===undefined?'hand':L.font;setFsPct(en,fxLastFsp())}
  en.updatedAt=Date.now();
  const ld=en.docId?DB.docs[en.docId]:null;
  if(ld&&(ld.updatedAt||0)<=prevTs){ld.content=en.text;ld.updatedAt=en.updatedAt}
@@ -3051,7 +3056,7 @@ function openFxEv(e,slot){if(!editMode)setMode(true);
  const en=fxEvEntry(e),it=en[slot]||{},L=fxLast(),fresh=!it.text;
  fxEditing={kind:'ev',ev:e,slot:slot||'right',
   font:fresh?(L.font!==undefined?L.font:'hand'):(it.font===undefined?'hand':it.font),
-  fsp:fsPctOf(it),color:it.color||''};
+  fsp:fresh?fxLastFsp():fsPctOf(it),color:it.color||''};
  $('#fxSheetTitle').textContent='「'+e.title+'」的固定框';
  $('#fxPosWrap').style.display='';$('#fxTitleWrap').style.display='none';
  $('#fxTextWrap').style.display='';$('#fxInkWrap').style.display='none';
@@ -3071,7 +3076,7 @@ function openFxRight(){if(view!=='day'&&view!=='week')return;
   const sel=getSelection(),r=document.createRange();
   r.selectNodeContents(doc);r.collapse(false);sel.removeAllRanges();sel.addRange(r)}}
 function openFxRightSettings(){const en=fxRightEntry(),L=fxLast();
- fxEditing={kind:'right',font:en.text?(en.font===undefined?'hand':en.font):(L.font!==undefined?L.font:(en.font===undefined?'hand':en.font)),fsp:fsPctOf(en),color:en.color||''};
+ fxEditing={kind:'right',font:en.text?(en.font===undefined?'hand':en.font):(L.font!==undefined?L.font:(en.font===undefined?'hand':en.font)),fsp:en.text?fsPctOf(en):fxLastFsp(),color:en.color||''};
  $('#fxSheetTitle').textContent='右边文档框';
  $('#fxPosWrap').style.display='none';$('#fxTitleWrap').style.display='none';
  $('#fxTextWrap').style.display='';$('#fxInkWrap').style.display='';
@@ -3079,14 +3084,14 @@ function openFxRightSettings(){const en=fxRightEntry(),L=fxLast();
  $('#fxText').value=en.text||'';fxOpenSheet()}
 $('#fxPos').onclick=e=>{const b=e.target.closest('[data-slot]');if(!b||!fxEditing||fxEditing.kind!=='ev')return;
  /* 切框前先把当前框文字暂存，切过去看那框已有的字 */
- const en=fxEvEntry(fxEditing.ev,true);fxRemember({font:fxEditing.font});
+ const en=fxEvEntry(fxEditing.ev,true);fxRemember({font:fxEditing.font,fsp:fsPctOf(fxEditing)});
  if($('#fxText').value.trim()||(en[fxEditing.slot]||{}).text)
   en[fxEditing.slot]={text:$('#fxText').value.trim(),font:fxEditing.font,fsp:fsPctOf(fxEditing),fs:Math.round(19*fsPctOf(fxEditing)/100),
    color:fxEditing.color,updatedAt:Date.now()};
  fxEditing.slot=b.dataset.slot;
  const it=en[fxEditing.slot]||{},L=fxLast(),fresh=!it.text;
  fxEditing.font=fresh?(L.font!==undefined?L.font:'hand'):(it.font===undefined?'hand':it.font);
- fxEditing.fsp=fsPctOf(it);fxEditing.color=it.color||'';
+ fxEditing.fsp=fresh?fxLastFsp():fsPctOf(it);fxEditing.color=it.color||'';
  $('#fxText').value=it.text||'';save();fxSyncControls();$('#fxText').focus()};
 function fxCaptureSel(){if(!fxEditing||fxEditing.kind!=='title')return;
  const inp=$('#fxTitleInput'),a=inp.selectionStart,b=inp.selectionEnd;
@@ -3102,7 +3107,7 @@ $$('#fxFonts button').forEach(b=>b.onclick=()=>{if(!fxEditing)return;
  fxEditing.font=b.dataset.f;ensureFont(b.dataset.f);fxRemember({font:b.dataset.f});fxSyncControls()});
 $$('#fxColors .sw[data-c]').forEach(x=>x.onclick=()=>{if(fxEditing){fxEditing.color=x.dataset.c;fxSyncControls()}});
 $('#fxCustomColor').addEventListener('input',e=>{if(fxEditing){fxEditing.color=e.target.value;fxSyncControls()}});
-$('#fxFs').oninput=e=>{if(fxEditing){setFsPct(fxEditing,+e.target.value);fxSyncControls()}};
+$('#fxFs').oninput=e=>{if(fxEditing){setFsPct(fxEditing,+e.target.value);if(fxEditing.kind!=='title')fxRemember({fsp:fsPctOf(fxEditing)});fxSyncControls()}};
 $('#fxInkBtn').onclick=()=>{closeSheets();openInk(null,true)};
 function fxMigrateKey(oldK,newK){if(oldK===newK)return;const st=fxStore();
  if(st.ev[oldK]&&!st.ev[newK])st.ev[newK]=st.ev[oldK];delete st.ev[oldK];
@@ -3130,9 +3135,9 @@ $('#fxSave').onclick=()=>{if(!fxEditing)return;const st=fxStore();
    if(fxEditing.sel&&newTitle.slice(fxEditing.sel[0],fxEditing.sel[1])===fxEditing.selText)i=fxEditing.sel[0];
    if(i>=0){mk.sel=[i,i+fxEditing.selText.length];mk.selText=fxEditing.selText}}
   st.marks[fxEvKey(e)]=mk}
- if(fxEditing.kind!=='title')fxRemember({font:fxEditing.font});
+ if(fxEditing.kind!=='title')fxRemember({font:fxEditing.font,fsp:fsPctOf(fxEditing)});
  fxEditing=null;save();closeSheets();render()};
-$('#fxClear').onclick=()=>{if(!fxEditing)return;const st=fxStore();if(fxEditing.kind!=='title')fxRemember({font:fxEditing.font});
+$('#fxClear').onclick=()=>{if(!fxEditing)return;const st=fxStore();if(fxEditing.kind!=='title')fxRemember({font:fxEditing.font,fsp:fsPctOf(fxEditing)});
  if(fxEditing.kind==='ev'){const en=fxEvEntry(fxEditing.ev,true);
   en[fxEditing.slot]={text:'',font:fxEditing.font,fsp:fsPctOf(fxEditing),fs:Math.round(19*fsPctOf(fxEditing)/100),color:fxEditing.color,updatedAt:Date.now()}}
  else if(fxEditing.kind==='right'){const en=fxRightEntry(true);
@@ -3482,8 +3487,9 @@ function flushDoc(){const d=currentDoc();if(!d)return;
  Object.values(DB.canvases||{}).forEach(list=>(list||[]).forEach(el=>{
   if(el.id===d.id)el.text=d.title}));
  const fxHit=Object.entries(fxStore().right||{}).find(([k,en])=>en&&en.docId===d.id);
- if(fxHit){const en=fxHit[1];en.text=d.content;en.updatedAt=Date.now();
-  if(d.content.trim())en.mode='text'}
+ if(fxHit){const en=fxHit[1],wasEmpty=!en.text;en.text=d.content;en.updatedAt=Date.now();
+  if(d.content.trim()){en.mode='text';
+   if(wasEmpty){const L=fxLast();en.font=L.font===undefined?'hand':L.font;setFsPct(en,fxLastFsp())}}}
  save();renderCanvas();renderDocMeta()}
 function scheduleDocSave(){const d=currentDoc();if(!d)return;
  clearTimeout(docDraftTimer);clearTimeout(docSaveTimer);
@@ -3791,7 +3797,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=27;
+const APP_VER=28;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
@@ -4193,7 +4199,7 @@ function stickAiText(text,btn){
   decorateLinkPreviews($('#docBody'),window._docLinkCache=window._docLinkCache||{});
   save();renderDocMeta();
   btn.textContent='已追加到文档 ✓'}
- else{addEl({type:'note',text,x:56,y:10,color:'#fff',fsp:100});
+ else{addEl({type:'note',text,x:56,y:10,color:'#fff'});
   btn.textContent='已贴到页面 ✓'}
  setTimeout(()=>btn.textContent='贴到当前页',1800)}
 async function sendAi(text){
