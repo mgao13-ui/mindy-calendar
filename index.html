@@ -1,0 +1,415 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>日历日记</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Zhi+Mang+Xing&family=Long+Cang&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--tx:#fff;--mut:#98989f;--red:#ff453a;--blue:#0a84ff;--line:#38383a}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"SF Pro","PingFang SC",sans-serif;overflow-x:hidden}
+header{position:sticky;top:0;z-index:50;background:rgba(0,0,0,.85);backdrop-filter:blur(14px);padding:12px 16px 8px}
+.row{display:flex;align-items:center;gap:10px}.grow{flex:1}
+h1{font-size:28px;margin:0;font-weight:700}h1 span{color:var(--mut);font-weight:400}
+.seg{display:flex;background:var(--card2);border-radius:9px;padding:2px}
+.seg button{border:0;background:transparent;color:var(--tx);padding:5px 14px;border-radius:7px;font-size:14px;cursor:pointer}
+.seg button.on{background:#636366}
+.iconbtn{background:var(--card2);color:var(--tx);border:0;width:34px;height:34px;border-radius:50%;font-size:17px;cursor:pointer}
+.navbtn{background:none;border:0;color:var(--blue);font-size:22px;cursor:pointer;padding:2px 6px}
+#stage{position:relative;margin:6px 10px 90px;min-height:78vh}
+.view{position:relative}
+/* day */
+.daywrap{display:grid;grid-template-columns:52% 48%;gap:0}
+.tl{position:relative;border-right:1px solid var(--line);padding-right:8px}
+.hour{position:relative;border-top:1px solid #242426;min-height:26px}
+.hour.empty{min-height:9px}.hour b{position:absolute;left:0;top:-7px;font-size:10px;color:var(--mut);font-weight:400;background:#000;padding-right:4px}
+.ev{margin:2px 0;border-radius:6px;padding:5px 8px;font-size:13px;background:#2a3b2e;border-left:3px solid #30d158;cursor:pointer}
+.ev small{display:block;color:var(--mut);font-size:11px}
+.ev.c1{background:#33302a;border-color:#ffd60a}.ev.c2{background:#2a2f3b;border-color:#0a84ff}.ev.c3{background:#3b2a33;border-color:#ff6482}
+.allday{margin:4px 0 10px 44px;font-size:12px;color:var(--mut)}
+.allday span{display:inline-block;background:var(--card2);border-radius:6px;padding:3px 8px;margin:2px 4px 2px 0;color:var(--tx)}
+.evnote{white-space:pre-wrap;word-break:break-word;line-height:1.6;font-size:15px;background:var(--card2);border-radius:10px;padding:12px;margin:10px 0}
+.evmeta{color:var(--mut);font-size:14px;margin:4px 0}
+.reflect{position:relative;padding:8px 4px;color:#48484a;font-size:15px}
+/* week/month/year */
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--line)}
+.wk div{background:#000;min-height:110px;padding:6px;font-size:12px;cursor:pointer}
+.wk .dnum{font-size:16px}.wk .ev{margin:3px 0;font-size:11px;padding:3px 5px}
+.mo{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--line)}
+.mo div{background:#000;min-height:74px;padding:6px;font-size:13px;cursor:pointer}
+.mo .dim{color:#48484a}.mo .dot{width:5px;height:5px;border-radius:50%;background:var(--mut);margin:3px auto}
+.todaynum{background:var(--red);color:#fff;border-radius:50%;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center}
+.yr{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px}
+.yr h3{color:var(--red);margin:4px 0;font-size:17px}
+.yr .mini{display:grid;grid-template-columns:repeat(7,1fr);font-size:11px;text-align:center;gap:3px}
+.yr .mini i{font-style:normal;cursor:pointer;padding:2px}.yr .mini .dim{color:#48484a}
+/* canvas elements */
+#canvas{position:absolute;inset:0;pointer-events:none;z-index:20}
+.el{position:absolute;pointer-events:auto;cursor:grab;touch-action:none;user-select:none;max-width:70%}
+.el:active{cursor:grabbing}
+.el .body{white-space:pre-wrap;word-break:break-word;line-height:1.35}
+@font-face{font-family:"MindyHand";src:url("fonts/MindyHand-Full-large.ttf") format("truetype");font-display:swap}
+@font-face{font-family:"NanumPenLocal";src:url("fonts/NanumPenScript-Regular.ttf") format("truetype");font-display:swap}
+.hand{font-family:"MindyHand","Ma Shan Zheng","Zhi Mang Xing",cursive}
+.hand4{font-family:"Ma Shan Zheng",cursive}.hand5{font-family:"Zhi Mang Xing",cursive}
+.hand2{font-family:"Long Cang",cursive}.hand3{font-family:"NanumPenLocal","Nanum Pen Script",cursive}
+.sticky{background:#fff6c7;color:#333;padding:10px 12px;border-radius:3px;box-shadow:0 3px 10px rgba(0,0,0,.5);min-width:90px}
+.docchip{background:rgba(255,255,255,.09);border-bottom:1px solid var(--blue);border-radius:8px;padding:7px 12px;font-size:14px}
+.linkchip{background:rgba(10,132,255,.15);color:#64b5ff;border-radius:8px;padding:6px 10px;font-size:13px;text-decoration:none;display:inline-block}
+.el img{max-width:220px;border-radius:10px;display:block}
+.vert{writing-mode:vertical-rl;letter-spacing:.15em}
+.el.sel{outline:1.5px dashed var(--blue);outline-offset:3px}
+.handle{position:absolute;right:-10px;bottom:-10px;width:20px;height:20px;border-radius:50%;background:var(--blue);display:none;cursor:nwse-resize}
+.el.sel .handle{display:block}
+/* toolbar / sheets */
+#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:60;display:flex;gap:6px;background:rgba(44,44,46,.92);backdrop-filter:blur(12px);padding:8px;border-radius:999px}
+#bar button{background:none;border:0;color:var(--tx);font-size:13px;padding:7px 10px;border-radius:999px;cursor:pointer}
+#bar button:active{background:#48484a}
+.sheet{position:fixed;inset:auto 0 0 0;z-index:70;background:#1c1c1e;border-radius:16px 16px 0 0;padding:18px;max-height:82vh;overflow:auto;display:none}
+.sheet.open{display:block}
+.sheet h2{margin:0 0 12px;font-size:19px}
+.sheet input[type=text],.sheet input[type=url],.sheet input[type=password],.sheet textarea{width:100%;background:#2c2c2e;border:0;border-radius:10px;color:var(--tx);padding:11px;font-size:15px;margin:5px 0}
+.sheet textarea{min-height:110px;font-family:"MindyHand","Ma Shan Zheng",cursive;font-size:19px}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:11px 18px;font-size:15px;cursor:pointer;margin:6px 6px 0 0}
+.btn.gray{background:#3a3a3c}.btn.red{background:var(--red)}
+.swatches{display:flex;gap:8px;margin:8px 0}.sw{width:28px;height:28px;border-radius:50%;cursor:pointer;border:2px solid transparent}
+.sw.on{border-color:#fff}
+label{font-size:13px;color:var(--mut)}
+#docpage{position:fixed;inset:0;z-index:80;background:#000;padding:20px;display:none;overflow:auto}
+#docpage.open{display:block}
+#docpage textarea{width:100%;min-height:70vh;background:none;border:0;color:var(--tx);font-family:"MindyHand","Ma Shan Zheng",cursive;font-size:21px;line-height:1.7;outline:none}
+@media(max-width:640px){.daywrap{grid-template-columns:58% 42%}h1{font-size:23px}.seg button{padding:5px 9px}}
+</style></head><body>
+<header>
+ <div class="row"><button class="navbtn" id="prev">‹</button><h1 id="title" class="grow"></h1>
+ <button class="navbtn" id="next">›</button><button class="iconbtn" id="todayBtn" title="今天">◎</button>
+ <button class="iconbtn" id="syncBtn" title="同步">↻</button><button class="iconbtn" id="setBtn" title="设置">⚙</button></div>
+ <div class="row" style="margin-top:8px"><div class="seg" id="seg">
+  <button data-v="day">Day</button><button data-v="week">Week</button><button data-v="month">Month</button><button data-v="year">Year</button>
+ </div><span class="grow"></span><span id="syncState" style="font-size:12px;color:var(--mut)"></span></div>
+</header>
+<main id="stage"><div class="view" id="view"></div><div id="canvas"></div></main>
+<nav id="bar">
+ <button data-add="note">✎ 批注</button><button data-add="sticky">便利贴</button><button data-add="sticker">贴纸</button>
+ <button data-add="text">文字</button><button data-add="vert">竖字</button><button data-add="link">链接</button>
+ <button data-add="doc">📄 文档</button><button id="aiBtn">AI</button>
+</nav>
+
+<div class="sheet" id="editSheet"><h2 id="editTitle">编辑</h2>
+ <textarea id="editText" placeholder="写点什么…"></textarea>
+ <label>字体</label><div class="row" id="fonts">
+  <button class="btn gray hand" data-f="hand">我的手写</button><button class="btn gray hand4" data-f="hand4">马善政</button>
+  <button class="btn gray hand5" data-f="hand5">芝麻行</button><button class="btn gray hand2" data-f="hand2">龙藏</button>
+  <button class="btn gray hand3" data-f="hand3">한글</button><button class="btn gray" data-f="">系统</button></div>
+ <label>颜色</label><div class="swatches" id="colors"></div>
+ <label>字号 <span id="fsVal"></span></label><input type="range" id="fs" min="12" max="44" style="width:100%">
+ <label>旋转</label><input type="range" id="rot" min="-30" max="30" style="width:100%">
+ <div><button class="btn" id="editSave">好</button><button class="btn red" id="editDel">删除</button>
+ <button class="btn gray" onclick="closeSheets()">取消</button></div>
+</div>
+
+<div class="sheet" id="setSheet"><h2>设置 · 同步</h2>
+ <label>Google 日历秘密 iCal 地址（日历设置 → 集成日历 → 秘密地址）</label>
+ <input type="url" id="icalUrl" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics">
+ <label>GitHub 同步（数据存仓库 data/calendar-data.json，和读书一样）</label>
+ <input type="text" id="ghRepo" placeholder="mgao13-ui/mindy-calendar">
+ <input type="password" id="ghToken" placeholder="GitHub token（只存本机浏览器）">
+ <label>Gemini API key（AI 面板用，只存本机）</label>
+ <input type="password" id="aiKey" placeholder="AIza...">
+ <div><button class="btn" id="setSave">保存并同步</button>
+ <button class="btn gray" id="exportBtn">导出 JSON</button>
+ <button class="btn gray" onclick="closeSheets()">关</button></div>
+ <p style="color:var(--mut);font-size:13px;line-height:1.6">照片不存进软件：贴 Google 相册/图片链接自动显示，YouTube 链接显示封面。批注位置用百分比坐标，手机/iPad/电脑不跑位。</p>
+</div>
+
+<div class="sheet" id="aiSheet"><h2>AI · 朋友视角</h2>
+ <textarea id="aiPrompt" style="min-height:180px"></textarea>
+ <div id="aiOut" style="white-space:pre-wrap;line-height:1.6;font-size:15px;margin:10px 0"></div>
+ <button class="btn" id="aiSend">发送</button><button class="btn gray" id="aiCopy">复制 prompt</button>
+ <button class="btn gray" onclick="closeSheets()">关</button>
+</div>
+
+<div class="sheet" id="evSheet"><h2 id="evTitle"></h2>
+ <div class="evmeta" id="evMeta"></div>
+ <label>备注</label><div class="evnote" id="evNote"></div>
+ <div><button class="btn" id="evToNote">转成批注</button>
+ <button class="btn gray" onclick="closeSheets()">关</button></div>
+</div>
+
+<div id="docpage"><div class="row"><button class="navbtn" id="docBack">‹ 返回</button>
+ <h2 id="docTitle" class="grow" style="margin:0"></h2></div>
+ <textarea id="docText" placeholder="在这里写…"></textarea></div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const pad=n=>String(n).padStart(2,'0');
+const dstr=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseD=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+let cur=new Date(); cur.setHours(0,0,0,0);
+let view='day';
+let DB=JSON.parse(localStorage.getItem('calDiary')||'null')||{canvases:{},docs:{},events:[],settings:{}};
+if(!DB.events.length){DB.events=SEED}
+function SEED(){return[]}
+DB.events=DB.events.length?DB.events:[
+ {date:'2026-12-31',start:'11:59',end:'12:00',title:'咖啡+1',note:'没错，早起就是一杯咖啡',c:1},
+ {date:'2026-12-31',start:'12:36',end:'13:09',title:'Rover M&S | 32m',note:'两小只今天出门和ann在一起我真心疼了…',c:0},
+ {date:'2026-12-31',start:'13:10',end:'13:13',title:'回程去取奶茶 | 3m',note:'桂花柿子奶盖，不说了，大V6喝，我X的最爱',c:2},
+ {date:'2026-12-31',start:'14:01',end:'14:10',title:'口语基线测试',note:'TOPIK 2上段 / A2+，零中英完成1分钟+',c:2},
+ {date:'2026-12-31',start:'14:14',end:'14:31',title:'听力基线测试',note:'整体无字幕听懂率 50%，比我想的好很多哎！',c:2},
+ {date:'2026-12-31',start:'15:00',end:'18:32',title:'做+吃年夜饭 | 3h32m',note:'该说不说，初八吃的饭能成功呢^^',c:1},
+ {date:'2026-12-31',start:'15:40',end:'16:14',title:'第39-40部分 | 34m',note:'总R，谁能学过你啊→',c:0}];
+if(!DB.canvases['day:2026-12-31'])DB.canvases['day:2026-12-31']=[
+ {id:'s1',type:'note',text:'你好，2027',x:62,y:2,font:'hand',color:'#ffd60a',fs:26,rot:-2},
+ {id:'s2',type:'note',text:'今天是2026年的最后一天，今年过得又快又慢，有过哭泣，也有过欢笑，有过失去也有过成长。\n\n大概这就是人生吧，好在的是家人朋友还有我的初八陪着我，健健康康，这就够了。',x:56,y:9,font:'hand',color:'#fff',fs:19,rot:0}];
+
+// 备注不再默认变批注：清掉之前点日程自动生成的备注批注，reflect 保留
+Object.values(DB.canvases).forEach(list=>{for(let i=list.length-1;i>=0;i--){const el=list[i];
+ if(el.type==='note'&&el.x===54&&el.y===20&&DB.events.some(e=>e.note&&e.note===el.text))list.splice(i,1)}});
+function save(){localStorage.setItem('calDiary',JSON.stringify(DB));ghPushDebounced()}
+function canvasId(){const d=cur;
+ if(view==='day')return 'day:'+dstr(d);
+ if(view==='week'){const m=new Date(d);m.setDate(d.getDate()-((d.getDay()+6)%7));return 'week:'+dstr(m)}
+ if(view==='month')return `month:${d.getFullYear()}-${pad(d.getMonth()+1)}`;
+ return 'year:'+d.getFullYear()}
+function els(){return DB.canvases[canvasId()]||(DB.canvases[canvasId()]=[])}
+const evOn=s=>DB.events.filter(e=>e.date===s).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+const isToday=d=>dstr(d)===dstr(new Date());
+
+function render(){
+ $$('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+ const M=['January','February','March','April','May','June','July','August','September','October','November','December'];
+ $('#title').innerHTML=view==='year'?`${cur.getFullYear()}`:`${M[cur.getMonth()]} <span>${cur.getFullYear()}</span>`;
+ ({day:renderDay,week:renderWeek,month:renderMonth,year:renderYear})[view]();
+ renderCanvas();
+}
+function renderDay(){
+ const s=dstr(cur),evs=evOn(s),all=evs.filter(e=>!e.start),timed=evs.filter(e=>e.start);
+ const mins=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
+ // weighted hour heights: empty hours collapsed, busy hours expanded -> whole day fits one page
+ const busy=new Array(24).fill(0);
+ timed.forEach(e=>{for(let i=Math.floor(mins(e.start)/60);i<=Math.floor(mins(e.end||e.start)/60)&&i<24;i++)busy[i]=1});
+ const hh=busy.map(b=>b?44:10),cum=[0];hh.forEach(v=>cum.push(cum[cum.length-1]+v));
+ const total=cum[24],yOf=m=>cum[Math.floor(m/60)]+(m%60)/60*hh[Math.floor(m/60)];
+ let h='';
+ if(all.length)h+=`<div class="allday" style="margin-left:44px">all-day ${all.map(e=>`<span>${esc(e.title)}</span>`).join('')}</div>`;
+ h+=`<div class="daywrap"><div class="tl" style="height:${total}px">`;
+ for(let i=0;i<24;i++)h+=`<div class="hour ${busy[i]?'':'empty'}" style="height:${hh[i]}px"><b>${i===0?'12 AM':i<12?i+' AM':i===12?'Noon':(i-12)+' PM'}</b></div>`;
+ // overlap columns like iPad Calendar
+ const items=timed.map(e=>({e,s:mins(e.start),en:Math.max(mins(e.end||e.start),mins(e.start)+15)})).sort((a,b)=>a.s-b.s||a.en-b.en);
+ let cluster=[],clusterEnd=-1;
+ const flush=()=>{const cols=[];cluster.forEach(it=>{let c=cols.findIndex(end=>end<=it.s);
+   if(c<0){cols.push(it.en);c=cols.length-1}else cols[c]=it.en;it.col=c});
+  cluster.forEach(it=>it.ncol=cols.length);cluster=[]};
+ items.forEach(it=>{if(it.s>=clusterEnd&&cluster.length)flush();
+  cluster.push(it);clusterEnd=Math.max(clusterEnd,it.en)});flush();
+ items.forEach(({e,s,en,col,ncol})=>{
+  const top=yOf(s),height=Math.max(22,yOf(Math.min(en,1439))-top);
+  const w=`calc((100% - 48px) / ${ncol})`,left=`calc(44px + (100% - 48px) * ${col} / ${ncol})`;
+  h+=`<div class="ev c${e.c||0}" data-ev="${esc(e.title)}" style="position:absolute;top:${top}px;height:${height}px;left:${left};width:${w};overflow:hidden;z-index:${col+1}">${esc(e.title)}<small>${e.start}–${e.end||''}</small></div>`});
+ h+=`</div><div class="reflect">${isToday(cur)?'Today':''}</div></div>`;
+ $('#view').innerHTML=h;
+ $$('#view .ev').forEach(n=>n.onclick=()=>{const e=timed.find(x=>x.title===n.dataset.ev);
+   if(e)openEvent(e)});
+}
+function renderWeek(){
+ const m=new Date(cur);m.setDate(cur.getDate()-((cur.getDay()+6)%7));
+ let h='<div class="wk">';
+ for(let i=0;i<7;i++){const d=new Date(m);d.setDate(m.getDate()+i);const s=dstr(d);
+  h+=`<div data-d="${s}"><span class="dnum ${isToday(d)?'todaynum':''}">${d.getDate()}</span>`+
+   evOn(s).slice(0,4).map(e=>`<div class="ev c${e.c||0}">${esc(e.title)}</div>`).join('')+'</div>'}
+ $('#view').innerHTML=h+'</div>';bindDays();
+}
+function renderMonth(){
+ const y=cur.getFullYear(),mo=cur.getMonth(),first=new Date(y,mo,1);
+ const start=new Date(y,mo,1-((first.getDay()+6)%7));let h='<div class="mo">';
+ for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const s=dstr(d);
+  h+=`<div data-d="${s}" class="${d.getMonth()!==mo?'dim':''}"><span class="${isToday(d)?'todaynum':''}">${d.getDate()}</span>`+
+   (evOn(s).length?'<div class="dot"></div>':'')+'</div>'}
+ $('#view').innerHTML=h+'</div>';bindDays();
+}
+function renderYear(){
+ const M=['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+ let h='<div class="yr">';
+ for(let mo=0;mo<12;mo++){const first=new Date(cur.getFullYear(),mo,1),days=new Date(cur.getFullYear(),mo+1,0).getDate();
+  h+=`<div><h3>${M[mo]}</h3><div class="mini">`+'一二三四五六日'.split('').map(c=>`<i class="dim">${c}</i>`).join('');
+  for(let i=0;i<(first.getDay()+6)%7;i++)h+='<i></i>';
+  for(let d=1;d<=days;d++){const dt=new Date(cur.getFullYear(),mo,d);
+   h+=`<i data-d="${dstr(dt)}" class="${isToday(dt)?'todaynum':''}">${d}</i>`}
+  h+='</div></div>'}
+ $('#view').innerHTML=h+'</div>';bindDays();
+}
+function bindDays(){$$('#view [data-d]').forEach(n=>n.onclick=()=>{cur=parseD(n.dataset.d);view='day';render()})}
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+
+let curEv=null;
+function openEvent(e){curEv=e;closeSheets();
+ $('#evTitle').textContent=e.title;
+ $('#evMeta').textContent=(e.date||'')+(e.start?'  '+e.start+(e.end?'–'+e.end:''):'  全天');
+ $('#evNote').textContent=e.note||'（无备注）';
+ $('#evToNote').style.display=e.note?'':'none';
+ $('#evSheet').classList.add('open')}
+$('#evToNote').onclick=()=>{if(curEv&&curEv.note){addEl({type:'note',text:curEv.note,x:54,y:20,font:'hand',color:'#fff',fs:18});closeSheets()}};
+
+/* canvas */
+let selId=null;
+function renderCanvas(){
+ const c=$('#canvas');c.innerHTML='';
+ els().forEach(el=>{
+  const n=document.createElement('div');n.className='el'+(el.id===selId?' sel':'');
+  n.style.left=el.x+'%';n.style.top=el.y+'%';n.style.transform=`rotate(${el.rot||0}deg)`;
+  n.dataset.id=el.id;
+  let inner='';
+  if(el.type==='sticky')inner=`<div class="body sticky ${el.font||'hand'}" style="font-size:${el.fs||17}px;background:${el.bg||'#fff6c7'}">${esc(el.text)}</div>`;
+  else if(el.type==='doc')inner=`<div class="docchip">📄 ${esc(el.text)}</div>`;
+  else if(el.type==='link')inner=linkHtml(el.text);
+  else if(el.type==='sticker')inner=`<div class="body" style="font-size:${el.fs||40}px">${esc(el.text)}</div>`;
+  else inner=`<div class="body ${el.type==='vert'?'vert':''} ${el.font===undefined?'hand':el.font}" style="font-size:${el.fs||19}px;color:${el.color||'#fff'}">${esc(el.text)}</div>`;
+  n.innerHTML=inner+'<div class="handle"></div>';
+  c.appendChild(n);dragify(n,el);
+  n.addEventListener('dblclick',()=>el.type==='doc'?openDoc(el):openEdit(el));
+  n.addEventListener('click',e=>{if(el.type==='doc'&&e.detail===1&&selId===el.id)openDoc(el);
+    selId=el.id;renderCanvas()});
+ });
+}
+function linkHtml(t){
+ const yt=t.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{6,})/);
+ if(yt)return `<img src="https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg" alt="">`;
+ if(/\.(png|jpe?g|gif|webp)(\?|$)/i.test(t)||t.includes('googleusercontent.com'))
+   return `<img src="${esc(t)}" alt="">`;
+ if(t.includes('photos.google.com')||t.includes('photos.app.goo.gl'))
+   return `<a class="linkchip" href="${esc(t)}" target="_blank">🖼 Google 相册</a>`;
+ return `<a class="linkchip" href="${esc(t)}" target="_blank">🔗 ${esc(t.slice(0,40))}</a>`;
+}
+function dragify(n,el){
+ let sx,sy,ox,oy,moved,resize=false;
+ n.addEventListener('pointerdown',e=>{
+  if(e.target.tagName==='A')return;
+  resize=e.target.classList.contains('handle');moved=false;
+  sx=e.clientX;sy=e.clientY;ox=el.x;oy=el.y;n.setPointerCapture(e.pointerId);
+  const stage=$('#stage').getBoundingClientRect();
+  const mv=ev=>{const dx=(ev.clientX-sx)/stage.width*100,dy=(ev.clientY-sy)/stage.height*100;
+    if(Math.abs(dx)+Math.abs(dy)>.3)moved=true;
+    if(resize){el.fs=Math.max(11,Math.min(64,(el.fs||19)+dx*1.2))}
+    else{el.x=Math.max(0,Math.min(92,ox+dx));el.y=Math.max(0,Math.min(96,oy+dy))}
+    n.style.left=el.x+'%';n.style.top=el.y+'%';
+    const b=n.querySelector('.body');if(b&&resize)b.style.fontSize=el.fs+'px'};
+  const up=()=>{n.removeEventListener('pointermove',mv);n.removeEventListener('pointerup',up);
+    if(moved)save();renderCanvas()};
+  n.addEventListener('pointermove',mv);n.addEventListener('pointerup',up);
+ });
+}
+function addEl(p){const el=Object.assign({id:'e'+Date.now(),x:55,y:30,rot:0,fs:19,font:'hand',color:'#fff'},p);
+ els().push(el);selId=el.id;save();renderCanvas();return el}
+$$('#bar [data-add]').forEach(b=>b.onclick=()=>{
+ const t=b.dataset.add;
+ if(t==='link'){const u=prompt('粘贴链接（图片/Google相册/YouTube/任意）');if(u)addEl({type:'link',text:u.trim()});return}
+ if(t==='doc'){const name=prompt('文档名字','年的 reflection');if(name){const el=addEl({type:'doc',text:name});
+   DB.docs[el.id]=DB.docs[el.id]||'';save();openDoc(el)}return}
+ if(t==='sticker'){const s=prompt('贴纸 emoji','⭐');if(s)addEl({type:'sticker',text:s,fs:42});return}
+ const el=addEl({type:t,text:t==='sticky'?'便利贴':t==='vert'?'竖着写':'写点什么',
+   bg:t==='sticky'?'#fff6c7':undefined,color:t==='sticky'?'#333':'#fff'});
+ openEdit(el);
+});
+/* edit sheet */
+let editing=null;
+const COLORS=['#ffffff','#ffd60a','#ff9f0a','#ff6482','#64d2ff','#30d158','#bf5af2','#0a84ff'];
+$('#colors').innerHTML=COLORS.map(c=>`<div class="sw" data-c="${c}" style="background:${c}"></div>`).join('');
+function openEdit(el){editing=el;closeSheets();$('#editSheet').classList.add('open');
+ $('#editText').value=el.text;$('#fs').value=el.fs||19;$('#fsVal').textContent=el.fs||19;
+ $('#rot').value=el.rot||0;
+ $$('#colors .sw').forEach(s=>s.classList.toggle('on',s.dataset.c===el.color))}
+$('#editSave').onclick=()=>{if(!editing)return;editing.text=$('#editText').value;
+ editing.fs=+$('#fs').value;editing.rot=+$('#rot').value;save();closeSheets();renderCanvas()};
+$('#editDel').onclick=()=>{DB.canvases[canvasId()]=els().filter(e=>e.id!==editing.id);
+ save();closeSheets();renderCanvas()};
+$$('#fonts button').forEach(b=>b.onclick=()=>{if(editing){editing.font=b.dataset.f;save();renderCanvas()}});
+$$('#colors .sw').forEach(s=>s.onclick=()=>{if(editing){editing.color=s.dataset.c;
+ if(editing.type==='sticky')editing.bg=s.dataset.c;save();renderCanvas();
+ $$('#colors .sw').forEach(x=>x.classList.toggle('on',x===s))}});
+$('#fs').oninput=e=>$('#fsVal').textContent=e.target.value;
+function closeSheets(){$$('.sheet').forEach(s=>s.classList.remove('open'))}
+/* doc */
+let docId=null;
+function openDoc(el){docId=el.id;$('#docTitle').textContent=el.text;
+ $('#docText').value=DB.docs[el.id]||'';$('#docpage').classList.add('open')}
+$('#docBack').onclick=()=>{DB.docs[docId]=$('#docText').value;save();
+ $('#docpage').classList.remove('open')};
+/* nav */
+$('#seg').onclick=e=>{if(e.target.dataset.v){view=e.target.dataset.v;render()}};
+$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
+function step(n){if(view==='day')cur.setDate(cur.getDate()+n);
+ else if(view==='week')cur.setDate(cur.getDate()+7*n);
+ else if(view==='month')cur.setMonth(cur.getMonth()+n);
+ else cur.setFullYear(cur.getFullYear()+n);render()}
+$('#todayBtn').onclick=()=>{cur=new Date();cur.setHours(0,0,0,0);render()};
+document.addEventListener('paste',e=>{
+ const t=(e.clipboardData||{}).getData&&e.clipboardData.getData('text');
+ if(t&&/^https?:\/\//.test(t.trim())&&!['TEXTAREA','INPUT'].includes(document.activeElement.tagName))
+  addEl({type:'link',text:t.trim()})});
+/* settings + sync */
+$('#setBtn').onclick=()=>{closeSheets();const s=DB.settings;
+ $('#icalUrl').value=s.ical||'';$('#ghRepo').value=s.repo||'mgao13-ui/mindy-calendar';
+ $('#ghToken').value=s.token||'';$('#aiKey').value=s.aiKey||'';
+ $('#setSheet').classList.add('open')};
+$('#setSave').onclick=async()=>{DB.settings={ical:$('#icalUrl').value.trim(),
+ repo:$('#ghRepo').value.trim(),token:$('#ghToken').value.trim(),aiKey:$('#aiKey').value.trim()};
+ save();closeSheets();await syncAll()};
+$('#syncBtn').onclick=syncAll;
+$('#exportBtn').onclick=()=>{const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(DB,null,2)],{type:'application/json'}));
+ a.download='calendar-data.json';a.click()};
+async function syncAll(){await syncIcal();await ghPull();render()}
+async function syncIcal(){const u=DB.settings.ical;if(!u)return;
+ $('#syncState').textContent='同步日历…';
+ try{let txt;try{txt=await(await fetch(u)).text()}
+  catch(e){txt=await(await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(u))).text()}
+  const evs=parseIcs(txt);
+  if(evs.length){DB.events=evs;save();$('#syncState').textContent='日历已同步 '+evs.length+' 条'}
+ }catch(e){$('#syncState').textContent='日历同步失败（地址/CORS）'}}
+function parseIcs(txt){const out=[];const blocks=txt.split('BEGIN:VEVENT').slice(1);
+ for(const b of blocks){const g=k=>{const m=b.match(new RegExp('^'+k+'[^:\\n]*:(.*)$','m'));return m?m[1].trim():''};
+  const dt=g('DTSTART'),de=g('DTEND');if(!dt)continue;
+  const d=`${dt.slice(0,4)}-${dt.slice(4,6)}-${dt.slice(6,8)}`;
+  const tm=s=>s.length>8?`${s.slice(9,11)}:${s.slice(11,13)}`:'';
+  out.push({date:d,start:tm(dt),end:tm(de),title:g('SUMMARY').replace(/\\,/g,','),
+   note:g('DESCRIPTION').replace(/\\n/g,'\n'),c:0})}
+ return out}
+/* GitHub data sync like reader: data/calendar-data.json */
+let ghTimer=null,ghSha=null;
+function ghPushDebounced(){clearTimeout(ghTimer);ghTimer=setTimeout(ghPush,2500)}
+async function ghApi(method,body){const{repo,token}=DB.settings;if(!repo||!token)return null;
+ const r=await fetch(`https://api.github.com/repos/${repo}/contents/data/calendar-data.json`,
+  {method,headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},
+   body:body?JSON.stringify(body):undefined});
+ return r.ok?r.json():null}
+async function ghPull(){const j=await ghApi('GET');if(!j)return;ghSha=j.sha;
+ try{const remote=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,'')))));
+  if(remote.canvases){DB.canvases=remote.canvases;DB.docs=remote.docs||DB.docs;
+   localStorage.setItem('calDiary',JSON.stringify(DB));
+   $('#syncState').textContent='GitHub 数据已拉取'}}catch(e){}}
+async function ghPush(){const{repo,token}=DB.settings;if(!repo||!token)return;
+ if(!ghSha){const j=await ghApi('GET');ghSha=j&&j.sha}
+ const payload={canvases:DB.canvases,docs:DB.docs,updated:new Date().toISOString()};
+ const body={message:'calendar diary sync',
+  content:btoa(unescape(encodeURIComponent(JSON.stringify(payload,null,2))))};
+ if(ghSha)body.sha=ghSha;
+ const j=await ghApi('PUT',body);if(j){ghSha=j.content.sha;
+  $('#syncState').textContent='已同步 GitHub'}}
+/* AI */
+$('#aiBtn').onclick=()=>{closeSheets();
+ const s=dstr(cur),evs=evOn(s).map(e=>`${e.start||'全天'} ${e.title}${e.note?'（'+e.note+'）':''}`).join('\n');
+ const notes=els().map(e=>e.text).join('\n');
+ $('#aiPrompt').value=`你是 mindy 的朋友，不是客服。结合她今天（${s}）的日程、批注和 reflect，像朋友一样回应：具体、温暖、简短，不说教，不总结成清单。\n\n【日程】\n${evs||'（无）'}\n\n【批注/reflect】\n${notes||'（无）'}\n\n请回应她这一天。`;
+ $('#aiOut').textContent='';$('#aiSheet').classList.add('open')};
+$('#aiCopy').onclick=()=>navigator.clipboard.writeText($('#aiPrompt').value);
+$('#aiSend').onclick=async()=>{const key=DB.settings.aiKey;
+ if(!key){$('#aiOut').textContent='先在设置里填 Gemini key，或复制 prompt 发给奶蛋。';return}
+ $('#aiOut').textContent='想一想…';
+ try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`,
+  {method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({contents:[{parts:[{text:$('#aiPrompt').value}]}]})});
+  const j=await r.json();
+  $('#aiOut').textContent=j.candidates?.[0]?.content?.parts?.[0]?.text||'没拿到回复，检查 key。';
+ }catch(e){$('#aiOut').textContent='请求失败：'+e.message}};
+render();syncAll();
+</script></body></html>

@@ -1,0 +1,13 @@
+# 日历日记 mindy-calendar-diary
+
+iPhone 日历样子 + 整页批注画布。手机 / iPad / 电脑打开同一个 GitHub Pages 网页。
+
+- 日 / 周 / 月 / 年四视图，各自独立画布，元素百分比坐标跨屏不跑位
+- 日视图 24 小时压缩一页，空小时折叠；左 timeline 右 reflect，整页可拖放
+- 批注 / 便利贴 / 贴纸 / 竖字 / 文字 / 链接 / 文档，手写字体，可拖、缩放、旋转、改色
+- 链接自动识别：图片与 Google 相册链接显示图，YouTube 显示封面
+- Google 日历同步：设置里粘贴秘密 iCal 地址
+- 数据同步：设置里填 GitHub token，批注存本仓库 calendar/data/calendar-data.json（和读书 app 一样）
+- AI 面板：朋友视角 prompt 自动带当天日程+批注，填 Gemini key 直接问
+
+启用 Pages：仓库 Settings → Pages → Deploy from branch → main / (root)。
