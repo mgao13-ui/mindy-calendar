@@ -601,6 +601,18 @@ header .row{flex-wrap:wrap;row-gap:6px;min-width:0}
   padding-right:calc(20px + env(safe-area-inset-right));
   padding-bottom:10px}
 }
+/* 横屏矮屏（iPad/Z Fold 内屏横放）：all-day 不再 sticky 压住左侧时间轴，
+   舞台高度锁在 header 以下，view 自己纵向滚动到底，底部留足垫高不被裁。 */
+.view{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+@media(min-width:641px) and (orientation:landscape) and (max-height:1000px){
+ header{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:6px}
+ #stage{margin-top:6px;margin-bottom:calc(6px + env(safe-area-inset-bottom));overflow:hidden}
+ .view{height:auto;align-self:stretch;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;
+  padding:10px 12px calc(110px + env(safe-area-inset-bottom))}
+ .alldayrow{position:relative;top:auto;z-index:5;margin-bottom:12px;padding-bottom:10px}
+ .daywrap,.weekwrap{margin-top:4px;padding-bottom:36px}
+ .evpoint{z-index:24}
+}
 
 /* 导出当前页：顶栏按钮 + 小菜单；导出时藏掉操作控件，只留日历+批注 */
 #exportMenu{position:fixed;z-index:90;min-width:196px;background:var(--card);border:.5px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:6px;display:none}
