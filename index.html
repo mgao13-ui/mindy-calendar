@@ -1,121 +1,125 @@
 <!doctype html><html lang="zh"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>日历日记</title>
+<title>日历日记</title><script>document.documentElement.dataset.theme=localStorage.getItem("calTheme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Zhi+Mang+Xing&family=Long+Cang&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
-<style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--tx:#fff;--mut:#98989f;--red:#ff453a;--blue:#0a84ff;--line:#38383a}
-body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"SF Pro","PingFang SC",sans-serif;overflow-x:hidden}
-header{position:sticky;top:0;z-index:50;background:rgba(0,0,0,.85);backdrop-filter:blur(14px);padding:12px 16px 8px}
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#f2f2f7;--card:#fff;--card2:#e9e9ee;--tx:#1c1c1e;--mut:#8a8a8e;--red:#ff3b30;--blue:#007aff;--line:#d9d9de;--hour:#e3e3e8;--head:rgba(242,242,247,.82);--bar:rgba(255,255,255,.86);--shadow:0 8px 30px rgba(0,0,0,.10)}
+html[data-theme=dark]{--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--tx:#fff;--mut:#98989f;--red:#ff453a;--blue:#0a84ff;--line:#38383a;--hour:#242426;--head:rgba(0,0,0,.82);--bar:rgba(44,44,46,.88);--shadow:0 8px 30px rgba(0,0,0,.5)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"SF Pro Text","SF Pro","PingFang SC",sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;z-index:50;background:var(--head);backdrop-filter:blur(20px) saturate(1.6);padding:14px 18px 10px;border-bottom:.5px solid var(--line)}
 .row{display:flex;align-items:center;gap:10px}.grow{flex:1}
-h1{font-size:28px;margin:0;font-weight:700}h1 span{color:var(--mut);font-weight:400}
-.seg{display:flex;background:var(--card2);border-radius:9px;padding:2px}
-.seg button{border:0;background:transparent;color:var(--tx);padding:5px 14px;border-radius:7px;font-size:14px;cursor:pointer}
-.seg button.on{background:#636366}
-.iconbtn{background:var(--card2);color:var(--tx);border:0;width:34px;height:34px;border-radius:50%;font-size:17px;cursor:pointer}
-.navbtn{background:none;border:0;color:var(--blue);font-size:22px;cursor:pointer;padding:2px 6px}
-#stage{position:relative;margin:6px 10px 90px;min-height:78vh}
-.view{position:relative}
-/* day + week timeline (Google Calendar style) */
+h1{font-size:30px;margin:0;font-weight:700;letter-spacing:-.02em}h1 span{color:var(--mut);font-weight:400}
+.seg{display:flex;background:var(--card2);border-radius:10px;padding:2px}
+.seg button{border:0;background:transparent;color:var(--tx);padding:6px 16px;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;transition:.2s}
+.seg button.on{background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.14);font-weight:600}
+html[data-theme=dark] .seg button.on{background:#636366}
+.iconbtn{background:var(--card2);color:var(--tx);border:0;width:36px;height:36px;border-radius:50%;font-size:17px;cursor:pointer}
+.navbtn{background:none;border:0;color:var(--blue);font-size:26px;cursor:pointer;padding:2px 6px;line-height:1}
+#stage{position:relative;margin:10px 14px 96px;min-height:78vh}
+.view{position:relative;background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:14px 12px;overflow:hidden}
+.todostrip{margin:2px 4px 12px;padding:10px 12px;background:var(--bg);border-radius:14px}
+.todohead{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;color:var(--mut);letter-spacing:.04em}
+.todoadd{border:0;background:var(--card2);color:var(--blue);width:24px;height:24px;border-radius:50%;font-size:15px;cursor:pointer}
+.todochips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.todochip{border:0;background:rgba(48,209,88,.16);color:#1d7a3a;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:500;cursor:pointer}
+html[data-theme=dark] .todochip{color:#5ee07f}
+.todoempty{font-size:13px;color:var(--mut)}
 .daywrap{display:grid;grid-template-columns:54% 46%;gap:0}
-.tl{position:relative;border-right:1px solid var(--line)}
+.tl{position:relative;border-right:.5px solid var(--line)}
 .tlscroll{overflow-x:auto}
 .tlgrid{position:relative}
-.hourline{position:absolute;left:0;right:0;border-top:1px solid #242426;pointer-events:none}
+.hourline{position:absolute;left:0;right:0;border-top:.5px solid var(--hour);pointer-events:none}
 .hourline b{position:absolute;left:0;top:-7px;width:42px;text-align:right;padding-right:6px;font-size:10px;color:var(--mut);font-weight:400}
-.daycols{position:absolute;top:0;bottom:0;left:48px;right:0}
-.daycol{position:absolute;top:0;bottom:0;border-left:1px solid #242426}
-.ev{position:absolute;border-radius:10px;padding:5px 8px;font-size:12.5px;line-height:1.3;background:#2a3b2e;border-left:3px solid #30d158;cursor:pointer;overflow:hidden;word-break:break-word;overflow-wrap:anywhere;box-shadow:0 1px 3px rgba(0,0,0,.45)}
+.daycol{position:absolute;top:0;bottom:0;border-left:.5px solid var(--hour)}
+.ev{position:absolute;border-radius:10px;padding:6px 9px;font-size:12.5px;line-height:1.35;color:var(--tx);cursor:pointer;overflow:hidden;word-break:break-word;overflow-wrap:anywhere}
 .ev .t{font-weight:600;display:block}
-.ev small{display:block;color:rgba(255,255,255,.72);font-size:10.5px;margin-top:1px}
-.ev.c1{background:#3a3524;border-color:#ffd60a}.ev.c2{background:#243447;border-color:#0a84ff}.ev.c3{background:#3d2733;border-color:#ff6482}.ev.c0{background:#26392c;border-color:#30d158}
+.ev small{display:block;color:var(--mut);font-size:10.5px;margin-top:1px}
 .ev.folded{overflow:hidden}
-.ev .foldbtn{position:absolute;right:2px;bottom:1px;background:rgba(0,0,0,.35);color:#fff;border:0;border-radius:8px;font-size:10px;line-height:1;padding:2px 5px;cursor:pointer;z-index:5}
-.ev.expanded{z-index:30!important;box-shadow:0 6px 18px rgba(0,0,0,.6)}
+.ev .foldbtn{position:absolute;right:3px;bottom:2px;background:rgba(127,127,127,.25);color:var(--tx);border:0;border-radius:8px;font-size:10px;line-height:1;padding:2px 5px;cursor:pointer;z-index:5}
+.ev.expanded{z-index:30!important;box-shadow:var(--shadow)}
 .nowline{position:absolute;left:48px;right:0;height:2px;background:var(--red);z-index:25;pointer-events:none}
 .nowline::before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--red)}
-.allday{margin:4px 0 8px 48px;font-size:12px;color:var(--mut)}
-.allday span{display:inline-block;background:var(--card2);border-radius:8px;padding:3px 8px;margin:2px 4px 2px 0;color:#fff;cursor:pointer}
-.evnote{white-space:pre-wrap;word-break:break-word;line-height:1.6;font-size:15px;background:var(--card2);border-radius:10px;padding:12px;margin:10px 0}
+.allday{margin:4px 0 10px 48px;font-size:12px;color:var(--mut)}
+.allday span{display:inline-block;border-radius:8px;padding:4px 9px;margin:2px 4px 2px 0;color:#fff;cursor:pointer;font-weight:500}
+.evnote{white-space:pre-wrap;word-break:break-word;line-height:1.65;font-size:15px;background:var(--bg);border-radius:12px;padding:13px;margin:10px 0}
 .evmeta{color:var(--mut);font-size:14px;margin:4px 0}
-.reflect{position:relative;padding:8px 4px;color:#48484a;font-size:15px}
+.reflect{position:relative;padding:10px 6px;color:var(--mut);font-size:15px}
 .wkhead{display:grid;grid-template-columns:48px repeat(7,1fr);min-width:780px}
 .wkhead div{text-align:center;padding:4px 0 8px;cursor:pointer;font-size:12px;color:var(--mut)}
-.wkhead .dnum{display:block;font-size:20px;color:var(--tx);margin:2px auto}
-.wkall{display:grid;grid-template-columns:48px repeat(7,1fr);min-width:780px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.wkhead .dnum{display:block;font-size:20px;color:var(--tx);margin:2px auto;font-weight:500}
+.wkall{display:grid;grid-template-columns:48px repeat(7,1fr);min-width:780px;border-bottom:.5px solid var(--line);padding-bottom:5px}
 .wkall>div{padding:0 3px;min-height:6px}
-.wkall .chip{display:block;background:var(--card2);border-radius:8px;padding:3px 7px;margin:2px 0;font-size:11px;color:#fff;cursor:pointer;word-break:break-word}
-.mo{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--line)}
-.mo div{background:#000;min-height:74px;padding:6px;font-size:13px;cursor:pointer}
-.mo .dim{color:#48484a}.mo .dots{display:flex;gap:3px;justify-content:center;margin-top:4px}.mo .dot{display:block;width:5px;height:5px;border-radius:50%;background:var(--mut)}
-.todaynum{background:var(--red);color:#fff;border-radius:50%;width:28px;height:28px;display:inline-flex!important;align-items:center;justify-content:center}
-.yr{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px}
+.wkall .chip{display:block;border-radius:8px;padding:3px 7px;margin:2px 0;font-size:11px;color:#fff;cursor:pointer;word-break:break-word;font-weight:500}
+.mo{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--line);border-radius:14px;overflow:hidden}
+.mo div{background:var(--card);min-height:76px;padding:7px;font-size:13px;cursor:pointer}
+.mo .dim{color:var(--mut);opacity:.55}.mo .dots{display:flex;gap:3px;justify-content:center;margin-top:5px}.mo .dot{display:block;width:5px;height:5px;border-radius:50%}
+.todaynum{background:var(--red);color:#fff!important;border-radius:50%;width:28px;height:28px;display:inline-flex!important;align-items:center;justify-content:center;font-weight:600}
+.yr{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px}
 .yr h3{color:var(--red);margin:4px 0;font-size:17px}
 .yr .mini{display:grid;grid-template-columns:repeat(7,1fr);font-size:11px;text-align:center;gap:3px}
-.yr .mini i{font-style:normal;cursor:pointer;padding:2px}.yr .mini .dim{color:#48484a}
-/* canvas elements */
+.yr .mini i{font-style:normal;cursor:pointer;padding:2px}.yr .mini .dim{color:var(--mut)}
 #canvas{position:absolute;inset:0;pointer-events:none;z-index:20}
 .el{position:absolute;pointer-events:auto;cursor:grab;touch-action:none;user-select:none;max-width:70%}
-.el:active{cursor:grabbing}
-.el .body{white-space:pre-wrap;word-break:break-word;line-height:1.35}
+.el:active{cursor:grabbing}.el .body{white-space:pre-wrap;word-break:break-word;line-height:1.35}
 @font-face{font-family:"MindyHand";src:url("fonts/MindyHand-Full-large.ttf") format("truetype");font-display:swap}
 @font-face{font-family:"NanumPenLocal";src:url("fonts/NanumPenScript-Regular.ttf") format("truetype");font-display:swap}
 .hand{font-family:"MindyHand","Ma Shan Zheng","Zhi Mang Xing",cursive}
 .hand4{font-family:"Ma Shan Zheng",cursive}.hand5{font-family:"Zhi Mang Xing",cursive}
 .hand2{font-family:"Long Cang",cursive}.hand3{font-family:"NanumPenLocal","Nanum Pen Script",cursive}
-.sticky{background:#fff6c7;color:#333;padding:10px 12px;border-radius:3px;box-shadow:0 3px 10px rgba(0,0,0,.5);min-width:90px}
-.docchip{background:rgba(255,255,255,.09);border-bottom:1px solid var(--blue);border-radius:8px;padding:7px 12px;font-size:14px}
-.linkchip{background:rgba(10,132,255,.15);color:#64b5ff;border-radius:8px;padding:6px 10px;font-size:13px;text-decoration:none;display:inline-block}
-.el img{max-width:220px;border-radius:10px;display:block}
+.sticky{background:#fff6c7;color:#333;padding:10px 12px;border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.18);min-width:90px}
+.docchip{background:var(--card2);border-bottom:1.5px solid var(--blue);border-radius:9px;padding:7px 12px;font-size:14px}
+.linkchip{background:rgba(0,122,255,.13);color:var(--blue);border-radius:9px;padding:6px 10px;font-size:13px;text-decoration:none;display:inline-block}
+.el img{max-width:220px;border-radius:12px;display:block}
 .vert{writing-mode:vertical-rl;letter-spacing:.15em}
 .el.sel{outline:1.5px dashed var(--blue);outline-offset:3px}
 .handle{position:absolute;right:-10px;bottom:-10px;width:20px;height:20px;border-radius:50%;background:var(--blue);display:none;cursor:nwse-resize}
 .el.sel .handle{display:block}
-/* toolbar / sheets */
-#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:60;display:flex;gap:6px;background:rgba(44,44,46,.92);backdrop-filter:blur(12px);padding:8px;border-radius:999px}
-#bar button{background:none;border:0;color:var(--tx);font-size:13px;padding:7px 10px;border-radius:999px;cursor:pointer}
-#bar button:active{background:#48484a}
-.sheet{position:fixed;inset:auto 0 0 0;z-index:70;background:#1c1c1e;border-radius:16px 16px 0 0;padding:18px;max-height:82vh;overflow:auto;display:none}
-.sheet.open{display:block}
-.sheet h2{margin:0 0 12px;font-size:19px}
-.sheet input[type=text],.sheet input[type=url],.sheet input[type=password],.sheet textarea{width:100%;background:#2c2c2e;border:0;border-radius:10px;color:var(--tx);padding:11px;font-size:15px;margin:5px 0}
+#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:2px;background:var(--bar);backdrop-filter:blur(20px) saturate(1.6);padding:7px;border-radius:999px;box-shadow:var(--shadow);border:.5px solid var(--line);max-width:96vw;overflow-x:auto}
+#bar button{background:none;border:0;color:var(--tx);font-size:13px;font-weight:500;padding:8px 11px;border-radius:999px;cursor:pointer;white-space:nowrap}
+#bar button:active{background:var(--card2)}
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.32);backdrop-filter:blur(2px);z-index:65;opacity:0;pointer-events:none;transition:opacity .28s}
+#scrim.open{opacity:1;pointer-events:auto}
+.sheet{position:fixed;top:0;right:0;bottom:0;z-index:70;width:min(430px,94vw);background:var(--card);color:var(--tx);border-radius:22px 0 0 22px;padding:22px 20px calc(22px + env(safe-area-inset-bottom));overflow:auto;box-shadow:-16px 0 44px rgba(0,0,0,.22);transform:translateX(106%);transition:transform .34s cubic-bezier(.32,.72,.24,1);visibility:hidden}
+.sheet.open{transform:translateX(0);visibility:visible}
+.sheet h2{margin:0 0 14px;font-size:21px;letter-spacing:-.01em}
+.sheet input[type=text],.sheet input[type=url],.sheet input[type=password],.sheet textarea{width:100%;background:var(--bg);border:0;border-radius:12px;color:var(--tx);padding:12px;font-size:15px;margin:5px 0;outline:none}
 .sheet textarea{min-height:110px;font-family:"MindyHand","Ma Shan Zheng",cursive;font-size:19px}
-.btn{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:11px 18px;font-size:15px;cursor:pointer;margin:6px 6px 0 0}
-.btn.gray{background:#3a3a3c}.btn.red{background:var(--red)}
-.swatches{display:flex;gap:8px;margin:8px 0}.sw{width:28px;height:28px;border-radius:50%;cursor:pointer;border:2px solid transparent}
-.sw.on{border-color:#fff}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:12px;padding:11px 18px;font-size:15px;font-weight:600;cursor:pointer;margin:6px 6px 0 0}
+.btn.gray{background:var(--card2);color:var(--tx)}.btn.red{background:var(--red)}
+.swatches{display:flex;gap:9px;margin:9px 0}.sw{width:29px;height:29px;border-radius:50%;cursor:pointer;border:2px solid var(--line)}
+.sw.on{border-color:var(--blue)}
 label{font-size:13px;color:var(--mut)}
-#docpage{position:fixed;inset:0;z-index:80;background:#000;padding:20px;display:none;overflow:auto}
+#docpage{position:fixed;inset:0;z-index:80;background:var(--card);color:var(--tx);padding:22px;display:none;overflow:auto}
 #docpage.open{display:block}
 #docpage textarea{width:100%;min-height:70vh;background:none;border:0;color:var(--tx);font-family:"MindyHand","Ma Shan Zheng",cursive;font-size:21px;line-height:1.7;outline:none}
-/* settings: calendars + tag colors */
-.setH{font-size:16px;font-weight:600;margin:22px 0 4px}
+.setH{font-size:16px;font-weight:600;margin:24px 0 4px}
 .hint{color:var(--mut);font-size:12.5px;line-height:1.6;margin:4px 0 8px}
-.calrow{background:var(--card2);border-radius:12px;padding:10px;margin:8px 0}
+.calrow{background:var(--bg);border-radius:14px;padding:11px;margin:8px 0}
 .calrow .top{display:flex;align-items:center;gap:10px}
-.calrow input[type=text]{flex:1;width:auto;margin:0;background:#1c1c1e}
-.calrow input[type=url]{margin:8px 0 0;background:#1c1c1e;font-size:13px}
+.calrow input[type=text]{flex:1;width:auto;margin:0;background:var(--card)}
+.calrow input[type=url]{margin:8px 0 0;background:var(--card);font-size:13px}
 input[type=color]{width:36px;height:36px;flex:none;border:0;border-radius:50%;padding:0;background:none;cursor:pointer}
 input[type=color]::-webkit-color-swatch-wrapper{padding:0}
 input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
 .delbtn{background:none;border:0;color:var(--red);font-size:14px;cursor:pointer;flex:none;padding:4px}
-.switch{position:relative;flex:none;width:46px;height:28px}
+.switch{position:relative;flex:none;width:48px;height:29px}
 .switch input{opacity:0;width:0;height:0;position:absolute}
-.switch span{position:absolute;inset:0;background:#39393d;border-radius:999px;transition:.2s;cursor:pointer}
-.switch span::after{content:'';position:absolute;left:2px;top:2px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
-.switch input:checked+span{background:#30d158}
-.switch input:checked+span::after{transform:translateX(18px)}
-.tagrow{display:flex;align-items:center;gap:10px;padding:5px 2px;border-bottom:1px solid #242426}
+.switch span{position:absolute;inset:0;background:#d8d8dc;border-radius:999px;transition:.2s;cursor:pointer}
+html[data-theme=dark] .switch span{background:#39393d}
+.switch span::after{content:'';position:absolute;left:2px;top:2px;width:25px;height:25px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:.2s}
+.switch input:checked+span{background:#34c759}
+.switch input:checked+span::after{transform:translateX(19px)}
+.tagrow{display:flex;align-items:center;gap:10px;padding:6px 2px;border-bottom:.5px solid var(--line)}
 .tagrow input[type=color]{width:30px;height:30px}
 .tagrow .tn{flex:1;font-size:15px;word-break:break-word}
-.resetbtn{background:#3a3a3c;color:var(--tx);border:0;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;flex:none}
-@media(max-width:640px){.daywrap{grid-template-columns:58% 42%}h1{font-size:23px}.seg button{padding:5px 9px}}
+.resetbtn{background:var(--card2);color:var(--tx);border:0;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;flex:none}
+@media(max-width:640px){.daywrap{grid-template-columns:58% 42%}h1{font-size:24px}.seg button{padding:6px 10px}#stage{margin:8px 8px 96px}.view{padding:10px 7px;border-radius:16px}}
 </style></head><body>
 <header>
  <div class="row"><button class="navbtn" id="prev">‹</button><h1 id="title" class="grow"></h1>
  <button class="navbtn" id="next">›</button><button class="iconbtn" id="todayBtn" title="今天">◎</button>
- <button class="iconbtn" id="syncBtn" title="同步">↻</button><button class="iconbtn" id="setBtn" title="设置">⚙</button></div>
+ <button class="iconbtn" id="syncBtn" title="同步">↻</button><button class="iconbtn" id="themeBtn" title="浅色/深色">◐</button><button class="iconbtn" id="setBtn" title="设置">⚙</button></div>
  <div class="row" style="margin-top:8px"><div class="seg" id="seg">
   <button data-v="day">Day</button><button data-v="week">Week</button><button data-v="month">Month</button><button data-v="year">Year</button>
  </div><span class="grow"></span><span id="syncState" style="font-size:12px;color:var(--mut)"></span></div>
@@ -127,6 +131,7 @@ input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
  <button data-add="doc">📄 文档</button><button id="aiBtn">AI</button>
 </nav>
 
+<div id="scrim" onclick="closeSheets()"></div>
 <div class="sheet" id="editSheet"><h2 id="editTitle">编辑</h2>
  <textarea id="editText" placeholder="写点什么…"></textarea>
  <label>字体</label><div class="row" id="fonts">
@@ -206,7 +211,7 @@ const SEED_TAGS={'咖啡+1':['个人生活'],'Rover M&S | 32m':['工作'],'回�
  '做+吃年夜饭 | 3h32m':['自己做的饭','吃吃喝喝🥘','个人生活']};
 let DB=JSON.parse(localStorage.getItem('calDiary')||'null')||{canvases:{},docs:{},events:[],settings:{}};
 DB.canvases=DB.canvases||{};DB.docs=DB.docs||{};DB.events=DB.events||[];DB.settings=DB.settings||{};
-DB.tagColors=DB.tagColors||{};
+DB.tagColors=DB.tagColors||{};DB.todos=DB.todos||[{date:'2026-12-31',title:'口语基线测试',done:true},{date:'2026-12-31',title:'听力基线测试',done:true},{date:'2026-12-31',title:'做年夜饭',done:true},{date:'2026-12-31',title:'Duolingo 第40部分',done:true}];
 /* 日历列表：{id,name,color,url,enabled}，url 是秘密 iCal 地址，只存本机 */
 if(!Array.isArray(DB.calendars))
  DB.calendars=[{id:'cal1',name:'Google 日历',color:'#0a84ff',url:DB.settings.ical||'',enabled:true}];
@@ -322,10 +327,17 @@ function nowLineHtml(dates){
  const top=(now.getHours()*60+now.getMinutes())/60*HOUR_PX;
  return `<div class="nowline" style="top:${top}px"></div>`;
 }
+
+function todoStrip(dateStr){const list=(DB.todos||[]).filter(t=>t.date===dateStr);
+ const done=list.filter(t=>t.done);
+ return `<div class="todostrip"><div class="todohead"><span>✓ 已完成</span><button class="todoadd" data-todoadd="${dateStr}">＋</button></div>
+ <div class="todochips">${done.length?done.map(t=>`<button class="todochip" data-todotitle="${esc(t.title)}" data-tododate="${dateStr}">✓ ${esc(t.title)}</button>`).join(''):'<span class="todoempty">今天还没有打勾的 todo</span>'}</div></div>`}
+function bindTodos(){$$('#view [data-todoadd]').forEach(b=>b.onclick=()=>{const t=prompt('加一个已完成的 todo');if(t){DB.todos.push({date:b.dataset.todoadd,title:t.trim(),done:true});save();render()}});
+ $$('#view .todochip').forEach(b=>b.onclick=()=>{const t=DB.todos.find(x=>x.date===b.dataset.tododate&&x.title===b.dataset.todotitle);if(t&&confirm('取消打勾「'+t.title+'」？')){t.done=false;save();render()}})}
 function renderDay(){
  const s=dstr(cur),evs=evOn(s),all=evs.filter(e=>!e.start),timed=evs.filter(e=>e.start);
  const total=24*HOUR_PX;
- let h='';
+ let h=todoStrip(s);
  if(all.length)h+=`<div class="allday">all-day ${all.map(e=>`<span data-title="${esc(e.title)}" style="background:${evColor(e)}">${esc(e.title)}</span>`).join('')}</div>`;
  h+=`<div class="daywrap"><div class="tl tlgrid" style="height:${total}px">${hourLines()}
   <div class="daycol" style="left:${GUTTER}px;right:0"></div>${nowLineHtml([s])}`;
@@ -335,7 +347,7 @@ function renderDay(){
   h+=evHtml(it,left,width)});
  h+=`</div><div class="reflect">${isToday(cur)?'Today':''}</div></div>`;
  $('#view').innerHTML=h;
- bindEvents(timed);
+ bindEvents(timed);bindTodos();
  $$('#view .allday span').forEach(n=>n.onclick=()=>{const e=all.find(x=>x.title===n.dataset.title);if(e)openEvent(e)});
  // scroll to first event (or 7 AM) like Google Calendar opening position
  const first=timed.length?Math.max(0,minsOf(timed[0].start)-60):7*60;
@@ -346,7 +358,7 @@ function renderWeek(){
  const m=new Date(cur);m.setDate(cur.getDate()-((cur.getDay()+6)%7));
  const days=[...Array(7)].map((_,i)=>{const d=new Date(m);d.setDate(m.getDate()+i);return d});
  const W=['日','一','二','三','四','五','六'],total=24*HOUR_PX;
- let h='<div class="tlscroll"><div class="wkhead"><div></div>';
+ let h=todoStrip(dstr(cur))+'<div class="tlscroll"><div class="wkhead"><div></div>';
  days.forEach(d=>{h+=`<div data-d="${dstr(d)}">${W[d.getDay()]}<span class="dnum ${isToday(d)?'todaynum':''}">${d.getDate()}</span></div>`});
  h+='</div><div class="wkall"><div style="text-align:right;color:var(--mut);font-size:10px;padding-right:6px">all-day</div>';
  days.forEach(d=>{const s=dstr(d);
@@ -362,7 +374,7 @@ function renderWeek(){
    h+=evHtml(it,left,width)})});
  h+='</div></div>';
  $('#view').innerHTML=h;
- bindEvents(allTimed);bindDays();
+ bindEvents(allTimed);bindDays();bindTodos();
  $$('#view .wkall .chip').forEach(n=>n.onclick=()=>{const e=DB.events.find(x=>x.title===n.dataset.title&&x.date===n.dataset.date);if(e)openEvent(e)});
  const firsts=days.flatMap(d=>evOn(dstr(d)).filter(e=>e.start));
  const first=firsts.length?Math.max(0,Math.min(...firsts.map(e=>minsOf(e.start)))-60):7*60;
@@ -401,7 +413,7 @@ function openEvent(e){curEv=e;closeSheets();
   +(cal?'  ·  '+cal.name:'')+(tags.length?'  ·  #'+tags.join(' #'):'');
  $('#evNote').textContent=e.note||'（无备注）';
  $('#evToNote').style.display=e.note?'':'none';
- $('#evSheet').classList.add('open')}
+ $('#evSheet').classList.add('open');$('#scrim').classList.add('open')}
 $('#evToNote').onclick=()=>{if(curEv&&curEv.note){addEl({type:'note',text:curEv.note,x:54,y:20,font:'hand',color:'#fff',fs:18});closeSheets()}};
 
 /* canvas */
@@ -468,7 +480,7 @@ $$('#bar [data-add]').forEach(b=>b.onclick=()=>{
 let editing=null;
 const COLORS=['#ffffff','#ffd60a','#ff9f0a','#ff6482','#64d2ff','#30d158','#bf5af2','#0a84ff'];
 $('#colors').innerHTML=COLORS.map(c=>`<div class="sw" data-c="${c}" style="background:${c}"></div>`).join('');
-function openEdit(el){editing=el;closeSheets();$('#editSheet').classList.add('open');
+function openEdit(el){editing=el;closeSheets();$('#editSheet').classList.add('open');$('#scrim').classList.add('open');
  $('#editText').value=el.text;$('#fs').value=el.fs||19;$('#fsVal').textContent=el.fs||19;
  $('#rot').value=el.rot||0;
  $$('#colors .sw').forEach(s=>s.classList.toggle('on',s.dataset.c===el.color))}
@@ -481,7 +493,8 @@ $$('#colors .sw').forEach(s=>s.onclick=()=>{if(editing){editing.color=s.dataset.
  if(editing.type==='sticky')editing.bg=s.dataset.c;save();renderCanvas();
  $$('#colors .sw').forEach(x=>x.classList.toggle('on',x===s))}});
 $('#fs').oninput=e=>$('#fsVal').textContent=e.target.value;
-function closeSheets(){$$('.sheet').forEach(s=>s.classList.remove('open'))}
+function closeSheets(){$$('.sheet').forEach(s=>s.classList.remove('open'));$('#scrim').classList.remove('open')}
+$('#themeBtn').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;localStorage.setItem('calTheme',t)};
 /* doc */
 let docId=null;
 function openDoc(el){docId=el.id;$('#docTitle').textContent=el.text;
@@ -507,7 +520,7 @@ $('#setBtn').onclick=()=>{closeSheets();const s=DB.settings;
  $('#ghRepo').value=s.repo||'mgao13-ui/mindy-calendar';
  $('#ghToken').value=s.token||'';$('#aiKey').value=s.aiKey||'';
  renderCalList();renderTagList();
- $('#setSheet').classList.add('open')};
+ $('#setSheet').classList.add('open');$('#scrim').classList.add('open')};
 $('#setSave').onclick=async()=>{DB.settings={ical:firstEnabledUrl(),
  repo:$('#ghRepo').value.trim(),token:$('#ghToken').value.trim(),aiKey:$('#aiKey').value.trim()};
  save();closeSheets();await syncAll()};
@@ -613,7 +626,7 @@ async function ghApi(method,body){const{repo,token}=DB.settings;if(!repo||!token
 async function ghPull(){const j=await ghApi('GET');if(!j)return;ghSha=j.sha;
  try{const remote=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,'')))));
   if(remote.canvases){DB.canvases=remote.canvases;DB.docs=remote.docs||DB.docs;
-   if(remote.tagColors)DB.tagColors=remote.tagColors;
+   if(remote.tagColors)DB.tagColors=remote.tagColors;if(remote.todos)DB.todos=remote.todos;
    if(Array.isArray(remote.calendars)){/* 远端只有名字/颜色/开关，iCal 地址只在本机，合并时保留本地地址 */
     const local={};(DB.calendars||[]).forEach(c=>local[c.id]=c);
     DB.calendars=remote.calendars.map(rc=>Object.assign({},rc,{url:(local[rc.id]||{}).url||''}));
@@ -625,7 +638,7 @@ async function ghPush(){const{repo,token}=DB.settings;if(!repo||!token)return;
  if(!ghSha){const j=await ghApi('GET');ghSha=j&&j.sha}
  /* 标签颜色和日历名字/颜色/开关进数据 JSON 跨设备同步；iCal 秘密地址不进仓库，只存本机 */
  const payload={canvases:DB.canvases,docs:DB.docs,tagColors:DB.tagColors||{},
-  calendars:(DB.calendars||[]).map(c=>({id:c.id,name:c.name,color:c.color,enabled:c.enabled!==false})),
+  todos:DB.todos||[],calendars:(DB.calendars||[]).map(c=>({id:c.id,name:c.name,color:c.color,enabled:c.enabled!==false})),
   updated:new Date().toISOString()};
  const body={message:'calendar diary sync',
   content:btoa(unescape(encodeURIComponent(JSON.stringify(payload,null,2))))};
@@ -637,7 +650,7 @@ $('#aiBtn').onclick=()=>{closeSheets();
  const s=dstr(cur),evs=evOn(s).map(e=>`${e.start||'全天'} ${e.title}${e.note?'（'+e.note+'）':''}`).join('\n');
  const notes=els().map(e=>e.text).join('\n');
  $('#aiPrompt').value=`你是 mindy 的朋友，不是客服。结合她今天（${s}）的日程、批注和 reflect，像朋友一样回应：具体、温暖、简短，不说教，不总结成清单。\n\n【日程】\n${evs||'（无）'}\n\n【批注/reflect】\n${notes||'（无）'}\n\n请回应她这一天。`;
- $('#aiOut').textContent='';$('#aiSheet').classList.add('open')};
+ $('#aiOut').textContent='';$('#aiSheet').classList.add('open');$('#scrim').classList.add('open')};
 $('#aiCopy').onclick=()=>navigator.clipboard.writeText($('#aiPrompt').value);
 $('#aiSend').onclick=async()=>{const key=DB.settings.aiKey;
  if(!key){$('#aiOut').textContent='先在设置里填 Gemini key，或复制 prompt 发给奶蛋。';return}
