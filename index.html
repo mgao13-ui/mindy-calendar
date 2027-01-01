@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--bg:#f4f3f1;--card:#fff;--card2:#eceae6;--tx:#23211f;--mut:#8a8782;--acc1:#f2704d;--acc2:#e8873a;--acc3:#2a9d8f;--acc4:#f2c14e;--red:var(--acc1);--blue:var(--acc2);--danger:#e5484d;--line:#e2ded8;--hour:#eae6df;--head:rgba(244,243,241,.82);--bar:rgba(255,255,255,.86);--shadow:0 8px 30px rgba(0,0,0,.10);--split:56%;--splitN:56;--splitRef:56%;--splitRefN:56;--splitL:1;--splitR:1;--evBase:12.5px;--evFs:var(--evBase)}
+:root{--bg:#f4f3f1;--card:#fff;--card2:#eceae6;--tx:#23211f;--mut:#8a8782;--acc1:#f2704d;--acc2:#e8873a;--acc3:#2a9d8f;--acc4:#f2c14e;--red:var(--acc1);--blue:var(--acc2);--danger:#e5484d;--line:#e2ded8;--hour:#eae6df;--head:rgba(244,243,241,.82);--bar:rgba(255,255,255,.86);--shadow:0 8px 30px rgba(0,0,0,.10);--split:56%;--splitN:56;--splitRef:56%;--splitRefN:56;--splitL:1;--splitR:1;--evBase:12.5px;--evFs:var(--evBase);--fxBase:var(--evBase)} /* --evBase 是设备日程标题基准，批注百分比只乘批注自己，永不改基准/标题 */
 html[data-theme=dark]{--bg:#111110;--card:#1e1d1b;--card2:#2c2b28;--tx:#fff;--mut:#a09d97;--danger:#ff6b6b;--line:#3a3835;--hour:#282724;--head:rgba(17,17,16,.82);--bar:rgba(44,43,40,.88);--shadow:0 8px 30px rgba(0,0,0,.5)}
 
 /* 主题：每套 4 个高光色 acc1 今天/主高光 acc2 按钮链接 acc3 次高光 acc4 点缀 */
@@ -56,7 +56,7 @@ html[data-theme=dark] .seg button.on{background:#636366}
 /* all-day 铺满整行宽度多列排，不再挤在左半边单列 */
 .alldaychips{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px;padding-right:4px;min-width:0}
 @media(max-width:640px){.alldaychips{grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:4px 8px}}
-.adchip{position:relative;display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;border-radius:10px;padding:5px 8px 5px 6px;font-size:14px;line-height:1.4;font-weight:500;color:var(--tx);cursor:pointer;font-family:inherit;min-width:0}
+.adchip{--fsp:1;--fxBase:14px;position:relative;display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;border-radius:10px;padding:5px 8px 5px 6px;font-size:14px;line-height:1.4;font-weight:500;color:var(--tx);cursor:pointer;font-family:inherit;min-width:0}
 .adchip:hover{background:color-mix(in srgb,var(--mut) 9%,transparent)}
 .adchip .addot{flex:none;width:13px;height:13px;border-radius:50%;box-sizing:border-box}
 .adchip .adtitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -120,10 +120,10 @@ body.splitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .hourline{position:absolute;left:0;right:0;border-top:.5px solid var(--hour);pointer-events:none}
 .hourline b{position:absolute;left:0;top:-7px;width:42px;text-align:right;padding-right:6px;font-size:calc(10px*var(--splitL));color:var(--mut);font-weight:400}
 .daycol{position:absolute;top:0;bottom:0;border-left:.5px solid var(--hour)}
-.ev{position:absolute;border-radius:calc(15px*var(--splitL));padding:calc(7px*var(--splitL)) calc(10px*var(--splitL)) calc(6px*var(--splitL)) calc(15px*var(--splitL)); /* 左内边距让开圆角+左边框，标题首字不被裁 */font-size:var(--evFs);line-height:1.35;color:var(--tx);cursor:pointer;overflow:hidden;word-break:break-word;overflow-wrap:anywhere}
+.ev{--fsp:1;--fxBase:var(--evBase);position:absolute;border-radius:calc(15px*var(--splitL));padding:calc(7px*var(--splitL)) calc(10px*var(--splitL)) calc(6px*var(--splitL)) calc(15px*var(--splitL)); /* 左内边距让开圆角+左边框，标题首字不被裁 */font-size:var(--evBase);line-height:1.35;color:var(--tx);cursor:pointer;overflow:hidden;word-break:break-word;overflow-wrap:anywhere}
 .ev .t{font-weight:600;display:block;color:var(--evc,var(--tx))}
 .ev small{display:block;color:var(--mut);font-size:calc(10.5px*var(--splitL));margin-top:1px}
-.ev.thin{padding:calc(1px*var(--splitL)) calc(8px*var(--splitL)) calc(1px*var(--splitL)) calc(12px*var(--splitL));border-radius:calc(9px*var(--splitL));font-size:calc(var(--evFs)*.92);line-height:1.25}
+.ev.thin{--fxBase:calc(var(--evBase)*.92);padding:calc(1px*var(--splitL)) calc(8px*var(--splitL)) calc(1px*var(--splitL)) calc(12px*var(--splitL));border-radius:calc(9px*var(--splitL));font-size:calc(var(--evBase)*.92);line-height:1.25}
 .ev.thin .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ev.thin small{display:none}
 .ev.tiny{padding:0;border-radius:3px}
@@ -136,7 +136,8 @@ body.splitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .evpoint{position:absolute;height:0;cursor:pointer;z-index:6}
 .evpoint .dot{position:absolute;left:0;top:0;width:calc(10px*var(--splitL));height:calc(10px*var(--splitL));border-radius:50%;transform:translate(-50%,-50%);border:2px solid var(--card);box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .evpoint .stem{position:absolute;left:calc(5px*var(--splitL));top:0;width:calc(14px*var(--splitL));border-top:2px solid;transform:translateY(-50%);opacity:.75}
-.evpoint .plabel{position:absolute;left:calc(20px*var(--splitL));top:0;transform:translateY(-50%);white-space:nowrap;overflow:visible;max-width:calc(100% - 22px*var(--splitL));font-size:var(--evFs);font-weight:600;color:var(--tx);background:color-mix(in srgb,var(--card) 78%,transparent);border-radius:999px;padding:calc(1px*var(--splitL)) calc(7px*var(--splitL)) calc(1px*var(--splitL)) calc(5px*var(--splitL))}
+.evpoint{--fsp:1;--fxBase:var(--evBase)}
+.evpoint .plabel{position:absolute;left:calc(20px*var(--splitL));top:0;transform:translateY(-50%);white-space:nowrap;overflow:visible;max-width:calc(100% - 22px*var(--splitL));font-size:var(--evBase);font-weight:600;color:var(--tx);background:color-mix(in srgb,var(--card) 78%,transparent);border-radius:999px;padding:calc(1px*var(--splitL)) calc(7px*var(--splitL)) calc(1px*var(--splitL)) calc(5px*var(--splitL))}
 .evpoint .plabel small{color:var(--mut);font-weight:400;font-size:calc(10.5px*var(--splitL));margin-left:5px}
 .nowline{position:absolute;left:48px;right:0;height:2px;background:var(--acc3);z-index:9;pointer-events:none}
 .nowline::before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--acc3)}
@@ -169,7 +170,7 @@ body.splitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .wkhead .dnum{display:block;font-size:calc(20px*var(--splitL));color:var(--tx);margin:2px auto;font-weight:500}
 .wkall{display:grid;grid-template-columns:48px repeat(7,minmax(0,1fr));min-width:min(780px,100%);border-bottom:.5px solid var(--line);padding-bottom:5px}
 .wkall>div{padding:0 3px;min-height:6px}
-.wkall .chip{position:relative;display:flex;align-items:center;gap:6px;border-radius:7px;padding:2px 4px;margin:1px 0;font-size:calc(12px*var(--splitL));line-height:1.4;color:var(--tx);cursor:pointer;font-weight:500;min-width:0}
+.wkall .chip{--fsp:1;--fxBase:calc(12px*var(--splitL));position:relative;display:flex;align-items:center;gap:6px;border-radius:7px;padding:2px 4px;margin:1px 0;font-size:calc(12px*var(--splitL));line-height:1.4;color:var(--tx);cursor:pointer;font-weight:500;min-width:0}
 .wkall .chip:hover{background:color-mix(in srgb,var(--mut) 9%,transparent)}
 .wkall .chip .addot{flex:none;width:calc(11px*var(--splitL));height:calc(11px*var(--splitL));border-radius:50%;box-sizing:border-box}
 .wkall .chip .adtitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -561,7 +562,7 @@ html[data-theme=dark] .switch span{background:#39393d}
  .ev small{font-size:calc(11px*var(--splitL))}
  .alldayinner{grid-template-columns:44px minmax(0,1fr)}
  .alldaylabel{font-size:11px;padding-right:7px}
- .adchip{font-size:14.5px;min-height:38px}
+ .adchip{--fxBase:14.5px;font-size:14.5px;min-height:38px}
  .todoadd{font-size:18px;padding:6px 8px}
  .foldbtn{font-size:12px}
  /* 周：横向滑动看七天，每列够宽，不挤成一团；右侧 reflect 区收起 */
@@ -570,7 +571,7 @@ html[data-theme=dark] .switch span{background:#39393d}
  .weekwrap .splitdiv,.weekwrap .reflect{display:none}
  .wkhead,.wkall,.weekwrap .tlgrid{min-width:660px!important}
  .wkhead .dnum{font-size:calc(19px*var(--splitL))}
- .wkall .chip{font-size:calc(12.5px*var(--splitL));min-height:30px}
+ .wkall .chip{--fxBase:calc(12.5px*var(--splitL));font-size:calc(12.5px*var(--splitL));min-height:30px}
  /* 月：只显示日期 + 彩点，点某天进日视图 */
  .mowrap{min-height:0;height:100%}
  .mo{gap:4px}
@@ -722,7 +723,7 @@ body.editing .fxbox{border-color:color-mix(in srgb,var(--acc2) 55%,transparent);
    上下框宽用 cqw 取日程内宽（减左右内边距），和日程条左右对齐；
    长文字在框宽内折行、框高跟着长，不再单行省略号截断 */
 .ev,.evpoint,.adchip,.wkall .chip{container-type:inline-size}
-.fxslot{position:absolute;z-index:28;width:240px;min-height:22px;padding:1px 7px;font-size:calc(var(--evFs)*var(--fsp,1));
+.fxslot{position:absolute;z-index:28;width:240px;min-height:22px;padding:1px 7px;font-size:calc(var(--fxBase,var(--evBase))*var(--fsp,1));
  white-space:pre-wrap;overflow:visible;word-break:break-word;overflow-wrap:anywhere;line-height:1.45;pointer-events:auto}
 .fx-up,.fx-down{width:calc(100cqw - 25px*var(--splitL,1));min-width:64px}
 .adchip .fx-up,.adchip .fx-down{width:calc(100cqw - 35px)}
@@ -780,7 +781,7 @@ body:not(.splitcovered) .fxrhost{z-index:18!important}
 .tline{display:flex;align-items:baseline;gap:6px;min-width:0}
 .tline .t{flex:0 1 auto;min-width:0}
 body.editing .fxtitle{cursor:pointer;outline:1px dashed color-mix(in srgb,var(--acc2) 45%,transparent);outline-offset:2px;border-radius:6px}
-.fxtitle{--markc:#ffd60a}
+.fxtitle{--fsp:1;--markc:#ffd60a} /* 标题不继承批注百分比，调批注 120% 标题仍是基准 100% */
 .mark-highlight{background:linear-gradient(transparent 52%,color-mix(in srgb,var(--markc) 68%,transparent) 52%);border-radius:3px;padding:0 2px}
 /* 圈/下划线是手绘笔触（像读书/韩语空间 Obsidian Marks）：SVG 不规则线条，
    只圈/划选中的那几个字，不是整行一个黄色椭圆边框 */
@@ -836,7 +837,7 @@ body.editing .fxwrap.fxmode-doc .fxdoc{cursor:pointer}
  .fxtool::-webkit-scrollbar{display:none}
  .fxtool button{flex:none;padding:6px 10px;font-size:12.5px;min-height:34px}
  .fxmodebar button{font-size:13px;padding:8px 6px}}
-.fxdoc{outline:none;min-height:120px;font-size:calc(var(--evFs)*var(--fsp,1))}
+.fxdoc{outline:none;min-height:120px;font-size:calc(var(--evBase)*var(--fsp,1))}
 .fxdoc:empty::before{content:none}
 /* V30 右边框平时干干净净：编辑模式下也不常驻那圈虚线框/工具栏/占位字挡视线，
    点进右边框才出现（fxactive），点别处（失焦）就收起来。占位字直接删掉。 */
@@ -2002,7 +2003,7 @@ const barFollow=()=>{if(barAnchor&&!barRaf)barRaf=requestAnimationFrame(()=>{bar
 addEventListener('scroll',barFollow,true);addEventListener('resize',barFollow);
 const clampNum=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 /* 批注/固定框字号 = 日程标题字号的百分比（默认 100%）：存 fsp，
-   每台设备按自己的 --evFs（日程标题字号，含分栏缩放）算实际像素，
+   每台设备按自己的 --evBase（日程标题基准字号）算实际像素；固定框按所在日程标题实际字号 --fxBase 算（thin 条 .92、全天/周 chip 各自标题大小），百分比只乘批注自己，标题和基准永不被百分比放大，
    iPad/手机/电脑相对日程永远同比例，不再各存各的 px 对不上。
    旧数据只有 fs(px，旧默认 19) 时按 fs/19 换算成百分比；fs 同步写回
    19*百分比给旧版本兜底。贴纸 emoji 不走百分比，仍用 fs px。 */
@@ -2010,7 +2011,7 @@ const fsPctOf=o=>{if(!o)return 100;
  if(o.fsp!=null)return clampNum(Math.round(o.fsp),50,300);
  if(o.fs)return clampNum(Math.round(o.fs/19*100),50,300);return 100};
 const fsVarOf=o=>'--fsp:'+(fsPctOf(o)/100);
-const fsCssOf=o=>'calc(var(--evFs)*'+(fsPctOf(o)/100)+')';
+const fsCssOf=o=>'calc(var(--evBase)*'+(fsPctOf(o)/100)+')';
 const setFsPct=(o,pct)=>{o.fsp=clampNum(Math.round(pct),50,300);o.fs=Math.round(19*o.fsp/100);return o.fsp};
 /* 元素宽高可独立拉伸（像读书 comment：横拖只改宽、竖拖只改高）：
    sx/sy 分别存，旧数据只有统一 scale 时两边都用它 */
@@ -2041,7 +2042,7 @@ function clampEl(el,n){let changed=false;const set=(k,v)=>{if(el[k]!==v){el[k]=v
   n.style.transform=n.dataset.marker?'none':elTransform(el);
   n.style.transformOrigin=(!n.dataset.marker&&(esc.x!==1||esc.y!==1||pk!==1))?'0 0':'';
   n.style.setProperty('--paneK',pk);
-  const b=n.querySelector('.body');if(b&&el.type!=='sticker')b.style.fontSize='calc(var(--evFs)*'+(fsPctOf(el)/100)+'/var(--paneK,1))'}
+  const b=n.querySelector('.body');if(b&&el.type!=='sticker')b.style.fontSize='calc(var(--evBase)*'+(fsPctOf(el)/100)+'/var(--paneK,1))'}
  return changed}
 const FONT_CSS={hand:'fonts/mindy.css',hand4:'fonts/aide.css',hand5:'fonts/danren.css',hand2:'fonts/weiwan.css'};
 const FONT_FAMILY={hand:'MindyHand',hand4:'AiDeZiYouShi',hand5:'DanRenDiBaoHe',hand2:'WeiWanDaiXu',hand3:'Nanum Pen Script'};
@@ -2199,12 +2200,12 @@ function renderCanvas(){migratePosV2();sizeCanvas();_clampDirty=false;try{els().
       这样手机上直接导出、或展开内屏时图已经在了 */
    if(el.type==='link'&&/photos\.google\.com|photos\.app\.goo\.gl/.test(el.text||'')&&!el.imgUrl)resolvePhotos(el);
    inner=`<div class="elmark" title="${kind} ${markNo}${preview&&el.type!=='ink'?'：'+esc(preview):''}" aria-label="${kind} ${markNo}，点开">${markNo}</div>`}
-  else if(el.type==='sticky')inner=`<div class="body sticky ${el.font||'hand'}" style="font-size:calc(var(--evFs)*${fsPctOf(el)/100}/var(--paneK,1));background:${el.bg||'#fff6c7'}">${esc(el.text)}</div>`;
+  else if(el.type==='sticky')inner=`<div class="body sticky ${el.font||'hand'}" style="font-size:calc(var(--evBase)*${fsPctOf(el)/100}/var(--paneK,1));background:${el.bg||'#fff6c7'}">${esc(el.text)}</div>`;
   else if(el.type==='ink')inner=`<div class="inkwrap paper-${el.paper||'cream'}"><img src="${el.img}" alt="手写"></div>`;
   else if(el.type==='doc')inner=`<div class="docchip">📄 ${esc(el.text)}</div>`;
   else if(el.type==='link')inner=linkHtml(el);
   else if(el.type==='sticker')inner=`<div class="body" style="font-size:${el.fs||40}px">${esc(el.text)}</div>`;
-  else inner=`<div class="body ${el.type==='vert'?'vert':''} ${el.font===undefined?'hand':el.font}" style="font-size:calc(var(--evFs)*${fsPctOf(el)/100}/var(--paneK,1));color:${el.color||'#fff'}">${esc(el.text)}</div>`;
+  else inner=`<div class="body ${el.type==='vert'?'vert':''} ${el.font===undefined?'hand':el.font}" style="font-size:calc(var(--evBase)*${fsPctOf(el)/100}/var(--paneK,1));color:${el.color||'#fff'}">${esc(el.text)}</div>`;
   const fxLocked=['note','text','sticky','vert'].includes(el.type); /* 文字类固定住，不再自由移动 */
   n.innerHTML=inner+((marker||fxLocked)?'':'<div class="handle hx" data-rsz="x" title="只拉宽"></div><div class="handle hy" data-rsz="y" title="只拉高"></div><div class="handle" data-rsz="xy" title="宽高一起拉"></div>')+'<button class="eldel" title="删除" aria-label="删除这个元素">✕</button>'
    +(fxLocked?'':'<button class="elpin'+(el.anchor?' on':'')+'" title="'+(el.anchor?'已钉住，点一下解除':'📌 钉到日程/文字的某个点')+'" aria-label="锚点钉">'+(el.anchor?'📍':'📌')+'</button>');
@@ -2742,7 +2743,7 @@ $('#customColor').addEventListener('input',e=>{if(!editing)return;
 /* 滑杆拖动时只改当前节点样式（不整页重渲染、不每帧存盘），松手才 save+重渲染钳位 */
 function applyEditingStyle(){if(!editing)return;
  const n=document.querySelector('#canvas .el[data-id="'+CSS.escape(editing.id)+'"]');if(!n)return;
- const b=n.querySelector('.body');if(b)b.style.fontSize=editing.type==='sticker'?(editing.fs||42)+'px':'calc(var(--evFs)*'+(fsPctOf(editing)/100)+'/var(--paneK,1))';
+ const b=n.querySelector('.body');if(b)b.style.fontSize=editing.type==='sticker'?(editing.fs||42)+'px':'calc(var(--evBase)*'+(fsPctOf(editing)/100)+'/var(--paneK,1))';
  if(!n.dataset.marker)n.style.transform=elTransform(editing)}
 $('#fs').oninput=e=>{if(!editing)return;
  const stk=editing.type==='sticker';
@@ -3915,7 +3916,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=31;
+const APP_VER=32;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
