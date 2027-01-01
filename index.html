@@ -249,6 +249,15 @@ html[data-theme=dark] .paper-cream,html[data-theme=dark] .paper-ribbed,html[data
 .el.sel .handle{display:block}
 .eldel{position:absolute;right:-13px;top:-13px;width:26px;height:26px;border-radius:50%;border:2px solid var(--card);background:#ff453a;color:#fff;font-size:13px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;z-index:5;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 body.editing .el.sel .eldel{display:flex}
+.elpin{position:absolute;left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;border:2px solid var(--card);background:var(--card2);font-size:13px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;z-index:5;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+body.editing .el.sel .elpin{display:flex}
+.elpin.on{background:var(--blue)}
+body:not(.editing) .elpin{display:none!important}
+body.pinning,body.pinning .el,body.pinning #view *{cursor:crosshair!important}
+#pinBanner{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-18px);z-index:95;background:var(--bar);backdrop-filter:blur(20px) saturate(1.6);color:var(--tx);border:.5px solid var(--line);border-radius:999px;box-shadow:var(--shadow);padding:9px 10px 9px 18px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:10px;opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;max-width:94vw;white-space:nowrap;overflow:hidden}
+#pinBanner.open{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#pinBanner button{background:var(--card2);color:var(--tx);border:0;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;flex:none}
+#pinsvg{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:1}
 #bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:2px;background:var(--bar);backdrop-filter:blur(20px) saturate(1.6);padding:7px;border-radius:999px;box-shadow:var(--shadow);border:.5px solid var(--line);max-width:96vw;overflow-x:auto}
 #bar button{background:none;border:0;color:var(--tx);font-size:13px;font-weight:500;padding:8px 11px;border-radius:999px;cursor:pointer;white-space:nowrap}
 #bar button:active{background:var(--card2)}
@@ -635,7 +644,7 @@ header .row{flex-wrap:wrap;row-gap:6px;min-width:0}
 #exportMenu button:hover{background:var(--card2)}
 #exportMenu .sub{margin-left:auto;font-size:11.5px;color:var(--mut)}
 #exportMenu .mhead{font-size:12px;color:var(--mut);padding:7px 12px 3px}
-body.exporting .foldbtn,body.exporting .todoadd,body.exporting .handle,body.exporting .eldel{display:none!important}
+body.exporting .foldbtn,body.exporting .todoadd,body.exporting .handle,body.exporting .eldel,body.exporting .elpin,body.exporting #pinsvg,body.exporting #pinBanner{display:none!important}
 body.exporting .el.sel{outline:none!important}
 body.exporting .view{scrollbar-width:none}
 body.exporting .view::-webkit-scrollbar{display:none}
@@ -790,6 +799,7 @@ html[data-theme=dark] .aimodeseg button.on{background:#636366;color:#fff}
  <div id="saveMsg"></div>
 </div></div>
 <main id="stage"><div class="view" id="view"></div><div id="canvas"></div></main>
+<div id="pinBanner">📌 点一下要钉住的位置（日程的某个字、emoji、todo 都行）<button id="pinCancel">取消</button></div>
 <nav id="bar">
  <button data-add="note">✎ 批注</button><button data-add="sticky">便利贴</button><button data-add="sticker">贴纸</button>
  <button data-add="text">文字</button><button data-add="vert">竖字</button><button data-add="link">链接</button>
@@ -820,6 +830,7 @@ html[data-theme=dark] .aimodeseg button.on{background:#636366;color:#fff}
  <label>颜色</label><div class="swatches" id="colors"></div>
  <label>字号 <span id="fsVal"></span></label><input type="range" id="fs" min="11" max="64" style="width:100%">
  <label>旋转</label><input type="range" id="rot" min="-45" max="45" style="width:100%">
+ <label>锚点钉</label><div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><button class="btn gray" id="editPin" style="margin:0">📌 钉到日程/文字</button><button class="btn gray" id="editUnpin" style="margin:0;display:none">解除钉住</button><span id="editPinState" style="font-size:12.5px;color:var(--mut)"></span></div>
  <div><button class="btn" id="editSave">好</button><button class="btn red" id="editDel">删除</button>
  <button class="btn gray" onclick="closeSheets()">取消</button></div>
 </div>
@@ -1351,8 +1362,8 @@ function todoStrip(dateStr,allEvs){
  const local=(DB.todos||[]).filter(t=>t.date===dateStr)
   .sort((a,b)=>order[todoStatusOf(a)]-order[todoStatusOf(b)]);
  const chips=evs.map(e=>isTodoEv(e)
-   ?todoChipHtml(e.title,todoStyle(e),todoStatusOf(e),`data-adtitle="${esc(e.title)}"`)
-   :`<button class="adchip" data-adtitle="${esc(e.title)}"><span class="addot" style="background:${evColor(e)}"></span><span class="adtitle">${esc(e.title)}</span></button>`).join('')
+   ?todoChipHtml(e.title,todoStyle(e),todoStatusOf(e),`data-adtitle="${esc(e.title)}" data-date="${dateStr}" data-start=""`)
+   :`<button class="adchip" data-adtitle="${esc(e.title)}" data-date="${dateStr}" data-start=""><span class="addot" style="background:${evColor(e)}"></span><span class="adtitle">${esc(e.title)}</span></button>`).join('')
   +local.map(t=>todoChipHtml(t.title,todoStyle(t),todoStatusOf(t),
     `data-todotitle="${esc(t.title)}" data-tododate="${dateStr}"`)).join('');
  const foldBtn=`<div class="foldwrap"><button class="foldbtn${collapseEmpty?' on':''}" id="foldToggle" aria-pressed="${collapseEmpty}" title="空着的时段折起来，一天不用滑很久">${collapseEmpty?'⇕ 展开全部':'⇕ 折叠空时段'}</button></div>`;
@@ -1462,7 +1473,7 @@ function openEvent(e){curEv=e;if(window._aiReady)closeAiPanel(true);closeSheets(
  $('#evToNote').style.display=e.note?'':'none';
  $('#evEditForm').classList.remove('open');applyEvMode();
  $('#evSheet').classList.add('open');$('#scrim').classList.add('open')}
-$('#evToNote').onclick=()=>{if(curEv&&curEv.note){addEl({type:'note',text:curEv.note,x:54,y:8,font:'hand',color:'#fff',fs:18});closeSheets()}};
+$('#evToNote').onclick=()=>{if(curEv&&curEv.note){addEl({type:'note',text:curEv.note,x:54,y:8,font:'hand',color:'#fff',fs:18,anchor:{kind:'ev',title:curEv.title,date:curEv.date,start:curEv.start||'',fx:1,fy:0,dx:28,dy:0}});closeSheets()}};
 async function copyText(t,btn){let ok=false;
  try{await navigator.clipboard.writeText(t);ok=true}catch(e){
   const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';
@@ -1564,7 +1575,7 @@ function clampEl(el,n){let changed=false;const set=(k,v)=>{if(el[k]!==v){el[k]=v
  /* x/y 只做视觉钳位不写回：元素像素大小各设备不同，写回会把位置改漂移并同步出去 */
  const vx=clampNum(el.x||0,0,Math.max(0,100-wPct));
  const vy=clampNum(el.y||0,0,Math.max(0,100-hPct));
- if(n){n.style.left=vx+'%';n.style.top=vy+'%';
+ if(n){if(!el.anchor){n.style.left=vx+'%';n.style.top=vy+'%'}
   if(el.type==='ink')n.style.width=el.w+'%';
   n.style.transform=`rotate(${el.rot||0}deg)`;
   const b=n.querySelector('.body');if(b&&el.fs)b.style.fontSize=el.fs+'px'}
@@ -1608,8 +1619,94 @@ addEventListener('keydown',e=>{if(!editMode||!selId)return;
  if(e.key!=='Delete'&&e.key!=='Backspace')return;
  const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
  e.preventDefault();deleteEl(els().find(x=>x.id===selId))});
+
+/* ===== 锚点钉：批注钉到日程/文字的某个点上，跨设备跟着那个点走 =====
+   她的想法：日程上定一个点（比如某个字、狗头 emoji 上），批注旁边也有一个点，
+   两点对齐记下偏移；换设备/横竖屏时批注按那个点重新定位，不再靠整页百分比猜。
+   el.anchor={kind:'ev'|'el',title,date,start,id,fx,fy,dx,dy}
+   fx/fy=钉点在目标元素里的相对位置(0~1)，dx/dy=批注左上角相对钉点的像素偏移。
+   目标找不到（日程被删/被筛选掉）时退回原来的 x/y 百分比位置。 */
+let pinningId=null;
+function anchorTargetNode(a){if(!a)return null;
+ if(a.kind==='el')return document.querySelector('#canvas .el[data-id="'+CSS.escape(a.id||'')+'"]');
+ const cands=[...document.querySelectorAll('#view .ev,#view .evpoint,#view .mev,#view .adchip,#view .chip')];
+ return cands.find(n=>{const t=n.dataset.title||n.dataset.adtitle||n.dataset.todotitle;
+  if(t!==a.title)return false;
+  const d=n.dataset.date||n.dataset.tododate;if(a.date&&d&&d!==a.date)return false;
+  if(a.start&&n.dataset.start&&n.dataset.start!==a.start)return false;
+  return true})||null}
+function contentPointOf(node,fx,fy){const v=$('#view'),r=node.getBoundingClientRect(),vr=v.getBoundingClientRect();
+ return{x:r.left-vr.left+v.scrollLeft+fx*r.width,y:r.top-vr.top+v.scrollTop+fy*r.height}}
+/* 把所有钉住的元素按锚点重新定位，并画钉点+虚线（只在修改模式显示连线） */
+function positionAnchors(){
+ const svg=document.getElementById('pinsvg');if(svg)svg.innerHTML='';
+ const box=contentBox();
+ els().forEach(el=>{if(!el.anchor)return;
+  const n=document.querySelector('#canvas .el[data-id="'+CSS.escape(el.id)+'"]');if(!n)return;
+  const t=anchorTargetNode(el.anchor);if(!t)return; /* 找不到目标就留百分比位置 */
+  const P=contentPointOf(t,el.anchor.fx||0,el.anchor.fy||0);
+  let left=P.x+(el.anchor.dx||0),top=P.y+(el.anchor.dy||0);
+  /* 只做视觉钳位不写回 dx/dy：窄屏上批注贴边显示，宽屏仍回原偏移 */
+  left=clampNum(left,0,Math.max(0,box.w-n.offsetWidth));
+  top=clampNum(top,0,Math.max(0,box.h-n.offsetHeight));
+  n.style.left=left+'px';n.style.top=top+'px';
+  if(svg&&editMode){
+   const NS='http://www.w3.org/2000/svg';
+   const line=document.createElementNS(NS,'line');
+   line.setAttribute('x1',P.x);line.setAttribute('y1',P.y);
+   line.setAttribute('x2',left);line.setAttribute('y2',top);
+   line.setAttribute('stroke','var(--blue)');line.setAttribute('stroke-width','1.5');
+   line.setAttribute('stroke-dasharray','4 4');line.setAttribute('opacity','.75');
+   svg.appendChild(line);
+   [[P.x,P.y,5],[left,top,4]].forEach(([cx,cy,r])=>{
+    const c=document.createElementNS(NS,'circle');
+    c.setAttribute('cx',cx);c.setAttribute('cy',cy);c.setAttribute('r',r);
+    c.setAttribute('fill','var(--blue)');c.setAttribute('stroke','#fff');c.setAttribute('stroke-width','1.5');
+    svg.appendChild(c)})}})}
+function startPin(el){if(!el)return;if(!editMode)setMode(true);
+ pinningId=el.id;selId=el.id;closeSheets();
+ document.body.classList.add('pinning');$('#pinBanner').classList.add('open');renderCanvas()}
+function endPin(){pinningId=null;document.body.classList.remove('pinning');
+ $('#pinBanner').classList.remove('open')}
+function unpin(el){if(!el||!el.anchor)return;delete el.anchor;el.updatedAt=Date.now();
+ save();renderCanvas();syncPinControls()}
+$('#pinCancel').onclick=()=>{endPin();renderCanvas()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&pinningId){endPin();renderCanvas()}});
+/* 钉住模式：下一次点按（捕获阶段，先于日程详情/编辑框）就是钉点 */
+$('#stage').addEventListener('click',e=>{
+ if(!pinningId)return;
+ const el=els().find(x=>x.id===pinningId);endPin();
+ if(!el)return;
+ e.preventDefault();e.stopPropagation();
+ const selfNode=document.querySelector('#canvas .el[data-id="'+CSS.escape(el.id)+'"]');
+ const target=e.target.closest('#view .ev,#view .evpoint,#view .mev,#view .adchip,#view .chip,#canvas .el');
+ if(!target||target===selfNode){renderCanvas();return} /* 点空白/点自己=取消 */
+ const r=target.getBoundingClientRect();
+ const fx=clampNum((e.clientX-r.left)/Math.max(1,r.width),0,1);
+ const fy=clampNum((e.clientY-r.top)/Math.max(1,r.height),0,1);
+ /* 批注左上角相对钉点的偏移（像素）：钉的那一刻批注不跳位，之后跟着钉点走 */
+ let dx=24,dy=0;
+ if(selfNode){const sr=selfNode.getBoundingClientRect();
+  dx=Math.round(sr.left-(r.left+fx*r.width));dy=Math.round(sr.top-(r.top+fy*r.height))}
+ if(target.classList.contains('el'))
+  el.anchor={kind:'el',id:target.dataset.id,fx:+fx.toFixed(3),fy:+fy.toFixed(3),dx,dy};
+ else
+  el.anchor={kind:'ev',title:target.dataset.title||target.dataset.adtitle||target.dataset.todotitle||'',
+   date:target.dataset.date||target.dataset.tododate||'',start:target.dataset.start||'',
+   fx:+fx.toFixed(3),fy:+fy.toFixed(3),dx,dy};
+ el.updatedAt=Date.now();selId=el.id;save();renderCanvas();syncPinControls();
+},true);
+/* 分栏拖动/窗口变化/内层横滚后钉点位置变了，重新对齐 */
+addEventListener('resize',()=>positionAnchors());
+document.addEventListener('scroll',()=>{if(els().some(e=>e.anchor))positionAnchors()},true);
+addEventListener('pointerup',()=>{if(els().some(e=>e.anchor))setTimeout(positionAnchors,0)});
+function syncPinControls(){const st=$('#editPinState'),un=$('#editUnpin');if(!st)return;
+ const a=editing&&editing.anchor;
+ st.textContent=a?('已钉住：'+(a.kind==='el'?'另一个元素':'「'+(a.title||'日程')+'」')):'还没钉，位置按整页百分比';
+ if(un)un.style.display=a?'':'none'}
+
 function renderCanvas(){migratePosV2();sizeCanvas();_clampDirty=false;try{els().forEach(e=>ensureFont(e.font||'hand'))}catch(_){}
- const c=$('#canvas');c.innerHTML='';
+ const c=$('#canvas');c.innerHTML='<svg id="pinsvg" width="100%" height="100%"></svg>';
  els().forEach(el=>{
   const n=document.createElement('div');n.className='el'+(el.id===selId?' sel':'');
   n.style.left=el.x+'%';n.style.top=el.y+'%';if(el.type==='ink')n.style.width=(el.w||26)+'%';n.style.transform=`rotate(${el.rot||0}deg)`;
@@ -1621,11 +1718,16 @@ function renderCanvas(){migratePosV2();sizeCanvas();_clampDirty=false;try{els().
   else if(el.type==='link')inner=linkHtml(el);
   else if(el.type==='sticker')inner=`<div class="body" style="font-size:${el.fs||40}px">${esc(el.text)}</div>`;
   else inner=`<div class="body ${el.type==='vert'?'vert':''} ${el.font===undefined?'hand':el.font}" style="font-size:${el.fs||19}px;color:${el.color||'#fff'}">${esc(el.text)}</div>`;
-  n.innerHTML=inner+'<div class="handle"></div><button class="eldel" title="删除" aria-label="删除这个元素">✕</button>';
+  n.innerHTML=inner+'<div class="handle"></div><button class="eldel" title="删除" aria-label="删除这个元素">✕</button>'
+   +'<button class="elpin'+(el.anchor?' on':'')+'" title="'+(el.anchor?'已钉住，点一下解除':'📌 钉到日程/文字的某个点')+'" aria-label="锚点钉">'+(el.anchor?'📍':'📌')+'</button>';
   c.appendChild(n);
   if(clampEl(el,n))_clampDirty=true;
   n.querySelectorAll('img').forEach(im=>{if(!im.complete)im.onload=()=>{if(clampEl(el,n))save()}});
   dragify(n,el);
+  const pinBtn=n.querySelector('.elpin');
+  pinBtn.addEventListener('pointerdown',e=>e.stopPropagation());
+  pinBtn.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();
+   if(el.anchor)unpin(el);else startPin(el)});
   const delBtn=n.querySelector('.eldel');
   delBtn.addEventListener('pointerdown',e=>e.stopPropagation());
   delBtn.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();deleteEl(el)});
@@ -1639,7 +1741,7 @@ function renderCanvas(){migratePosV2();sizeCanvas();_clampDirty=false;try{els().
      文档开文档、手写开画板。拖动过的那一下不算点击（dragify 设抑制标记）。 */
   n.addEventListener('click',e=>{
     if(Date.now()-(window._suppressElClick||0)<400)return;
-    if(e.target.closest('.eldel,.handle,[data-amplay],[data-mapmode]'))return;
+    if(e.target.closest('.eldel,.elpin,.handle,[data-amplay],[data-mapmode]'))return;
     if(!editMode){/* 阅读：文档直接打开；链接走 <a> 默认跳转；其余不动不选 */
       if(el.type==='doc')openDoc(el);return}
     e.preventDefault();e.stopPropagation();/* 修改时点链接不跳走，开编辑框 */
@@ -1648,6 +1750,7 @@ function renderCanvas(){migratePosV2();sizeCanvas();_clampDirty=false;try{els().
     else if(el.type==='ink')openInk(el);
     else openEdit(el)});
  });
+ positionAnchors();
  if(_clampDirty)save();
 }
 /* 点页面空白处（或日程等非元素区域）取消选中，选框和红 ✕ 一起消失 */
@@ -1819,15 +1922,18 @@ async function resolvePhotos(el){
 function dragify(n,el){
  let sx,sy,ox,oy,moved,resize=false;
  n.addEventListener('pointerdown',e=>{
-  if(!editMode)return;/* 阅读模式不拖、不缩放 */
+  if(!editMode||pinningId)return;/* 阅读模式不拖、不缩放；钉住模式下点按是定钉点 */
   if(e.target.closest('[data-mapmode]'))return;
   resize=e.target.classList.contains('handle');moved=false;
-  sx=e.clientX;sy=e.clientY;ox=el.x;oy=el.y;n.setPointerCapture(e.pointerId);
+  sx=e.clientX;sy=e.clientY;ox=el.x;oy=el.y;const odx=el.anchor?el.anchor.dx||0:0,ody=el.anchor?el.anchor.dy||0:0;n.setPointerCapture(e.pointerId);
   const box=contentBox();
   const mv=ev=>{const dx=(ev.clientX-sx)/box.w*100,dy=(ev.clientY-sy)/box.h*100;
     if(Math.abs(dx)+Math.abs(dy)>.3)moved=true;
     if(resize&&el.type==='ink'){el.w=clampNum((el.w||26)+dx,8,Math.min(92,100-el.x))}
     else if(resize){el.fs=clampNum((el.fs||19)+dx*1.2,11,64)}
+    else if(el.anchor){/* 钉住的元素拖动=改相对钉点的偏移，x/y 百分比同步更新作兜底 */
+     el.anchor.dx=Math.round(odx+(ev.clientX-sx));el.anchor.dy=Math.round(ody+(ev.clientY-sy));
+     el.x=ox+dx;el.y=oy+dy;positionAnchors()}
     else{el.x=ox+dx;el.y=oy+dy}
     clampEl(el,n);/* 拖到边就停住，整个元素不许出页面；缩放后也重新钳位 */};
   const up=()=>{n.removeEventListener('pointermove',mv);n.removeEventListener('pointerup',up);
@@ -1865,11 +1971,13 @@ function syncEditControls(){if(!editing)return;const f=editing.font===undefined?
  $$('#colors .sw').forEach(s=>s.classList.toggle('on',s.dataset.c===editing.color))}
 function openEdit(el){ensureAllFonts();editing=el;selId=el.id;if(window._aiReady)closeAiPanel(true);closeSheets();$('#editSheet').classList.add('open');$('#scrim').classList.add('open');
  $('#editText').value=el.text;$('#fs').value=el.fs||19;$('#fsVal').textContent=el.fs||19;
- $('#rot').value=el.rot||0;syncEditControls()}
+ $('#rot').value=el.rot||0;syncEditControls();syncPinControls()}
 $('#editSave').onclick=()=>{if(!editing)return;
  if(!$('#editText').value.trim()){const el=editing;editing=null;closeSheets();deleteEl(el);return}
  editing.text=$('#editText').value;
  editing.fs=clampNum(+$('#fs').value,11,64);editing.rot=clampNum(+$('#rot').value,-45,45);editing.updatedAt=Date.now();save();closeSheets();renderCanvas()};
+$('#editPin').onclick=()=>{if(editing)startPin(editing)};
+$('#editUnpin').onclick=()=>{if(editing)unpin(editing)};
 $('#editDel').onclick=()=>{if(!editing)return;const el=editing;editing=null;closeSheets();deleteEl(el)};
 $$('#fonts button').forEach(b=>b.onclick=()=>{if(!editing)return;
  editing.font=b.dataset.f;editing.updatedAt=Date.now();
@@ -2501,7 +2609,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=2;
+const APP_VER=3;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
