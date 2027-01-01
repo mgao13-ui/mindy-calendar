@@ -26,7 +26,7 @@ h1{font-size:28px;margin:0;font-weight:700}h1 span{color:var(--mut);font-weight:
 .hourline b{position:absolute;left:0;top:-7px;width:42px;text-align:right;padding-right:6px;font-size:10px;color:var(--mut);font-weight:400}
 .daycols{position:absolute;top:0;bottom:0;left:48px;right:0}
 .daycol{position:absolute;top:0;bottom:0;border-left:1px solid #242426}
-.ev{position:absolute;border-radius:6px;padding:4px 7px;font-size:12.5px;line-height:1.3;background:#2a3b2e;border-left:3px solid #30d158;cursor:pointer;overflow:hidden;word-break:break-word;overflow-wrap:anywhere;box-shadow:0 1px 3px rgba(0,0,0,.45)}
+.ev{position:absolute;border-radius:10px;padding:5px 8px;font-size:12.5px;line-height:1.3;background:#2a3b2e;border-left:3px solid #30d158;cursor:pointer;overflow:hidden;word-break:break-word;overflow-wrap:anywhere;box-shadow:0 1px 3px rgba(0,0,0,.45)}
 .ev .t{font-weight:600;display:block}
 .ev small{display:block;color:rgba(255,255,255,.72);font-size:10.5px;margin-top:1px}
 .ev.c1{background:#3a3524;border-color:#ffd60a}.ev.c2{background:#243447;border-color:#0a84ff}.ev.c3{background:#3d2733;border-color:#ff6482}.ev.c0{background:#26392c;border-color:#30d158}
@@ -36,7 +36,7 @@ h1{font-size:28px;margin:0;font-weight:700}h1 span{color:var(--mut);font-weight:
 .nowline{position:absolute;left:48px;right:0;height:2px;background:var(--red);z-index:25;pointer-events:none}
 .nowline::before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--red)}
 .allday{margin:4px 0 8px 48px;font-size:12px;color:var(--mut)}
-.allday span{display:inline-block;background:var(--card2);border-radius:6px;padding:3px 8px;margin:2px 4px 2px 0;color:var(--tx);cursor:pointer}
+.allday span{display:inline-block;background:var(--card2);border-radius:8px;padding:3px 8px;margin:2px 4px 2px 0;color:#fff;cursor:pointer}
 .evnote{white-space:pre-wrap;word-break:break-word;line-height:1.6;font-size:15px;background:var(--card2);border-radius:10px;padding:12px;margin:10px 0}
 .evmeta{color:var(--mut);font-size:14px;margin:4px 0}
 .reflect{position:relative;padding:8px 4px;color:#48484a;font-size:15px}
@@ -45,10 +45,10 @@ h1{font-size:28px;margin:0;font-weight:700}h1 span{color:var(--mut);font-weight:
 .wkhead .dnum{display:block;font-size:20px;color:var(--tx);margin:2px auto}
 .wkall{display:grid;grid-template-columns:48px repeat(7,1fr);min-width:780px;border-bottom:1px solid var(--line);padding-bottom:4px}
 .wkall>div{padding:0 3px;min-height:6px}
-.wkall .chip{display:block;background:var(--card2);border-radius:5px;padding:2px 6px;margin:2px 0;font-size:11px;cursor:pointer;word-break:break-word}
+.wkall .chip{display:block;background:var(--card2);border-radius:8px;padding:3px 7px;margin:2px 0;font-size:11px;color:#fff;cursor:pointer;word-break:break-word}
 .mo{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--line)}
 .mo div{background:#000;min-height:74px;padding:6px;font-size:13px;cursor:pointer}
-.mo .dim{color:#48484a}.mo .dot{width:5px;height:5px;border-radius:50%;background:var(--mut);margin:3px auto}
+.mo .dim{color:#48484a}.mo .dots{display:flex;gap:3px;justify-content:center;margin-top:4px}.mo .dot{display:block;width:5px;height:5px;border-radius:50%;background:var(--mut)}
 .todaynum{background:var(--red);color:#fff;border-radius:50%;width:28px;height:28px;display:inline-flex!important;align-items:center;justify-content:center}
 .yr{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px}
 .yr h3{color:var(--red);margin:4px 0;font-size:17px}
@@ -89,6 +89,27 @@ label{font-size:13px;color:var(--mut)}
 #docpage{position:fixed;inset:0;z-index:80;background:#000;padding:20px;display:none;overflow:auto}
 #docpage.open{display:block}
 #docpage textarea{width:100%;min-height:70vh;background:none;border:0;color:var(--tx);font-family:"MindyHand","Ma Shan Zheng",cursive;font-size:21px;line-height:1.7;outline:none}
+/* settings: calendars + tag colors */
+.setH{font-size:16px;font-weight:600;margin:22px 0 4px}
+.hint{color:var(--mut);font-size:12.5px;line-height:1.6;margin:4px 0 8px}
+.calrow{background:var(--card2);border-radius:12px;padding:10px;margin:8px 0}
+.calrow .top{display:flex;align-items:center;gap:10px}
+.calrow input[type=text]{flex:1;width:auto;margin:0;background:#1c1c1e}
+.calrow input[type=url]{margin:8px 0 0;background:#1c1c1e;font-size:13px}
+input[type=color]{width:36px;height:36px;flex:none;border:0;border-radius:50%;padding:0;background:none;cursor:pointer}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+.delbtn{background:none;border:0;color:var(--red);font-size:14px;cursor:pointer;flex:none;padding:4px}
+.switch{position:relative;flex:none;width:46px;height:28px}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.switch span{position:absolute;inset:0;background:#39393d;border-radius:999px;transition:.2s;cursor:pointer}
+.switch span::after{content:'';position:absolute;left:2px;top:2px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.switch input:checked+span{background:#30d158}
+.switch input:checked+span::after{transform:translateX(18px)}
+.tagrow{display:flex;align-items:center;gap:10px;padding:5px 2px;border-bottom:1px solid #242426}
+.tagrow input[type=color]{width:30px;height:30px}
+.tagrow .tn{flex:1;font-size:15px;word-break:break-word}
+.resetbtn{background:#3a3a3c;color:var(--tx);border:0;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;flex:none}
 @media(max-width:640px){.daywrap{grid-template-columns:58% 42%}h1{font-size:23px}.seg button{padding:5px 9px}}
 </style></head><body>
 <header>
@@ -119,10 +140,21 @@ label{font-size:13px;color:var(--mut)}
  <button class="btn gray" onclick="closeSheets()">取消</button></div>
 </div>
 
-<div class="sheet" id="setSheet"><h2>设置 · 同步</h2>
- <label>Google 日历秘密 iCal 地址（日历设置 → 集成日历 → 秘密地址）</label>
- <input type="url" id="icalUrl" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics">
- <label>GitHub 同步（数据存仓库 data/calendar-data.json，和读书一样）</label>
+<div class="sheet" id="setSheet"><h2>设置</h2>
+ <div class="setH">日历</div>
+ <p class="hint">每个日历填它的秘密 iCal 地址（Google 日历设置 → 集成日历 → 秘密地址）。点色块选这个日历的颜色，开关关掉就不显示、不同步。iCal 地址只存本机浏览器，不进 GitHub。</p>
+ <div id="calList"></div>
+ <div><button class="btn gray" id="calAdd">＋ 添加日历</button>
+ <button class="btn" id="calSync">↻ 同步日历</button></div>
+ <div class="setH">标签颜色</div>
+ <p class="hint">和 3x3 一样按标签上色：日程标题/备注里写 #标签，颜色跟第一个标签走；没写标签的日程用它所属日历的颜色。点色块就能改，改完立刻生效；「恢复」回到默认色。</p>
+ <div id="tagList"></div>
+ <div class="row" style="margin-top:10px">
+  <input type="text" id="newTag" placeholder="新标签名，如 自己做的饭" style="flex:1;width:auto;margin:0">
+  <input type="color" id="newTagColor" value="#ff9f0a">
+  <button class="btn gray" id="tagAdd" style="margin:0">添加</button></div>
+ <div class="setH">同步 / AI</div>
+ <label>GitHub 同步（批注和标签颜色存仓库 data/calendar-data.json，和读书一样）</label>
  <input type="text" id="ghRepo" placeholder="mgao13-ui/mindy-calendar">
  <input type="password" id="ghToken" placeholder="GitHub token（只存本机浏览器）">
  <label>Gemini API key（AI 面板用，只存本机）</label>
@@ -158,17 +190,38 @@ const dstr=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const parseD=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 let cur=new Date(); cur.setHours(0,0,0,0);
 let view='day';
+/* 标签颜色：和 3x3 一样按标签上色。默认值先按 iOS 系统色给，设置里点色块就能改成她 3x3 里的原色，改过的存 DB.tagColors */
+const LEGACY_C=['#30d158','#ffd60a','#0a84ff','#ff6482'];
+const DEFAULT_TAG_COLORS={
+ '🎯目标':'#ff453a','目标':'#ff453a','2027':'#ff453a',
+ '提升':'#bf5af2','提升/读书':'#ffcc00','读书':'#ffcc00',
+ '韩语🇰🇷':'#0a84ff','韩语':'#0a84ff','听说训练':'#64d2ff','提升/韩语听说':'#64d2ff',
+ '提升/韩语语法词汇':'#5e5ce6','提升/Duolingo':'#30d158','Duolingo':'#30d158',
+ '个人生活':'#ff6482','self care':'#ffd60a','吃吃喝喝🥘':'#ff9f0a','吃吃喝喝':'#ff9f0a',
+ '自己做的饭':'#ff7a45','随橙响🍊':'#ff9500','Reflection✨':'#d0a2f7',
+ '一起出门':'#66d4cf','初八':'#66d4cf','习惯养成':'#30d158','工作':'#98989f'};
+const PRIMARY_TAGS=['🎯目标','韩语🇰🇷','听说训练','提升/Duolingo','提升/读书','个人生活','self care','吃吃喝喝🥘','自己做的饭','随橙响🍊','Reflection✨','一起出门','工作'];
+const SEED_TAGS={'咖啡+1':['个人生活'],'Rover M&S | 32m':['工作'],'回程去取奶茶 | 3m':['吃吃喝喝🥘'],
+ '口语基线测试':['韩语🇰🇷','听说训练'],'听力基线测试':['韩语🇰🇷','听说训练'],
+ '做+吃年夜饭 | 3h32m':['自己做的饭','吃吃喝喝🥘','个人生活']};
 let DB=JSON.parse(localStorage.getItem('calDiary')||'null')||{canvases:{},docs:{},events:[],settings:{}};
-if(!DB.events.length){DB.events=SEED}
-function SEED(){return[]}
+DB.canvases=DB.canvases||{};DB.docs=DB.docs||{};DB.events=DB.events||[];DB.settings=DB.settings||{};
+DB.tagColors=DB.tagColors||{};
+/* 日历列表：{id,name,color,url,enabled}，url 是秘密 iCal 地址，只存本机 */
+if(!Array.isArray(DB.calendars))
+ DB.calendars=[{id:'cal1',name:'Google 日历',color:'#0a84ff',url:DB.settings.ical||'',enabled:true}];
+DB.calendars.forEach((c,i)=>{c.id=c.id||'cal'+(i+1);c.name=c.name||'日历';c.color=c.color||'#0a84ff';
+ if(c.enabled===undefined)c.enabled=true;c.url=c.url||''});
 DB.events=DB.events.length?DB.events:[
- {date:'2026-12-31',start:'11:59',end:'12:00',title:'咖啡+1',note:'没错，早起就是一杯咖啡',c:1},
- {date:'2026-12-31',start:'12:36',end:'13:09',title:'Rover M&S | 32m',note:'两小只今天出门和ann在一起我真心疼了…',c:0},
- {date:'2026-12-31',start:'13:10',end:'13:13',title:'回程去取奶茶 | 3m',note:'桂花柿子奶盖，不说了，大V6喝，我X的最爱',c:2},
- {date:'2026-12-31',start:'14:01',end:'14:10',title:'口语基线测试',note:'TOPIK 2上段 / A2+，零中英完成1分钟+',c:2},
- {date:'2026-12-31',start:'14:14',end:'14:31',title:'听力基线测试',note:'整体无字幕听懂率 50%，比我想的好很多哎！',c:2},
- {date:'2026-12-31',start:'15:00',end:'18:32',title:'做+吃年夜饭 | 3h32m',note:'该说不说，初八吃的饭能成功呢^^',c:1},
+ {date:'2026-12-31',start:'11:59',end:'12:00',title:'咖啡+1',note:'没错，早起就是一杯咖啡',c:1,tags:['个人生活']},
+ {date:'2026-12-31',start:'12:36',end:'13:09',title:'Rover M&S | 32m',note:'两小只今天出门和ann在一起我真心疼了…',c:0,tags:['工作']},
+ {date:'2026-12-31',start:'13:10',end:'13:13',title:'回程去取奶茶 | 3m',note:'桂花柿子奶盖，不说了，大V6喝，我X的最爱',c:2,tags:['吃吃喝喝🥘']},
+ {date:'2026-12-31',start:'14:01',end:'14:10',title:'口语基线测试',note:'TOPIK 2上段 / A2+，零中英完成1分钟+',c:2,tags:['韩语🇰🇷','听说训练']},
+ {date:'2026-12-31',start:'14:14',end:'14:31',title:'听力基线测试',note:'整体无字幕听懂率 50%，比我想的好很多哎！',c:2,tags:['韩语🇰🇷','听说训练']},
+ {date:'2026-12-31',start:'15:00',end:'18:32',title:'做+吃年夜饭 | 3h32m',note:'该说不说，初八吃的饭能成功呢^^',c:1,tags:['自己做的饭','吃吃喝喝🥘','个人生活']},
  {date:'2026-12-31',start:'15:40',end:'16:14',title:'第39-40部分 | 34m',note:'总R，谁能学过你啊→',c:0}];
+/* 老数据里已有的种子日程补上标签，颜色立刻跟上 */
+DB.events.forEach(e=>{if(!e.tags&&SEED_TAGS[e.title])e.tags=SEED_TAGS[e.title]});
 if(!DB.canvases['day:2026-12-31'])DB.canvases['day:2026-12-31']=[
  {id:'s1',type:'note',text:'你好，2027',x:62,y:2,font:'hand',color:'#ffd60a',fs:26,rot:-2},
  {id:'s2',type:'note',text:'今天是2026年的最后一天，今年过得又快又慢，有过哭泣，也有过欢笑，有过失去也有过成长。\n\n大概这就是人生吧，好在的是家人朋友还有我的初八陪着我，健健康康，这就够了。',x:56,y:9,font:'hand',color:'#fff',fs:19,rot:0}];
@@ -183,8 +236,35 @@ function canvasId(){const d=cur;
  if(view==='month')return `month:${d.getFullYear()}-${pad(d.getMonth()+1)}`;
  return 'year:'+d.getFullYear()}
 function els(){return DB.canvases[canvasId()]||(DB.canvases[canvasId()]=[])}
-const evOn=s=>DB.events.filter(e=>e.date===s).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+const calOf=e=>(DB.calendars||[]).find(c=>c.id===e.calId);
+const evOn=s=>DB.events.filter(e=>e.date===s&&(!calOf(e)||calOf(e).enabled!==false))
+ .sort((a,b)=>(a.start||'').localeCompare(b.start||''));
 const isToday=d=>dstr(d)===dstr(new Date());
+/* 标签：日程自带 tags，或从标题/备注的 #标签 里读 */
+function extractTags(text){const out=[];const re=/#([^\s#，。；、,;：:）)\]】]+)/g;let m;
+ while((m=re.exec(text||''))){const t=m[1].replace(/[。.!！?？]+$/,'');if(t&&!out.includes(t))out.push(t)}
+ return out}
+function tagsOf(e){const t=(e.tags&&e.tags.length)?e.tags:extractTags((e.title||'')+' '+(e.note||''));
+ return t.map(x=>String(x).replace(/^#/,'').trim()).filter(Boolean)}
+/* 找色顺序：她改过的精确标签 > 默认精确 > 父标签（提升/读书 先找 提升）> 末段（读书） */
+function tagColor(tag){if(!tag)return null;const custom=DB.tagColors||{};
+ const parts=tag.split('/').filter(Boolean);
+ const parents=[];for(let i=parts.length-1;i>=1;i--)parents.push(parts.slice(0,i).join('/'));
+ const last=parts[parts.length-1];
+ return custom[tag]||DEFAULT_TAG_COLORS[tag]
+  ||parents.map(p=>custom[p]).find(Boolean)||parents.map(p=>DEFAULT_TAG_COLORS[p]).find(Boolean)
+  ||custom[last]||DEFAULT_TAG_COLORS[last]||null}
+/* 没配过色的新标签按名字固定分一个色，设置里能改 */
+function hashColor(tag){const pal=['#ff453a','#ff9f0a','#ffd60a','#30d158','#64d2ff','#0a84ff','#bf5af2','#ff6482','#66d4cf','#5e5ce6'];
+ let h=0;for(const ch of tag)h=(h*31+ch.codePointAt(0))>>>0;return pal[h%pal.length]}
+const tagColorEff=tag=>tagColor(tag)||hashColor(tag);
+/* 日程颜色：第一个标签的色 > 所属日历的色 > 老数据的 c 色 */
+function evColor(e){const tags=tagsOf(e);if(tags.length)return tagColorEff(tags[0]);
+ const cal=calOf(e);if(cal&&cal.color)return cal.color;
+ if(e.calColor)return e.calColor;return LEGACY_C[e.c||0]||LEGACY_C[0]}
+function hexRgba(hex,a){const m=/^#?([0-9a-f]{6})$/i.exec(hex||'');if(!m)return `rgba(255,255,255,${a})`;
+ const n=parseInt(m[1],16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
+const evStyle=e=>{const c=evColor(e);return `background:${hexRgba(c,.26)};border-left:3px solid ${c}`};
 
 function render(){
  $$('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
@@ -219,9 +299,10 @@ function evHtml(it,leftCss,widthCss){
  const top=s/60*HOUR_PX, durH=Math.max(24,(en-s)/60*HOUR_PX);
  const long=e.title.length>16||(en-s)<40&&e.title.length>9;
  // height:auto with min-height=duration -> title wraps fully visible; fold button collapses to duration height
- return `<div class="ev c${e.c||0}" data-title="${esc(e.title)}" data-date="${e.date}" data-start="${e.start}"
-  style="top:${top}px;min-height:${durH}px;left:${leftCss};width:${widthCss};z-index:${col+2}" title="${esc(e.title)}">
-  <span class="t">${esc(e.title)}</span><small>${e.start}${e.end?' – '+e.end:''}</small>
+ const tags=tagsOf(e);
+ return `<div class="ev" data-title="${esc(e.title)}" data-date="${e.date}" data-start="${e.start}"
+  style="top:${top}px;min-height:${durH}px;left:${leftCss};width:${widthCss};z-index:${col+2};${evStyle(e)}" title="${esc(e.title)}">
+  <span class="t">${esc(e.title)}</span><small>${e.start}${e.end?' – '+e.end:''}${tags.length?' · #'+esc(tags.join(' #')):''}</small>
   ${long?`<button class="foldbtn" data-fold="1">折叠 ▴</button>`:''}</div>`;
 }
 function bindEvents(scopeEvs){
@@ -245,7 +326,7 @@ function renderDay(){
  const s=dstr(cur),evs=evOn(s),all=evs.filter(e=>!e.start),timed=evs.filter(e=>e.start);
  const total=24*HOUR_PX;
  let h='';
- if(all.length)h+=`<div class="allday">all-day ${all.map(e=>`<span data-title="${esc(e.title)}">${esc(e.title)}</span>`).join('')}</div>`;
+ if(all.length)h+=`<div class="allday">all-day ${all.map(e=>`<span data-title="${esc(e.title)}" style="background:${evColor(e)}">${esc(e.title)}</span>`).join('')}</div>`;
  h+=`<div class="daywrap"><div class="tl tlgrid" style="height:${total}px">${hourLines()}
   <div class="daycol" style="left:${GUTTER}px;right:0"></div>${nowLineHtml([s])}`;
  layoutOverlap(timed).forEach(it=>{
@@ -269,7 +350,7 @@ function renderWeek(){
  days.forEach(d=>{h+=`<div data-d="${dstr(d)}">${W[d.getDay()]}<span class="dnum ${isToday(d)?'todaynum':''}">${d.getDate()}</span></div>`});
  h+='</div><div class="wkall"><div style="text-align:right;color:var(--mut);font-size:10px;padding-right:6px">all-day</div>';
  days.forEach(d=>{const s=dstr(d);
-  h+='<div>'+evOn(s).filter(e=>!e.start).map(e=>`<span class="chip" data-title="${esc(e.title)}" data-date="${s}">${esc(e.title)}</span>`).join('')+'</div>'});
+  h+='<div>'+evOn(s).filter(e=>!e.start).map(e=>`<span class="chip" data-title="${esc(e.title)}" data-date="${s}" style="background:${evColor(e)}">${esc(e.title)}</span>`).join('')+'</div>'});
  h+=`</div><div class="tlgrid" style="height:${total}px;min-width:780px">${hourLines()}${nowLineHtml(days.map(dstr))}`;
  days.forEach((d,i)=>{
   h+=`<div class="daycol" style="left:calc(${GUTTER}px + (100% - ${GUTTER}px) * ${i} / 7);width:calc((100% - ${GUTTER}px) / 7)"></div>`});
@@ -292,8 +373,9 @@ function renderMonth(){
  const y=cur.getFullYear(),mo=cur.getMonth(),first=new Date(y,mo,1);
  const start=new Date(y,mo,1-((first.getDay()+6)%7));let h='<div class="mo">';
  for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const s=dstr(d);
+  const dayEvs=evOn(s);
   h+=`<div data-d="${s}" class="${d.getMonth()!==mo?'dim':''}"><span class="${isToday(d)?'todaynum':''}">${d.getDate()}</span>`+
-   (evOn(s).length?'<div class="dot"></div>':'')+'</div>'}
+   (dayEvs.length?`<div class="dots">${dayEvs.slice(0,3).map(e=>`<span class="dot" style="background:${evColor(e)}"></span>`).join('')}</div>`:'')+'</div>'}
  $('#view').innerHTML=h+'</div>';bindDays();
 }
 function renderYear(){
@@ -314,7 +396,9 @@ function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt
 let curEv=null;
 function openEvent(e){curEv=e;closeSheets();
  $('#evTitle').textContent=e.title;
- $('#evMeta').textContent=(e.date||'')+(e.start?'  '+e.start+(e.end?'–'+e.end:''):'  全天');
+ const tags=tagsOf(e),cal=calOf(e);
+ $('#evMeta').textContent=(e.date||'')+(e.start?'  '+e.start+(e.end?'–'+e.end:''):'  全天')
+  +(cal?'  ·  '+cal.name:'')+(tags.length?'  ·  #'+tags.join(' #'):'');
  $('#evNote').textContent=e.note||'（无备注）';
  $('#evToNote').style.display=e.note?'':'none';
  $('#evSheet').classList.add('open')}
@@ -417,32 +501,106 @@ document.addEventListener('paste',e=>{
  if(t&&/^https?:\/\//.test(t.trim())&&!['TEXTAREA','INPUT'].includes(document.activeElement.tagName))
   addEl({type:'link',text:t.trim()})});
 /* settings + sync */
+const firstEnabledUrl=()=>{const c=(DB.calendars||[]).find(c=>c.enabled!==false&&c.url);return c?c.url:''};
+function compatIcal(){DB.settings.ical=firstEnabledUrl()}
 $('#setBtn').onclick=()=>{closeSheets();const s=DB.settings;
- $('#icalUrl').value=s.ical||'';$('#ghRepo').value=s.repo||'mgao13-ui/mindy-calendar';
+ $('#ghRepo').value=s.repo||'mgao13-ui/mindy-calendar';
  $('#ghToken').value=s.token||'';$('#aiKey').value=s.aiKey||'';
+ renderCalList();renderTagList();
  $('#setSheet').classList.add('open')};
-$('#setSave').onclick=async()=>{DB.settings={ical:$('#icalUrl').value.trim(),
+$('#setSave').onclick=async()=>{DB.settings={ical:firstEnabledUrl(),
  repo:$('#ghRepo').value.trim(),token:$('#ghToken').value.trim(),aiKey:$('#aiKey').value.trim()};
  save();closeSheets();await syncAll()};
+/* 日历管理：名字 / 颜色 / iCal 地址 / 开关 / 删除，改动即存本机 */
+function renderCalList(){const wrap=$('#calList');wrap.innerHTML='';
+ if(!DB.calendars.length)wrap.innerHTML='<p class="hint">还没有日历，点下面「添加日历」。</p>';
+ DB.calendars.forEach(cal=>{
+  const row=document.createElement('div');row.className='calrow';
+  row.innerHTML=`<div class="top"><input type="color" class="calColor" value="${esc(cal.color||'#0a84ff')}" title="日历颜色">
+   <input type="text" class="calName" placeholder="日历名字" value="${esc(cal.name||'')}">
+   <label class="switch" title="显示这个日历"><input type="checkbox" class="calOn" ${cal.enabled!==false?'checked':''}><span></span></label>
+   <button class="delbtn calDel">删除</button></div>
+   <input type="url" class="calUrl" placeholder="秘密 iCal 地址 https://calendar.google.com/calendar/ical/.../basic.ics" value="${esc(cal.url||'')}">`;
+  wrap.appendChild(row);
+  const q=s=>row.querySelector(s);
+  q('.calColor').oninput=e=>{cal.color=e.target.value;save()};
+  q('.calColor').onchange=()=>render();
+  q('.calName').oninput=e=>{cal.name=e.target.value;save()};
+  q('.calUrl').oninput=e=>{cal.url=e.target.value.trim();compatIcal();save()};
+  q('.calOn').onchange=e=>{cal.enabled=e.target.checked;compatIcal();save();render()};
+  q('.calDel').onclick=()=>{if(confirm(`删除日历「${cal.name||'未命名'}」？它同步来的日程也会一起删掉。`)){
+   DB.calendars=DB.calendars.filter(c=>c.id!==cal.id);
+   DB.events=DB.events.filter(e=>e.calId!==cal.id);
+   compatIcal();save();renderCalList();render()}};
+ })}
+$('#calAdd').onclick=()=>{const pal=['#0a84ff','#30d158','#ff9f0a','#ff6482','#bf5af2','#ffd60a','#64d2ff','#ff453a'];
+ DB.calendars.push({id:'cal'+Date.now(),name:'新日历',color:pal[DB.calendars.length%pal.length],url:'',enabled:true});
+ save();renderCalList();
+ const names=$$('#calList .calName'),last=names[names.length-1];
+ if(last){last.focus();last.select()}};
+$('#calSync').onclick=async()=>{compatIcal();save();await syncIcal();render();renderTagList()};
+/* 标签颜色表：常用标签 + 日程里出现过的 + 她改过的 */
+function renderTagList(){const wrap=$('#tagList');wrap.innerHTML='';
+ const seen=[...PRIMARY_TAGS];
+ DB.events.forEach(e=>tagsOf(e).forEach(t=>{if(!seen.includes(t))seen.push(t)}));
+ Object.keys(DB.tagColors||{}).forEach(t=>{if(!seen.includes(t))seen.push(t)});
+ seen.forEach(tag=>{
+  const row=document.createElement('div');row.className='tagrow';
+  row.innerHTML=`<input type="color" value="${tagColorEff(tag)}" title="改 #${esc(tag)} 的颜色">
+   <span class="tn">#${esc(tag)}</span>
+   ${DB.tagColors[tag]?'<button class="resetbtn">恢复</button>':''}`;
+  wrap.appendChild(row);
+  const picker=row.querySelector('input[type=color]');
+  picker.oninput=e=>{DB.tagColors[tag]=e.target.value;save()};
+  picker.onchange=()=>{render();renderTagList()};
+  const rb=row.querySelector('.resetbtn');
+  if(rb)rb.onclick=()=>{delete DB.tagColors[tag];save();render();renderTagList()};
+ })}
+$('#tagAdd').onclick=()=>{const name=$('#newTag').value.trim().replace(/^#/,'');
+ if(!name)return;DB.tagColors[name]=$('#newTagColor').value;$('#newTag').value='';
+ save();render();renderTagList()};
 $('#syncBtn').onclick=syncAll;
 $('#exportBtn').onclick=()=>{const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify(DB,null,2)],{type:'application/json'}));
  a.download='calendar-data.json';a.click()};
 async function syncAll(){await syncIcal();await ghPull();render()}
-async function syncIcal(){const u=DB.settings.ical;if(!u)return;
+/* 同步所有开着的日历；没填地址就什么都不动（种子/手动日程保留） */
+async function syncIcal(){
+ const cals=(DB.calendars||[]).filter(c=>c.enabled!==false&&c.url);
+ if(!cals.length)return;
  $('#syncState').textContent='同步日历…';
- try{let txt;try{txt=await(await fetch(u)).text()}
-  catch(e){txt=await(await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(u))).text()}
-  const evs=parseIcs(txt);
-  if(evs.length){DB.events=evs;save();$('#syncState').textContent='日历已同步 '+evs.length+' 条'}
- }catch(e){$('#syncState').textContent='日历同步失败（地址/CORS）'}}
-function parseIcs(txt){const out=[];const blocks=txt.split('BEGIN:VEVENT').slice(1);
- for(const b of blocks){const g=k=>{const m=b.match(new RegExp('^'+k+'[^:\\n]*:(.*)$','m'));return m?m[1].trim():''};
-  const dt=g('DTSTART'),de=g('DTEND');if(!dt)continue;
-  const d=`${dt.slice(0,4)}-${dt.slice(4,6)}-${dt.slice(6,8)}`;
-  const tm=s=>s.length>8?`${s.slice(9,11)}:${s.slice(11,13)}`:'';
-  out.push({date:d,start:tm(dt),end:tm(de),title:g('SUMMARY').replace(/\\,/g,','),
-   note:g('DESCRIPTION').replace(/\\n/g,'\n'),c:0})}
+ const fetched=[],okIds=[],failed=[];
+ for(const cal of cals){
+  try{let txt;try{txt=await(await fetch(cal.url)).text()}
+   catch(e){txt=await(await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(cal.url))).text()}
+   if(!txt.includes('BEGIN:VCALENDAR'))throw new Error('不是 iCal 内容');
+   fetched.push(...parseIcs(txt,cal));okIds.push(cal.id);
+  }catch(e){failed.push(cal.name||'日历')}}
+ if(okIds.length){
+  /* 同步成功的日历换成新数据；关着的/失败的日历保留旧日程；无归属的种子日程清掉 */
+  const kept=DB.events.filter(e=>e.calId&&!okIds.includes(e.calId));
+  DB.events=[...kept,...fetched];save();
+  $('#syncState').textContent='日历已同步 '+fetched.length+' 条'
+   +(failed.length?'（'+failed.join('、')+' 失败，保留旧的）':'');
+ }else $('#syncState').textContent='日历同步失败（地址/CORS），旧日程保留'}
+function parseIcsDt(s){if(!s)return null;
+ const m=s.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/);if(!m)return null;
+ if(!m[4])return{date:`${m[1]}-${m[2]}-${m[3]}`,time:''};
+ if(m[7]){const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)));
+  return{date:dstr(d),time:`${pad(d.getHours())}:${pad(d.getMinutes())}`}}
+ return{date:`${m[1]}-${m[2]}-${m[3]}`,time:`${m[4]}:${m[5]}`}}
+function parseIcs(txt,cal){const out=[];
+ const clean=txt.replace(/\r\n/g,'\n').replace(/\n[ \t]/g,'');
+ const unesc=s=>s.replace(/\\n/gi,'\n').replace(/\\,/g,',').replace(/\\;/g,';').replace(/\\\\/g,'\\');
+ for(const b of clean.split('BEGIN:VEVENT').slice(1)){
+  const g=k=>{const m=b.match(new RegExp('^'+k+'[^:\\n]*:(.*)$','m'));return m?m[1].trim():''};
+  const ds=parseIcsDt(g('DTSTART')),de=parseIcsDt(g('DTEND'));if(!ds)continue;
+  const title=unesc(g('SUMMARY')),note=unesc(g('DESCRIPTION'));
+  const cats=g('CATEGORIES').split(',').map(s=>s.trim()).filter(Boolean);
+  const tags=[...new Set([...cats,...extractTags(title+' '+note)])];
+  let end=de?de.time:'';if(end==='00:00'&&de.date!==ds.date)end='23:59';
+  out.push({uid:g('UID')||undefined,date:ds.date,start:ds.time,end,title,note,tags,
+   calId:cal?cal.id:undefined,calColor:cal?cal.color:undefined,c:0})}
  return out}
 /* GitHub data sync like reader: data/calendar-data.json */
 let ghTimer=null,ghSha=null;
@@ -455,11 +613,20 @@ async function ghApi(method,body){const{repo,token}=DB.settings;if(!repo||!token
 async function ghPull(){const j=await ghApi('GET');if(!j)return;ghSha=j.sha;
  try{const remote=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,'')))));
   if(remote.canvases){DB.canvases=remote.canvases;DB.docs=remote.docs||DB.docs;
+   if(remote.tagColors)DB.tagColors=remote.tagColors;
+   if(Array.isArray(remote.calendars)){/* 远端只有名字/颜色/开关，iCal 地址只在本机，合并时保留本地地址 */
+    const local={};(DB.calendars||[]).forEach(c=>local[c.id]=c);
+    DB.calendars=remote.calendars.map(rc=>Object.assign({},rc,{url:(local[rc.id]||{}).url||''}));
+    Object.values(local).forEach(c=>{if(!DB.calendars.some(x=>x.id===c.id))DB.calendars.push(c)});
+    compatIcal()}
    localStorage.setItem('calDiary',JSON.stringify(DB));
    $('#syncState').textContent='GitHub 数据已拉取'}}catch(e){}}
 async function ghPush(){const{repo,token}=DB.settings;if(!repo||!token)return;
  if(!ghSha){const j=await ghApi('GET');ghSha=j&&j.sha}
- const payload={canvases:DB.canvases,docs:DB.docs,updated:new Date().toISOString()};
+ /* 标签颜色和日历名字/颜色/开关进数据 JSON 跨设备同步；iCal 秘密地址不进仓库，只存本机 */
+ const payload={canvases:DB.canvases,docs:DB.docs,tagColors:DB.tagColors||{},
+  calendars:(DB.calendars||[]).map(c=>({id:c.id,name:c.name,color:c.color,enabled:c.enabled!==false})),
+  updated:new Date().toISOString()};
  const body={message:'calendar diary sync',
   content:btoa(unescape(encodeURIComponent(JSON.stringify(payload,null,2))))};
  if(ghSha)body.sha=ghSha;
