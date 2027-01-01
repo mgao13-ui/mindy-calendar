@@ -322,6 +322,7 @@ body.editing #modeBtn{background:var(--blue);color:#fff}
 .btn.gray{background:var(--card2);color:var(--tx)}.btn.red{background:var(--danger)}
 #fonts{flex-wrap:wrap;gap:8px;margin:6px 0 2px}
 #fonts .btn{flex:none;white-space:nowrap;word-break:keep-all;margin:0;padding:9px 16px;border-radius:999px;font-size:16px;line-height:1.35;writing-mode:horizontal-tb}
+#fonts .btn.on{background:var(--blue);color:#fff;outline:2px solid var(--blue);outline-offset:2px}
 .swatches{display:flex;gap:9px;margin:9px 0}.sw{width:29px;height:29px;border-radius:50%;cursor:pointer;border:2px solid var(--line)}
 .sw.on{border-color:var(--blue)}
 label{font-size:13px;color:var(--mut)}
@@ -806,8 +807,8 @@ html[data-theme=dark] .aimodeseg button.on{background:#636366;color:#fff}
   <button class="btn gray hand5" data-f="hand5">淡人</button><button class="btn gray hand2" data-f="hand2">未完待续</button>
   <button class="btn gray hand3" data-f="hand3">한글</button><button class="btn gray" data-f="">系统</button></div>
  <label>颜色</label><div class="swatches" id="colors"></div>
- <label>字号 <span id="fsVal"></span></label><input type="range" id="fs" min="12" max="44" style="width:100%">
- <label>旋转</label><input type="range" id="rot" min="-30" max="30" style="width:100%">
+ <label>字号 <span id="fsVal"></span></label><input type="range" id="fs" min="11" max="64" style="width:100%">
+ <label>旋转</label><input type="range" id="rot" min="-45" max="45" style="width:100%">
  <div><button class="btn" id="editSave">好</button><button class="btn red" id="editDel">删除</button>
  <button class="btn gray" onclick="closeSheets()">取消</button></div>
 </div>
@@ -1558,8 +1559,17 @@ function clampEl(el,n){let changed=false;const set=(k,v)=>{if(el[k]!==v){el[k]=v
   const b=n.querySelector('.body');if(b&&el.fs)b.style.fontSize=el.fs+'px'}
  return changed}
 const FONT_CSS={hand:'fonts/mindy.css',hand4:'fonts/aide.css',hand5:'fonts/danren.css',hand2:'fonts/weiwan.css'};
+const FONT_FAMILY={hand:'MindyHand',hand4:'AiDeZiYouShi',hand5:'DanRenDiBaoHe',hand2:'WeiWanDaiXu',hand3:'Nanum Pen Script'};
 const _fontLoaded={};
-function ensureFont(cls){const href=FONT_CSS[cls];if(!href||_fontLoaded[cls])return;_fontLoaded[cls]=1;const l=document.createElement('link');l.rel='stylesheet';l.href=href;document.head.appendChild(l)}
+/* 字体 css 有 2-4MB，加载完要主动等字体就绪再重画，不然先看到系统字、以为没生效；
+   加载失败清标记，下次还能重试（以前失败了整页会话都不再加载）。 */
+function ensureFont(cls){const href=FONT_CSS[cls];if(!href||_fontLoaded[cls])return;_fontLoaded[cls]=1;
+ const l=document.createElement('link');l.rel='stylesheet';l.href=href;
+ l.onload=()=>{const fam=FONT_FAMILY[cls];
+  if(fam&&document.fonts&&document.fonts.load)document.fonts.load('19px "'+fam+'"').then(()=>renderCanvas()).catch(()=>renderCanvas());
+  else renderCanvas()};
+ l.onerror=()=>{delete _fontLoaded[cls]};
+ document.head.appendChild(l)}
 function ensureAllFonts(){Object.keys(FONT_CSS).forEach(ensureFont)}
 let _clampDirty=false;
 /* 元素位置锚定内容盒百分比：x/y 都是相对整页内容（scrollWidth/scrollHeight）的 %，
@@ -1614,16 +1624,26 @@ function renderCanvas(){migratePosV2();sizeCanvas();_clampDirty=false;try{els().
   n.querySelectorAll('[data-mapmode]').forEach(b=>{
    b.addEventListener('pointerdown',e=>e.stopPropagation());
    b.addEventListener('click',e=>{e.stopPropagation();el.mapMode=b.dataset.mapmode;el.updatedAt=Date.now();save();renderCanvas()})});
-  n.addEventListener('dblclick',()=>{if(!editMode)return;el.type==='doc'?openDoc(el):el.type==='ink'?openInk(el):openEdit(el)});
+  /* 单击直接打开（不用双击）：文字/批注/便利贴/链接/贴纸开编辑框（里面能改能删），
+     文档开文档、手写开画板。拖动过的那一下不算点击（dragify 设抑制标记）。 */
   n.addEventListener('click',e=>{
+    if(Date.now()-(window._suppressElClick||0)<400)return;
+    if(e.target.closest('.eldel,.handle,[data-amplay],[data-mapmode]'))return;
     if(!editMode){/* 阅读：文档直接打开；链接走 <a> 默认跳转；其余不动不选 */
       if(el.type==='doc')openDoc(el);return}
-    if(e.target.closest('a'))e.preventDefault();/* 修改时点链接只选中，不跳走 */
-    if(el.type==='doc'&&e.detail===1&&selId===el.id)openDoc(el);
-    selId=el.id;renderCanvas()});
+    e.preventDefault();e.stopPropagation();/* 修改时点链接不跳走，开编辑框 */
+    selId=el.id;renderCanvas();
+    if(el.type==='doc')openDoc(el);
+    else if(el.type==='ink')openInk(el);
+    else openEdit(el)});
  });
  if(_clampDirty)save();
 }
+/* 点页面空白处（或日程等非元素区域）取消选中，选框和红 ✕ 一起消失 */
+$('#stage').addEventListener('click',e=>{
+ if(!editMode||!selId)return;
+ if(e.target.closest('.el'))return;
+ selId=null;renderCanvas()});
 function linkHtml(el){
  const t=(el.text||'').trim();
  const yt=t.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{6,})/);
@@ -1800,8 +1820,13 @@ function dragify(n,el){
     else{el.x=ox+dx;el.y=oy+dy}
     clampEl(el,n);/* 拖到边就停住，整个元素不许出页面；缩放后也重新钳位 */};
   const up=()=>{n.removeEventListener('pointermove',mv);n.removeEventListener('pointerup',up);
-    if(moved){el.updatedAt=Date.now();save()}renderCanvas()};
+    n.removeEventListener('pointercancel',up);
+    /* 真拖动了才重渲染，并抑制紧随其后的 click（免得拖完又弹编辑框）；
+       没拖动就什么都不做，让 click 正常打开编辑框——以前无条件 renderCanvas
+       把节点换掉，click 永远落不到新节点上，所以元素点不开。 */
+    if(moved){window._suppressElClick=Date.now();el.updatedAt=Date.now();save();renderCanvas()}};
   n.addEventListener('pointermove',mv);n.addEventListener('pointerup',up);
+  n.addEventListener('pointercancel',up);
  });
 }
 function addEl(p){if(!editMode)setMode(true);const el=Object.assign({id:'e'+Date.now()+Math.floor(Math.random()*1e6),x:55,y:12,rot:0,fs:19,font:'hand',color:'#fff',updatedAt:Date.now()},p);
@@ -1821,20 +1846,31 @@ $$('#bar [data-add]').forEach(b=>b.onclick=()=>{
 let editing=null;
 const COLORS=['#ffffff','#ffd60a','#ff9f0a','#ff6482','#64d2ff','#30d158','#bf5af2','#0a84ff'];
 $('#colors').innerHTML=COLORS.map(c=>`<div class="sw" data-c="${c}" style="background:${c}"></div>`).join('');
-function openEdit(el){ensureAllFonts();editing=el;if(window._aiReady)closeAiPanel(true);closeSheets();$('#editSheet').classList.add('open');$('#scrim').classList.add('open');
+/* 编辑框打开时把全部控件对齐到元素当前状态：文字/字体（按钮高亮+输入框用该字体预览）/颜色/字号/旋转 */
+function syncEditControls(){if(!editing)return;const f=editing.font===undefined?'hand':editing.font;
+ $$('#fonts button').forEach(b=>b.classList.toggle('on',b.dataset.f===f));
+ const fam=FONT_FAMILY[f];
+ $('#editText').style.fontFamily=fam?('"'+fam+'","PingFang SC",cursive'):'inherit';
+ $$('#colors .sw').forEach(s=>s.classList.toggle('on',s.dataset.c===editing.color))}
+function openEdit(el){ensureAllFonts();editing=el;selId=el.id;if(window._aiReady)closeAiPanel(true);closeSheets();$('#editSheet').classList.add('open');$('#scrim').classList.add('open');
  $('#editText').value=el.text;$('#fs').value=el.fs||19;$('#fsVal').textContent=el.fs||19;
- $('#rot').value=el.rot||0;
- $$('#colors .sw').forEach(s=>s.classList.toggle('on',s.dataset.c===el.color))}
+ $('#rot').value=el.rot||0;syncEditControls()}
 $('#editSave').onclick=()=>{if(!editing)return;
  if(!$('#editText').value.trim()){const el=editing;editing=null;closeSheets();deleteEl(el);return}
  editing.text=$('#editText').value;
  editing.fs=clampNum(+$('#fs').value,11,64);editing.rot=clampNum(+$('#rot').value,-45,45);editing.updatedAt=Date.now();save();closeSheets();renderCanvas()};
 $('#editDel').onclick=()=>{if(!editing)return;const el=editing;editing=null;closeSheets();deleteEl(el)};
-$$('#fonts button').forEach(b=>b.onclick=()=>{if(editing){editing.font=b.dataset.f;editing.updatedAt=Date.now();save();renderCanvas()}});
+$$('#fonts button').forEach(b=>b.onclick=()=>{if(!editing)return;
+ editing.font=b.dataset.f;editing.updatedAt=Date.now();
+ ensureFont(b.dataset.f);syncEditControls();save();renderCanvas()});
 $$('#colors .sw').forEach(s=>s.onclick=()=>{if(editing){editing.color=s.dataset.c;
  if(editing.type==='sticky')editing.bg=s.dataset.c;editing.updatedAt=Date.now();save();renderCanvas();
  $$('#colors .sw').forEach(x=>x.classList.toggle('on',x===s))}});
-$('#fs').oninput=e=>$('#fsVal').textContent=e.target.value;
+/* 字号/旋转和字体颜色一样实时生效，不用等点「好」 */
+$('#fs').oninput=e=>{$('#fsVal').textContent=e.target.value;
+ if(editing){editing.fs=clampNum(+e.target.value,11,64);editing.updatedAt=Date.now();save();renderCanvas()}};
+$('#rot').oninput=e=>{if(editing){editing.rot=clampNum(+e.target.value,-45,45);
+ editing.updatedAt=Date.now();save();renderCanvas()}};
 function closeSheets(){$$('.sheet').forEach(s=>s.classList.remove('open'));$('#scrim').classList.remove('open')}
 const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5 5l1.8 1.8M17.2 17.2L19 19M19 5l-1.8 1.8M6.8 17.2L5 19"/></svg>';
 const MOON='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.6 14.2A8.8 8.8 0 0 1 9.8 3.4a.7.7 0 0 0-.9-.9 10.2 10.2 0 1 0 12.6 12.6.7.7 0 0 0-.9-.9z"/></svg>';
