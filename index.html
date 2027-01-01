@@ -725,6 +725,7 @@ header .row{flex-wrap:wrap;row-gap:6px;min-width:0}
 <div id="docpage"><div class="doccol">
  <div class="row noprint"><button class="navbtn" id="docBack">‹ 返回</button><span class="grow"></span>
   <button class="docchipbtn" id="docModeBtn">编辑</button>
+  <button class="docchipbtn on" id="docSaveBtn" title="立刻保存并同步到 GitHub（自动保存照常）">保存</button>
   <button class="docchipbtn" data-export="md">导出 MD</button>
   <button class="docchipbtn" data-export="html">HTML</button>
   <button class="docchipbtn" data-export="pdf">PDF</button></div>
@@ -1896,6 +1897,14 @@ function setDocMode(edit){docEditing=edit;if(!edit&&typeof tbClosePops==='functi
  $('#docModeBtn').textContent=edit?'阅读':'编辑';
  if(edit)$('#docBody').focus()}
 $('#docModeBtn').onclick=()=>{if(docEditing)flushDoc();setDocMode(!docEditing);renderDocMeta()};
+/* 手动保存：不等30秒自动同步，立刻 flush + 推 GitHub，按钮上给反馈 */
+$('#docSaveBtn').onclick=async()=>{const b=$('#docSaveBtn');if(b.disabled)return;
+ clearTimeout(docSaveTimer);clearTimeout(docDraftTimer);flushDoc();
+ b.disabled=true;b.textContent='保存中…';
+ try{if(DB.settings.repo&&DB.settings.token){ghLastPayload=null;await ghPush()}}catch(e){}
+ const t=new Date(),hm=pad(t.getHours())+':'+pad(t.getMinutes());
+ b.textContent=ghDirty?'● 已存本机 · 待同步':'✓ 已保存 '+hm;
+ setTimeout(()=>{b.disabled=false;b.textContent='保存'},2200)};
 function openDoc(elOrId,startEdit){normalizeDocs();
  let d=typeof elOrId==='string'?DB.docs[elOrId]:DB.docs[elOrId&&elOrId.id];
  if(!d&&elOrId&&typeof elOrId==='object'){const now=Date.now();
