@@ -267,15 +267,6 @@ html[data-theme=dark] .mapseg button.on{background:#636366}
 html[data-theme=dark] .paper-cream,html[data-theme=dark] .paper-ribbed,html[data-theme=dark] .paper-kraft,html[data-theme=dark] .paper-crinkle,html[data-theme=dark] .paper-vellum,html[data-theme=dark] .paper-grid{filter:brightness(.82)}
 .vert{writing-mode:vertical-rl;letter-spacing:.15em}
 .el.sel{outline:1.5px dashed var(--blue);outline-offset:3px}
-/* 手机外屏（窄屏）：所有元素（文字/手写画板/Google 相册与链接/文档/贴纸）
-   都收成编号圆点，只显示哪里有东西，不占页面；点圆点按类型打开
-   （手写开画板、文档开文档、其余开编辑框），修改模式下圆点照样能拖、能钉
-   （位置/锚点偏移不变），展开内屏/iPad/电脑自动变回完整样子。
-   导出时展开全文，不导出圆点。 */
-.elmark{width:30px;height:30px;min-width:30px;padding:0 4px;border-radius:999px;background:var(--acc1);color:#fff;border:2px solid var(--card);box-shadow:0 2px 8px rgba(0,0,0,.32);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;cursor:pointer}
-.el.marker.sel{outline:none}
-.el.marker.sel .elmark{box-shadow:0 0 0 2px var(--blue),0 2px 8px rgba(0,0,0,.32)}
-body:not(.editing) .el.marker{cursor:pointer}
 .handle{position:absolute;right:-10px;bottom:-10px;width:20px;height:20px;border-radius:50%;background:var(--blue);display:none;cursor:nwse-resize;touch-action:none;z-index:4}
 .handle.hx{right:-10px;bottom:auto;top:50%;margin-top:-10px;cursor:ew-resize}
 .handle.hy{right:auto;left:50%;margin-left:-10px;bottom:-10px;cursor:ns-resize}
@@ -1915,11 +1906,8 @@ const elTransform=(el,extra='')=>{const sc=elScale(el),k=paneScaleForEl(el);
  return extra+`rotate(${el.rot||0}deg) scale(${sc.x*k},${sc.y*k})`};
 /* 页面保护：按元素实际占的宽高钳位置（整个元素留在页面里），字号/手写宽度/旋转也钳范围。
    渲染时也跑一遍，之前拖出页面或放太大的元素会被拉回来。返回是否改过。 */
-/* 窄屏标记：≤640px（Z Fold 外屏/手机）所有元素都收成编号圆点——
-   文字批注、手写画板、Google 相册/链接、文档、贴纸一个不漏；
-   内屏展开/iPad/电脑显示完整样子。导出时不收，图里是完整内容。 */
-const narrowPhone=()=>matchMedia('(max-width:640px)').matches;
-const asMarker=el=>narrowPhone()&&!document.body.classList.contains('exporting');
+/* 手机不再把元素收成编号圆点：窄屏也显示完整批注/手写/照片。 */
+const asMarker=el=>false;
 function clampEl(el,n){let changed=false;const set=(k,v)=>{if(el[k]!==v){el[k]=v;changed=true}};
  if(el.type==='sticker'){if(el.fs!=null)set('fs',clampNum(el.fs,11,64))}else if(el.fsp!=null)set('fsp',clampNum(el.fsp,50,300));
  if(el.rot!=null)set('rot',clampNum(el.rot,-45,45));
@@ -2150,8 +2138,6 @@ function renderCanvas(){migratePosV2();sizeCanvas();_clampDirty=false;try{els().
  positionAnchors();
  if(_clampDirty)save();
 }
-/* 折叠/展开跨过窄屏档时批注在圆点和全文之间切换 */
-matchMedia('(max-width:640px)').addEventListener('change',()=>renderCanvas());
 /* 点页面空白处（或日程等非元素区域）取消选中，选框和红 ✕ 一起消失 */
 $('#stage').addEventListener('click',e=>{
  if(!editMode||!selId)return;
@@ -3614,7 +3600,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=19;
+const APP_VER=20;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
