@@ -122,7 +122,7 @@ body.splitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .evpoint{position:absolute;height:0;cursor:pointer;z-index:26}
 .evpoint .dot{position:absolute;left:0;top:0;width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid var(--card);box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .evpoint .stem{position:absolute;left:5px;top:0;width:14px;border-top:2px solid;transform:translateY(-50%);opacity:.75}
-.evpoint .plabel{position:absolute;left:22px;top:0;transform:translateY(-50%);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 24px);font-size:12.5px;font-weight:600;color:var(--tx);text-shadow:0 0 4px var(--card),0 0 4px var(--card)}
+.evpoint .plabel{position:absolute;left:20px;top:0;transform:translateY(-50%);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 22px);font-size:12.5px;font-weight:600;color:var(--tx);background:color-mix(in srgb,var(--card) 78%,transparent);border-radius:999px;padding:1px 7px 1px 5px}
 .evpoint .plabel small{color:var(--mut);font-weight:400;font-size:10.5px;margin-left:5px}
 .nowline{position:absolute;left:48px;right:0;height:2px;background:var(--acc3);z-index:25;pointer-events:none}
 .nowline::before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--acc3)}
@@ -267,6 +267,13 @@ html[data-theme=dark] .mapseg button.on{background:#636366}
 html[data-theme=dark] .paper-cream,html[data-theme=dark] .paper-ribbed,html[data-theme=dark] .paper-kraft,html[data-theme=dark] .paper-crinkle,html[data-theme=dark] .paper-vellum,html[data-theme=dark] .paper-grid{filter:brightness(.82)}
 .vert{writing-mode:vertical-rl;letter-spacing:.15em}
 .el.sel{outline:1.5px dashed var(--blue);outline-offset:3px}
+/* 手机外屏（窄屏）：文字批注收成编号圆点，只显示哪里有批注，不占页面；
+   点圆点开编辑框正常输入，修改模式下圆点照样能拖、能钉（位置/锚点偏移不变），
+   展开内屏/iPad/电脑自动变回完整批注。导出时展开全文，不导出圆点。 */
+.elmark{width:30px;height:30px;min-width:30px;padding:0 4px;border-radius:999px;background:var(--acc1);color:#fff;border:2px solid var(--card);box-shadow:0 2px 8px rgba(0,0,0,.32);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;cursor:pointer}
+.el.marker.sel{outline:none}
+.el.marker.sel .elmark{box-shadow:0 0 0 2px var(--blue),0 2px 8px rgba(0,0,0,.32)}
+body:not(.editing) .el.marker{cursor:pointer}
 .handle{position:absolute;right:-10px;bottom:-10px;width:20px;height:20px;border-radius:50%;background:var(--blue);display:none;cursor:nwse-resize;touch-action:none;z-index:4}
 .handle.hx{right:-10px;bottom:auto;top:50%;margin-top:-10px;cursor:ew-resize}
 .handle.hy{right:auto;left:50%;margin-left:-10px;bottom:-10px;cursor:ns-resize}
@@ -1343,16 +1350,22 @@ function foldBandsHtml(scale){
  return scale.segs.filter(g=>g.fold).map(g=>
   `<button class="foldband" data-foldband style="top:${g.y}px;height:${g.h}px" title="点一下展开全部"><span>${fmtMin(g.a)} – ${fmtMin(g.b)} 空</span></button>`).join('');
 }
+/* 重叠排版：时长条和时间点一起分列左右错开，不再互相压字。
+   时间点本身没有时长，但标签以圆点为中心占约 18px 高（1 分钟=1px），
+   按 [开始-9, 开始+9] 参与分列：点落在长条里、或两个点挨太近时，
+   各占一列并排显示；同一列里上下不重叠的点照常复用列，不会越分越窄。 */
 function layoutOverlap(timed){
- const items=timed.filter(e=>!isPoint(e)).map(e=>({e,s:e.seg?e.seg.s:minsOf(e.start),
-   en:e.seg?e.seg.en:Math.min(1440,evEndRel(e)||minsOf(e.start))}))
-  .sort((a,b)=>a.s-b.s||a.en-b.en);
+ const items=timed.map(e=>{const point=isPoint(e);
+   const s=e.seg?e.seg.s:minsOf(e.start);
+   const en=point?s:(e.seg?e.seg.en:Math.min(1440,evEndRel(e)||s));
+   return{e,s,en,point,ls:point?Math.max(0,s-9):s,le:point?Math.min(1440,s+9):Math.max(en,s+1)}})
+  .sort((a,b)=>a.s-b.s||(a.point-b.point)||b.en-a.en);
  let cluster=[],clusterEnd=-1;
- const flush=()=>{const cols=[];cluster.forEach(it=>{let c=cols.findIndex(end=>end<=it.s);
-   if(c<0){cols.push(it.en);c=cols.length-1}else cols[c]=it.en;it.col=c});
+ const flush=()=>{const cols=[];cluster.forEach(it=>{let c=cols.findIndex(end=>end<=it.ls);
+   if(c<0){cols.push(it.le);c=cols.length-1}else cols[c]=it.le;it.col=c});
   cluster.forEach(it=>it.ncol=cols.length);cluster=[];clusterEnd=-1};
- items.forEach(it=>{if(cluster.length&&it.s>=clusterEnd)flush();
-  cluster.push(it);clusterEnd=Math.max(clusterEnd,it.en)});
+ items.forEach(it=>{if(cluster.length&&it.ls>=clusterEnd)flush();
+  cluster.push(it);clusterEnd=Math.max(clusterEnd,it.le)});
  if(cluster.length)flush();
  return items;
 }
@@ -1452,8 +1465,8 @@ function renderDay(){
  layoutOverlap(timed).forEach(it=>{
   const left=`calc(${GUTTER}px + (100% - ${GUTTER+4}px) * ${it.col} / ${it.ncol})`;
   const width=`calc((100% - ${GUTTER+4}px) / ${it.ncol} - 3px)`;
-  h+=evHtml(it,left,width,scale)});
- timed.filter(isPoint).forEach(e=>{h+=pointHtml(e,`${GUTTER+6}px`,`calc(100% - ${GUTTER+10}px)`,scale)});
+  h+=it.point?pointHtml(it.e,`calc(${left} + 6px)`,`calc(${width} - 4px)`,scale)
+             :evHtml(it,left,width,scale)});
  h+=`</div>${splitDivHtml()}<div class="reflect">${isToday(cur)?'Today':''}</div></div>`;
  $('#view').innerHTML=h;
  bindEvents(timed);bindTodos();bindSplit();
@@ -1486,11 +1499,8 @@ function renderWeek(){
   layoutOverlap(timed).forEach(it=>{
    const left=`calc(${GUTTER}px + (100% - ${GUTTER}px) * ${i} / 7 + (100% - ${GUTTER}px) / 7 * ${it.col} / ${it.ncol} + 2px)`;
    const width=`calc((100% - ${GUTTER}px) / 7 / ${it.ncol} - 4px)`;
-   h+=evHtml(it,left,width)});
-  timed.filter(isPoint).forEach(e=>{
-   const left=`calc(${GUTTER}px + (100% - ${GUTTER}px) * ${i} / 7 + 8px)`;
-   const width=`calc((100% - ${GUTTER}px) / 7 - 10px)`;
-   h+=pointHtml(e,left,width)})});
+   h+=it.point?pointHtml(it.e,`calc(${left} + 6px)`,`calc(${width} - 4px)`)
+              :evHtml(it,left,width)})});
  h+='</div></div>'+splitDivHtml()+'<div class="reflect"></div></div>';
  $('#view').innerHTML=h;
  bindEvents(allTimed);bindDays();bindTodos();bindSplit();
@@ -1649,6 +1659,11 @@ const elTransform=(el,extra='')=>{const sc=elScale(el);
  return extra+`rotate(${el.rot||0}deg)`+((sc.x!==1||sc.y!==1)?` scale(${sc.x},${sc.y})`:'')};
 /* 页面保护：按元素实际占的宽高钳位置（整个元素留在页面里），字号/手写宽度/旋转也钳范围。
    渲染时也跑一遍，之前拖出页面或放太大的元素会被拉回来。返回是否改过。 */
+/* 窄屏批注标记：≤640px（Z Fold 外屏/手机）文字类批注收成编号圆点；
+   内屏展开/iPad/电脑显示全文。导出时不收，图里是完整批注。 */
+const MARK_TYPES=new Set(['note','text','sticky','vert']);
+const narrowPhone=()=>matchMedia('(max-width:640px)').matches;
+const asMarker=el=>MARK_TYPES.has(el.type)&&narrowPhone()&&!document.body.classList.contains('exporting');
 function clampEl(el,n){let changed=false;const set=(k,v)=>{if(el[k]!==v){el[k]=v;changed=true}};
  if(el.fs!=null)set('fs',clampNum(el.fs,11,64));
  if(el.rot!=null)set('rot',clampNum(el.rot,-45,45));
@@ -1657,15 +1672,16 @@ function clampEl(el,n){let changed=false;const set=(k,v)=>{if(el[k]!==v){el[k]=v
  if(el.sy!=null)set('sy',clampNum(el.sy,.1,4));
  const box=contentBox(),esc=elScale(el);
  let wPct=8,hPct=4;
- if(n){wPct=n.offsetWidth*esc.x/box.w*100;hPct=n.offsetHeight*esc.y/box.h*100}
+ if(n){const mk=!!n.dataset.marker;wPct=n.offsetWidth*(mk?1:esc.x)/box.w*100;hPct=n.offsetHeight*(mk?1:esc.y)/box.h*100}
  if(el.type==='ink'&&el.w>100-el.x&&100-el.x>=8)set('w',100-el.x);
  /* x/y 只做视觉钳位不写回：元素像素大小各设备不同，写回会把位置改漂移并同步出去 */
  const vx=clampNum(el.x||0,0,Math.max(0,100-wPct));
  const vy=clampNum(el.y||0,0,Math.max(0,100-hPct));
  if(n){if(!el.anchor){n.style.left=vx+'%';n.style.top=vy+'%'}
   if(el.type==='ink')n.style.width=el.w+'%';
-  n.style.transform=elTransform(el);
-  if(esc.x!==1||esc.y!==1)n.style.transformOrigin='0 0';
+  /* 标记圆点不继承批注的旋转/拉伸，大小位置只认 x/y 和锚点偏移 */
+  n.style.transform=n.dataset.marker?'none':elTransform(el);
+  if(!n.dataset.marker&&(esc.x!==1||esc.y!==1))n.style.transformOrigin='0 0';
   const b=n.querySelector('.body');if(b&&el.fs)b.style.fontSize=el.fs+'px'}
  return changed}
 const FONT_CSS={hand:'fonts/mindy.css',hand4:'fonts/aide.css',hand5:'fonts/danren.css',hand2:'fonts/weiwan.css'};
@@ -1795,18 +1811,24 @@ function syncPinControls(){const st=$('#editPinState'),un=$('#editUnpin');if(!st
 
 function renderCanvas(){migratePosV2();sizeCanvas();_clampDirty=false;try{els().forEach(e=>ensureFont(e.font||'hand'))}catch(_){}
  const c=$('#canvas');c.innerHTML='<svg id="pinsvg" width="100%" height="100%"></svg>';
+ let markNo=0;
  els().forEach(el=>{
-  const n=document.createElement('div');n.className='el'+(el.id===selId?' sel':'');
-  n.style.left=el.x+'%';n.style.top=el.y+'%';if(el.type==='ink')n.style.width=(el.w||26)+'%';n.style.transform=elTransform(el);{const esc=elScale(el);if(esc.x!==1||esc.y!==1)n.style.transformOrigin='0 0'}
-  n.dataset.id=el.id;
+  const marker=asMarker(el);if(marker)markNo++;
+  const n=document.createElement('div');n.className='el'+(el.id===selId?' sel':'')+(marker?' marker':'');
+  n.style.left=el.x+'%';n.style.top=el.y+'%';if(el.type==='ink')n.style.width=(el.w||26)+'%';
+  n.style.transform=marker?'none':elTransform(el);
+  if(!marker){const esc=elScale(el);if(esc.x!==1||esc.y!==1)n.style.transformOrigin='0 0'}
+  n.dataset.id=el.id;if(marker)n.dataset.marker='1';
   let inner='';
-  if(el.type==='sticky')inner=`<div class="body sticky ${el.font||'hand'}" style="font-size:${el.fs||17}px;background:${el.bg||'#fff6c7'}">${esc(el.text)}</div>`;
+  if(marker){const preview=(el.text||'').trim().split('\n')[0].slice(0,40);
+   inner=`<div class="elmark" title="批注 ${markNo}${preview?'：'+esc(preview):''}" aria-label="批注 ${markNo}，点开编辑">${markNo}</div>`}
+  else if(el.type==='sticky')inner=`<div class="body sticky ${el.font||'hand'}" style="font-size:${el.fs||17}px;background:${el.bg||'#fff6c7'}">${esc(el.text)}</div>`;
   else if(el.type==='ink')inner=`<div class="inkwrap paper-${el.paper||'cream'}"><img src="${el.img}" alt="手写"></div>`;
   else if(el.type==='doc')inner=`<div class="docchip">📄 ${esc(el.text)}</div>`;
   else if(el.type==='link')inner=linkHtml(el);
   else if(el.type==='sticker')inner=`<div class="body" style="font-size:${el.fs||40}px">${esc(el.text)}</div>`;
   else inner=`<div class="body ${el.type==='vert'?'vert':''} ${el.font===undefined?'hand':el.font}" style="font-size:${el.fs||19}px;color:${el.color||'#fff'}">${esc(el.text)}</div>`;
-  n.innerHTML=inner+'<div class="handle hx" data-rsz="x" title="只拉宽"></div><div class="handle hy" data-rsz="y" title="只拉高"></div><div class="handle" data-rsz="xy" title="宽高一起拉"></div><button class="eldel" title="删除" aria-label="删除这个元素">✕</button>'
+  n.innerHTML=inner+(marker?'':'<div class="handle hx" data-rsz="x" title="只拉宽"></div><div class="handle hy" data-rsz="y" title="只拉高"></div><div class="handle" data-rsz="xy" title="宽高一起拉"></div>')+'<button class="eldel" title="删除" aria-label="删除这个元素">✕</button>'
    +'<button class="elpin'+(el.anchor?' on':'')+'" title="'+(el.anchor?'已钉住，点一下解除':'📌 钉到日程/文字的某个点')+'" aria-label="锚点钉">'+(el.anchor?'📍':'📌')+'</button>';
   c.appendChild(n);
   if(clampEl(el,n))_clampDirty=true;
@@ -1834,7 +1856,9 @@ function renderCanvas(){migratePosV2();sizeCanvas();_clampDirty=false;try{els().
   n.addEventListener('click',e=>{
     if(Date.now()-(window._suppressElClick||0)<400)return;
     if(e.target.closest('.eldel,.elpin,.handle,[data-amplay],[data-mapmode],[data-gpret]'))return;
-    if(!editMode){/* 阅读：文档直接打开；链接走 <a> 默认跳转；其余不动不选 */
+    if(!editMode){/* 阅读：文档直接打开；链接走 <a> 默认跳转；其余不动不选。
+       窄屏批注圆点例外：点开就是编辑框，正常输入文字（不用先点「修改」） */
+      if(marker){e.preventDefault();e.stopPropagation();selId=el.id;openEdit(el);return}
       if(el.type==='doc')openDoc(el);return}
     e.preventDefault();e.stopPropagation();/* 修改时点链接不跳走，开编辑框 */
     selId=el.id;renderCanvas();
@@ -1845,6 +1869,8 @@ function renderCanvas(){migratePosV2();sizeCanvas();_clampDirty=false;try{els().
  positionAnchors();
  if(_clampDirty)save();
 }
+/* 折叠/展开跨过窄屏档时批注在圆点和全文之间切换 */
+matchMedia('(max-width:640px)').addEventListener('change',()=>renderCanvas());
 /* 点页面空白处（或日程等非元素区域）取消选中，选框和红 ✕ 一起消失 */
 $('#stage').addEventListener('click',e=>{
  if(!editMode||!selId)return;
@@ -2081,8 +2107,9 @@ function dragify(n,el){
   const ofs=el.fs||19,ow=el.w||26,osc=elScale(el),osx=osc.x,osy=osc.y;
   const box=contentBox();/* 只量一次，move 里不再读布局 */
   const startW=Math.max(1,n.offsetWidth),startH=Math.max(1,n.offsetHeight),startLeft=n.offsetLeft,startTop=n.offsetTop;
-  const minDx=-startLeft,maxDx=Math.max(minDx,box.w-startLeft-startW*osx);
-  const minDy=-startTop,maxDy=Math.max(minDy,box.h-startTop-startH*osy);
+  const mk=!!n.dataset.marker;
+  const minDx=-startLeft,maxDx=Math.max(minDx,box.w-startLeft-startW*(mk?1:osx));
+  const minDy=-startTop,maxDy=Math.max(minDy,box.h-startTop-startH*(mk?1:osy));
   let moved=false,raf=0,lastX=sx,lastY=sy,dxPx=0,dyPx=0,nsx=osx,nsy=osy;
   try{n.setPointerCapture(e.pointerId)}catch(_){}
   const apply=()=>{raf=0;
@@ -2099,7 +2126,8 @@ function dragify(n,el){
     n.style.transform=`rotate(${el.rot||0}deg) scale(${nsx},${nsy})`;
    }else{
     dxPx=clampNum(lastX-sx,minDx,maxDx);dyPx=clampNum(lastY-sy,minDy,maxDy);
-    n.style.transform=elTransform(el,`translate3d(${dxPx}px,${dyPx}px,0) `);
+    n.style.transform=n.dataset.marker?`translate3d(${dxPx}px,${dyPx}px,0)`
+      :elTransform(el,`translate3d(${dxPx}px,${dyPx}px,0) `);
    }};
   const mv=ev=>{lastX=ev.clientX;lastY=ev.clientY;
    if(!moved&&Math.hypot(lastX-sx,lastY-sy)>4){moved=true;n.classList.add('dragging')}
@@ -2176,7 +2204,7 @@ $('#customColor').addEventListener('input',e=>{if(!editing)return;
 function applyEditingStyle(){if(!editing)return;
  const n=document.querySelector('#canvas .el[data-id="'+CSS.escape(editing.id)+'"]');if(!n)return;
  const b=n.querySelector('.body');if(b&&editing.fs)b.style.fontSize=editing.fs+'px';
- n.style.transform=elTransform(editing)}
+ if(!n.dataset.marker)n.style.transform=elTransform(editing)}
 $('#fs').oninput=e=>{$('#fsVal').textContent=e.target.value;
  if(editing){editing.fs=clampNum(+e.target.value,11,64);applyEditingStyle()}};
 $('#rot').oninput=e=>{if(editing){editing.rot=clampNum(+e.target.value,-45,45);applyEditingStyle()}};
@@ -2801,7 +2829,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=10;
+const APP_VER=11;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
@@ -3552,8 +3580,9 @@ async function captureStage(stripImages){
  const keep={stageH:stage.style.height,viewH:viewEl.style.height,
   viewOv:viewEl.style.overflow,scroll:viewEl.scrollTop};
  document.body.classList.add('exporting');
+ renderCanvas();/* 窄屏批注圆点在导出图里展开成全文 */
  stage.style.height=fullH+'px';viewEl.style.height=fullH+'px';
- viewEl.style.overflow='visible';viewEl.scrollTop=0;sizeCanvas();
+ viewEl.style.overflow='visible';viewEl.scrollTop=0;sizeCanvas();positionAnchors();
  const bg=cssColorToRgba(getComputedStyle(document.body).backgroundColor);
  /* 画布面积封顶，避免超长页在 iPad 上超限直接出空图 */
  let scale=Math.min(2,window.devicePixelRatio||1);
@@ -3575,7 +3604,8 @@ async function captureStage(stripImages){
  finally{restoreImgs();
   document.body.classList.remove('exporting');
   stage.style.height=keep.stageH;viewEl.style.height=keep.viewH;
-  viewEl.style.overflow=keep.viewOv;viewEl.scrollTop=keep.scroll;sizeCanvas()}}
+  viewEl.style.overflow=keep.viewOv;viewEl.scrollTop=keep.scroll;
+  renderCanvas();sizeCanvas()}}
 function downloadBlob(blob,name){
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
  a.download=name;document.body.appendChild(a);a.click();a.remove();
