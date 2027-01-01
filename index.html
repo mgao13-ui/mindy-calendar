@@ -591,11 +591,107 @@ body.exporting .view::-webkit-scrollbar{display:none}
 #saveCard .opt small{display:block;font-weight:400;font-size:12.5px;color:var(--mut);margin-top:2px}
 #saveCard .opt:disabled{opacity:.5}
 #saveMsg{font-size:13px;color:var(--mut);line-height:1.6;min-height:20px;margin-top:8px}
+
+/* ===== AI 专属侧边对话栏：右侧栏，桌面推开日历，手机全宽覆盖 ===== */
+:root{--aiW:400px}
+#aiTopBtn{width:auto;border-radius:999px;padding:0 13px;gap:5px;font-size:14px;font-weight:700;line-height:1}
+#aiTopBtn .spark{color:var(--acc1);font-size:16px}
+body.ai-open #aiTopBtn{background:color-mix(in srgb,var(--acc2) 22%,transparent);color:var(--acc1)}
+#aiScrim{position:fixed;inset:0;background:rgba(0,0,0,.32);backdrop-filter:blur(2px);z-index:87;opacity:0;pointer-events:none;transition:opacity .28s}
+#aiPanel{position:fixed;top:0;right:0;bottom:0;z-index:88;width:min(var(--aiW),100vw);background:var(--card);color:var(--tx);
+ display:flex;flex-direction:column;border-left:.5px solid var(--line);box-shadow:-16px 0 44px rgba(0,0,0,.18);
+ transform:translateX(106%);transition:transform .34s cubic-bezier(.32,.72,.24,1),width .05s;visibility:hidden}
+#aiPanel.open{transform:translateX(0);visibility:visible}
+#aiResize{position:absolute;left:-4px;top:0;bottom:0;width:9px;cursor:col-resize;touch-action:none;z-index:3}
+#aiResize:hover{background:color-mix(in srgb,var(--acc2) 35%,transparent)}
+.aihead{display:flex;align-items:center;gap:8px;padding:calc(14px + env(safe-area-inset-top)) 16px 10px;border-bottom:.5px solid var(--line)}
+.aihead .aititle{font-size:19px;font-weight:750;letter-spacing:-.01em}
+.aihead .aisub{font-size:11.5px;color:var(--mut);margin-top:1px}
+.aihead .grow{flex:1}
+.aiiconbtn{flex:none;background:var(--card2);color:var(--tx);border:0;border-radius:999px;min-width:38px;height:38px;padding:0 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.aiiconbtn:active{opacity:.7}
+#aictx{padding:10px 16px 4px}
+#aictx .ctxrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#aiCtxChip{display:inline-flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--acc2) 15%,transparent);color:var(--tx);
+ border-radius:999px;padding:6px 12px;font-size:13px;font-weight:650;max-width:100%}
+#aiCtxChip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aictxbtn{background:none;border:0;color:var(--blue);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;padding:5px 2px}
+#aiCtxToggle{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--mut);cursor:pointer;margin-left:auto}
+#aiCtxToggle input{width:17px;height:17px;accent-color:var(--acc2);margin:0}
+#aiCtxPreview{margin-top:6px}
+#aiCtxPreview summary{font-size:12.5px;color:var(--mut);cursor:pointer;padding:3px 0}
+#aiCtxText{white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.6;color:var(--mut);background:var(--bg);
+ border-radius:14px;padding:11px 13px;max-height:30vh;overflow:auto;margin:6px 0 2px;font-family:inherit}
+#aiChips{display:flex;gap:7px;flex-wrap:wrap;padding:8px 16px 2px}
+#aiChips button{background:var(--bg);border:.5px solid var(--line);color:var(--tx);border-radius:999px;padding:8px 13px;
+ font:inherit;font-size:13px;font-weight:550;cursor:pointer;min-height:36px}
+#aiChips button:active{background:var(--card2)}
+#aiMsgs{flex:1;min-height:0;overflow:auto;padding:14px 16px 10px;display:flex;flex-direction:column;gap:10px}
+.aimsg{max-width:93%;border-radius:20px;padding:11px 14px;font-size:15px;line-height:1.65;word-break:break-word}
+.aimsg.user{align-self:flex-end;background:var(--acc2);color:#fff;border-bottom-right-radius:7px;white-space:pre-wrap}
+.aimsg.ai{align-self:flex-start;background:var(--bg);border:.5px solid var(--line);border-bottom-left-radius:7px}
+.aimsg.sys{align-self:center;background:none;color:var(--mut);font-size:13px;text-align:center;line-height:1.7;padding:6px 10px}
+.aimsg.ai p{margin:.45em 0}.aimsg.ai p:first-child{margin-top:0}.aimsg.ai p:last-child{margin-bottom:0}
+.aimsg.ai h1{font-size:20px;margin:.6em 0 .35em}.aimsg.ai h2{font-size:17.5px;margin:.7em 0 .35em}.aimsg.ai h3{font-size:16px;margin:.65em 0 .3em}
+.aimsg.ai ul,.aimsg.ai ol{margin:.45em 0;padding-left:1.35em}.aimsg.ai li{margin:.3em 0}
+.aimsg.ai li::marker{color:var(--acc2);font-weight:700}
+.aimsg.ai blockquote{margin:.6em 0;padding:10px 14px;border-left:4px solid var(--acc4);border-radius:12px;background:color-mix(in srgb,var(--acc4) 13%,transparent)}
+.aimsg.ai code{background:var(--card2);border-radius:6px;padding:1px 6px;font-size:.92em}
+.aimsg.ai pre{background:var(--card2);border-radius:12px;padding:11px 13px;overflow:auto;font-size:13px;line-height:1.6}
+.aimsg.ai table{border-collapse:collapse;margin:.6em 0;font-size:13.5px;display:block;overflow-x:auto}
+.aimsg.ai th,.aimsg.ai td{border:.5px solid var(--line);padding:7px 10px;text-align:left}
+.aimsg.ai mark{background:color-mix(in srgb,var(--acc4) 48%,transparent);color:inherit;border-radius:6px;padding:1px 4px}
+.aimsg.ai a{color:var(--blue)}
+.aimsg .acts{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.aimsg .acts button{background:var(--card);border:.5px solid var(--line);color:var(--tx);border-radius:999px;
+ padding:6px 12px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;min-height:32px}
+.aimsg .acts button:active{transform:scale(.96)}
+#aiTyping{align-self:flex-start;margin:0 16px 8px;background:var(--bg);border:.5px solid var(--line);border-radius:20px;border-bottom-left-radius:7px;
+ padding:12px 16px;color:var(--mut);font-size:14px;display:none}
+#aiTyping.open{display:block}
+#aiTyping i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc2);margin-right:4px;animation:aiblink 1.1s infinite}
+#aiTyping i:nth-child(2){animation-delay:.18s}#aiTyping i:nth-child(3){animation-delay:.36s}
+@keyframes aiblink{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+#aiSetup{display:none;margin:4px 16px 8px;background:color-mix(in srgb,var(--acc4) 14%,var(--card));
+ border:.5px solid color-mix(in srgb,var(--acc4) 45%,transparent);border-radius:18px;padding:14px}
+#aiSetup.open{display:block}
+#aiSetup b{font-size:15px}
+#aiSetup p{color:var(--mut);font-size:13px;line-height:1.65;margin:6px 0 10px}
+#aiSetup input{width:100%;background:var(--card);border:0;border-radius:14px;color:var(--tx);padding:12px;font-size:15px;outline:none;margin-bottom:8px}
+#aiComposer{border-top:.5px solid var(--line);padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:var(--card)}
+#aiStatus{font-size:12px;color:var(--mut);min-height:16px;margin:0 2px 6px;line-height:1.5}
+#aiStatus.err{color:var(--danger)}
+.aiinputrow{display:flex;gap:8px;align-items:flex-end}
+#aiInput{flex:1;min-width:0;background:var(--bg);border:0;border-radius:20px;color:var(--tx);padding:12px 15px;
+ font:inherit;font-size:16px;line-height:1.5;outline:none;resize:none;max-height:132px}
+#aiSendBtn{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:var(--acc2);color:#fff;
+ font-size:19px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#aiSendBtn:active{transform:scale(.94)}
+#aiSendBtn.stop{background:var(--danger);font-size:13px}
+@media(min-width:901px){
+ body.ai-open header{width:calc(100% - var(--aiW))}
+ body.ai-open #stage{width:calc(100% - 28px - var(--aiW))}
+ body.ai-open #docpage,body.ai-open #doclib{right:var(--aiW)}
+ body.ai-open #bar{left:calc((100% - var(--aiW))/2)}
+ body.ai-open #notesPanel{left:calc((100% - var(--aiW))/2)}
+ header,#stage{transition:width .34s cubic-bezier(.32,.72,.24,1)}
+}
+@media(max-width:900px){
+ #aiPanel{width:min(440px,100vw)}
+ #aiResize{display:none}
+ body.ai-open #aiScrim{opacity:1;pointer-events:auto}
+}
+@media(max-width:640px){
+ #aiPanel{width:100vw;border-left:0}
+ #aiTopBtn{padding:0 11px;min-height:40px}
+ .aimsg{font-size:15.5px}
+}
+@media print{#aiPanel,#aiScrim,#aiTopBtn{display:none!important}}
 </style></head><body>
 <header>
  <div class="row titlerow"><h1 id="title"></h1><span class="navgroup"><button class="navbtn" id="prev" aria-label="上一页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 5 8 12 14.5 19"/></svg></button><button class="navbtn" id="next" aria-label="下一页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9.5 5 16 12 9.5 19"/></svg></button></span><span class="grow"></span>
  <button class="iconbtn" id="todayBtn" title="回到今天" aria-label="回到今天" style="width:auto;border-radius:999px;padding:0 14px;gap:6px;font-size:14px;font-weight:600;line-height:1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="2.2" fill="var(--red)" stroke="none"/></svg>今天</button>
- <button class="iconbtn" id="syncBtn" title="同步" aria-label="同步"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-13.7 5.7L4 15.5"/><polyline points="4 20 4 15.5 8.5 15.5"/><path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5"/><polyline points="20 4 20 8.5 15.5 8.5"/></svg></button><button class="iconbtn" id="themeBtn" title="浅色/深色" aria-label="浅色/深色"></button><button class="iconbtn" id="exportBtn" title="导出当前页" aria-label="导出当前页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><polyline points="7 8.5 12 3.5 17 8.5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button><button class="iconbtn" id="setBtn" title="设置" aria-label="设置"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button></div>
+ <button class="iconbtn" id="syncBtn" title="同步" aria-label="同步"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-13.7 5.7L4 15.5"/><polyline points="4 20 4 15.5 8.5 15.5"/><path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5"/><polyline points="20 4 20 8.5 15.5 8.5"/></svg></button><button class="iconbtn" id="themeBtn" title="浅色/深色" aria-label="浅色/深色"></button><button class="iconbtn" id="aiTopBtn" title="AI 对话（带当前页面）" aria-label="AI 对话"><span class="spark">✦</span>AI</button><button class="iconbtn" id="exportBtn" title="导出当前页" aria-label="导出当前页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><polyline points="7 8.5 12 3.5 17 8.5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button><button class="iconbtn" id="setBtn" title="设置" aria-label="设置"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button></div>
  <div class="row" style="margin-top:8px"><div class="seg" id="seg">
   <button data-v="day">Day</button><button data-v="week">Week</button><button data-v="month">Month</button><button data-v="year">Year</button>
  </div><span class="grow"></span><button id="modeBtn" title="阅读时链接和文档可直接点开；点修改后才能拖动、缩放、旋转">✏️ 修改</button><button id="docLibBtn">📚 文档库</button><span id="syncState" style="font-size:12px;color:var(--mut)"></span>
@@ -676,8 +772,14 @@ body.exporting .view::-webkit-scrollbar{display:none}
  <label>Google Drive 导出（OAuth Client ID，只存本机；没填也能用系统分享存到 Drive）</label>
  <input type="text" id="driveClientId" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off">
  <p class="hint">在 Google Cloud 项目 mindy-calendar 里启用 Drive API、建 Web 应用 OAuth 客户端（来源填 https://mgao13-ui.github.io），把 Client ID 粘这里，导出就能直传 Drive。</p>
- <label>Gemini API key（AI 面板用，只存本机）</label>
- <input type="password" id="aiKey" placeholder="AIza...">
+ <label>Gemini API key（AI 对话栏用，只存这台设备，不进 GitHub 同步）</label>
+ <input type="password" id="aiKey" placeholder="AIza..." autocomplete="off">
+ <div class="row" style="align-items:center;gap:8px;margin:2px 0 8px">
+  <span id="aiKeyState" style="font-size:12px;color:var(--mut)"></span>
+  <button class="btn gray" id="aiKeyClear" style="margin:0;padding:4px 12px;font-size:12px">清除本机 key</button></div>
+ <label>AI 模型（Gemini）</label>
+ <input type="text" id="aiModel" placeholder="gemini-2.0-flash" autocomplete="off">
+ <p class="hint">key 每台设备填一次，只存在这台设备的浏览器里；对话记录也只存本机，不同步。模型不用改，除非旧模型下线了再换新的名字。</p>
  <div><button class="btn" id="setSave">保存并同步</button>
  <button class="btn gray" id="exportJsonBtn">导出 JSON</button>
  <button class="btn gray" onclick="closeSheets()">关</button></div>
@@ -688,12 +790,31 @@ body.exporting .view::-webkit-scrollbar{display:none}
  <p class="hint">清掉旧缓存、重新拉最新版。批注和 token 都存在本机/私有仓库，不会丢。</p>
 </div>
 
-<div class="sheet" id="aiSheet"><h2>AI · 朋友视角</h2>
- <textarea id="aiPrompt" style="min-height:180px"></textarea>
- <div id="aiOut" style="white-space:pre-wrap;line-height:1.6;font-size:15px;margin:10px 0"></div>
- <button class="btn" id="aiSend">发送</button><button class="btn gray" id="aiCopy">复制 prompt</button>
- <button class="btn gray" onclick="closeSheets()">关</button>
-</div>
+<div id="aiScrim"></div>
+<aside id="aiPanel" aria-label="AI 对话">
+ <div id="aiResize" title="拖动调整宽度"></div>
+ <div class="aihead"><div><div class="aititle">✦ AI</div><div class="aisub">朋友视角 · 看着你当前这一页</div></div>
+ <span class="grow"></span>
+ <button class="aiiconbtn" id="aiNew" title="清空对话，重新开始">新对话</button>
+ <button class="aiiconbtn" id="aiClose" aria-label="关 AI 对话">✕</button></div>
+ <div id="aictx"><div class="ctxrow">
+  <span id="aiCtxChip" title="这次对话会带上的页面"><span id="aiCtxLabel">当前页</span></span>
+  <button class="aictxbtn" id="aiCtxCopy">复制上下文</button>
+  <label id="aiCtxToggle"><input type="checkbox" id="aiCtxOn" checked>带当前页</label></div>
+  <details id="aiCtxPreview"><summary>这次会带上什么</summary><pre id="aiCtxText"></pre></details>
+ </div>
+ <div id="aiChips"></div>
+ <div id="aiMsgs"></div>
+ <div id="aiTyping"><i></i><i></i><i></i>想一想…</div>
+ <div id="aiSetup"><b>先连上 Gemini</b>
+  <p>把 Gemini API key 粘这里，只存这台设备的浏览器，不进 GitHub 同步，每台设备填一次。没填也能点「复制上下文」，把内容发给奶蛋聊。</p>
+  <input type="password" id="aiSetupKey" placeholder="AIza..." autocomplete="off">
+  <button class="btn" id="aiSetupSave" style="margin:0">保存到本机</button>
+  <button class="btn gray" id="aiSetupSettings" style="margin:0 0 0 6px">去设置</button></div>
+ <div id="aiComposer"><div id="aiStatus"></div>
+  <div class="aiinputrow"><textarea id="aiInput" rows="1" placeholder="跟 AI 说点什么…"></textarea>
+  <button id="aiSendBtn" aria-label="发送">↑</button></div></div>
+</aside>
 
 <div class="sheet" id="evSheet">
  <div class="evmode" id="evModeSeg" role="tablist" aria-label="详情呈现方式">
@@ -760,6 +881,7 @@ body.exporting .view::-webkit-scrollbar{display:none}
 <div id="docMenu"></div>
 <div id="docpage"><div class="doccol">
  <div class="row noprint"><button class="navbtn" id="docBack">‹ 返回</button><span class="grow"></span>
+  <button class="docchipbtn" id="docAiBtn" title="AI 对话（带这篇文档）">✦ AI</button>
   <button class="docchipbtn" id="docModeBtn">编辑</button>
   <button class="docchipbtn on" id="docSaveBtn" title="立刻保存并同步到 GitHub（自动保存照常）">保存</button>
   <button class="docchipbtn" data-export="md">导出 MD</button>
@@ -1026,6 +1148,7 @@ function render(){
  }
  ({day:renderDay,week:renderWeek,month:renderMonth,year:renderYear})[view]();
  renderCanvas();if(notesOpen)renderNotesPanel();
+ if(window._aiReady)refreshAiContext();
 }
 
 const HOUR_PX=60; const gutterPx=()=>innerWidth<=640?40:48; let GUTTER=gutterPx(); /* 1 分钟 = 1px，5 分钟一个 mark = 5px */
@@ -1236,7 +1359,7 @@ function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt
 let curEv=null;
 function evWhen(e){const d=parseD(e.date),WD2=['周日','周一','周二','周三','周四','周五','周六'];
  return `${e.date} ${WD2[d.getDay()]}`+(e.start?'  '+e.start+(e.end&&!isPoint(e)?' – '+e.end:''):'  全天')}
-function openEvent(e){curEv=e;closeSheets();
+function openEvent(e){curEv=e;if(window._aiReady)closeAiPanel(true);closeSheets();
  $('#evTitle').textContent=e.title;
  const tags=tagsOf(e),cal=calOf(e);
  let rows=`<div class="evrow"><span class="ic">🕐</span><span>${esc(evWhen(e))}</span></div>`;
@@ -1528,7 +1651,7 @@ $$('#bar [data-add]').forEach(b=>b.onclick=()=>{
 let editing=null;
 const COLORS=['#ffffff','#ffd60a','#ff9f0a','#ff6482','#64d2ff','#30d158','#bf5af2','#0a84ff'];
 $('#colors').innerHTML=COLORS.map(c=>`<div class="sw" data-c="${c}" style="background:${c}"></div>`).join('');
-function openEdit(el){ensureAllFonts();editing=el;closeSheets();$('#editSheet').classList.add('open');$('#scrim').classList.add('open');
+function openEdit(el){ensureAllFonts();editing=el;if(window._aiReady)closeAiPanel(true);closeSheets();$('#editSheet').classList.add('open');$('#scrim').classList.add('open');
  $('#editText').value=el.text;$('#fs').value=el.fs||19;$('#fsVal').textContent=el.fs||19;
  $('#rot').value=el.rot||0;
  $$('#colors .sw').forEach(s=>s.classList.toggle('on',s.dataset.c===el.color))}
@@ -2088,9 +2211,9 @@ document.addEventListener('paste',e=>{
 /* settings + sync */
 const firstEnabledUrl=()=>{const c=(DB.calendars||[]).find(c=>c.enabled!==false&&c.url);return c?c.url:''};
 function compatIcal(){DB.settings.ical=firstEnabledUrl()}
-$('#setBtn').onclick=()=>{closeSheets();const s=DB.settings;
+$('#setBtn').onclick=()=>{if(window._aiReady)closeAiPanel(true);closeSheets();const s=DB.settings;
  $('#ghRepo').value=(s.repo&&s.repo!=='mgao13-ui/mindy-calendar')?s.repo:'mgao13-ui/mindy-reader-app';
- $('#ghToken').value='';$('#aiKey').value=s.aiKey||'';renderGhTokenState();
+ $('#ghToken').value='';$('#aiKey').value='';$('#aiModel').value=aiModel();renderGhTokenState();renderAiKeyState();
  renderCalList();
  $('#setSheet').classList.add('open');$('#scrim').classList.add('open');
  if(!(history.state&&history.state.calOverlay==='settings'))history.pushState({calOverlay:'settings'},'')};
@@ -2114,7 +2237,7 @@ $('#ghTokenClear').onclick=()=>{DB.settings.token='';$('#ghToken').value='';
 $('#setSave').onclick=async()=>{const typed=$('#ghToken').value.trim();
  DB.settings={ical:firstEnabledUrl(),
  repo:normGhRepo($('#ghRepo').value.trim()||DB.settings.repo),
- token:typed||DB.settings.token||'',aiKey:$('#aiKey').value.trim()};
+ token:typed||DB.settings.token||''};const _ak=$('#aiKey').value.trim();if(_ak)setAiKey(_ak);setAiModel($('#aiModel').value);
  save();renderGhTokenState();closeSheets();await syncAll()};
 /* 日历管理：名字 / 颜色 / iCal 地址 / 开关 / 删除，改动即存本机 */
 const GCOLORS=['#039be5','#33b679','#0b8043','#8e24aa','#e67c73','#d50000','#f4511e','#f6bf26','#0f9d58','#4285f4','#3f51b5','#795548','#616161','#a79b8e'];
@@ -2357,22 +2480,240 @@ async function ghPush(){DB.settings.repo=normGhRepo(DB.settings.repo);
   else{ghDirty=true;ghQueueSave(ghPayloadStr());ghOfflineState()}
  }catch(e){ghDirty=true;ghQueueSave(ghPayloadStr());ghOfflineState()}
  ghPushing=false}
-/* AI */
-$('#aiBtn').onclick=()=>{closeSheets();
- const s=dstr(cur),evs=evOn(s).map(e=>`${e.start||'全天'} ${e.title}${e.note?'（'+e.note+'）':''}`).join('\n');
- const notes=els().map(e=>e.text).join('\n');
- $('#aiPrompt').value=`你是 mindy 的朋友，不是客服。结合她今天（${s}）的日程、批注和 reflect，像朋友一样回应：具体、温暖、简短，不说教，不总结成清单。\n\n【日程】\n${evs||'（无）'}\n\n【批注/reflect】\n${notes||'（无）'}\n\n请回应她这一天。`;
- $('#aiOut').textContent='';$('#aiSheet').classList.add('open');$('#scrim').classList.add('open')};
-$('#aiCopy').onclick=()=>navigator.clipboard.writeText($('#aiPrompt').value);
-$('#aiSend').onclick=async()=>{const key=DB.settings.aiKey;
- if(!key){$('#aiOut').textContent='先在设置里填 Gemini key，或复制 prompt 发给奶蛋。';return}
- $('#aiOut').textContent='想一想…';
- try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`,
-  {method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({contents:[{parts:[{text:$('#aiPrompt').value}]}]})});
-  const j=await r.json();
-  $('#aiOut').textContent=j.candidates?.[0]?.content?.parts?.[0]?.text||'没拿到回复，检查 key。';
- }catch(e){$('#aiOut').textContent='请求失败：'+e.message}};
+/* ===== AI 专属侧边对话栏 =====
+   右侧栏多轮对话，自动带当前页（日/周/月/年日程+批注，或打开的文档）；
+   Gemini key 和对话记录只存本机 localStorage，不进 GitHub 同步、不进导出。 */
+function aiKey(){return (localStorage.getItem('calAiKey')||'').trim()}
+function setAiKey(k){k=String(k||'').trim();
+ if(k)localStorage.setItem('calAiKey',k);else localStorage.removeItem('calAiKey');
+ delete DB.settings.aiKey;renderAiKeyState();refreshAiSetup()}
+function aiModel(){return (localStorage.getItem('calAiModel')||'').trim()||'gemini-2.0-flash'}
+function setAiModel(m){m=String(m||'').trim();
+ if(m&&m!=='gemini-2.0-flash')localStorage.setItem('calAiModel',m);
+ else localStorage.removeItem('calAiModel')}
+function renderAiKeyState(){const k=aiKey(),el=$('#aiKeyState'),inp=$('#aiKey');
+ if(el)el.textContent=k?('已保存 ••••'+k.slice(-4)+'（本机）'):'还没保存 key';
+ if(inp)inp.placeholder=k?('已保存 ••••'+k.slice(-4)+'，留空不改；填新的会替换'):'AIza...';
+ const cb=$('#aiKeyClear');if(cb)cb.style.display=k?'':'none'}
+/* 旧版 key 存在 DB.settings 里：迁到本机单独 key，并从 DB 里删掉 */
+(function(){const old=(DB.settings&&DB.settings.aiKey||'').trim();
+ if(old&&!aiKey())localStorage.setItem('calAiKey',old);
+ if(DB.settings&&'aiKey' in DB.settings){delete DB.settings.aiKey;
+  try{localStorage.setItem('calDiary',JSON.stringify(DB))}catch(e){}}})();
+let aiMsgs=[];try{aiMsgs=JSON.parse(localStorage.getItem('calAiChat')||'[]')}catch(e){aiMsgs=[]}
+if(!Array.isArray(aiMsgs))aiMsgs=[];
+let aiBusy=false,aiAbort=null,aiCtxKind='',aiCtxLabelCache='';
+function saveAiMsgs(){aiMsgs=aiMsgs.slice(-80);
+ try{localStorage.setItem('calAiChat',JSON.stringify(aiMsgs))}catch(e){}}
+function aiRange(){const WD2=['周日','周一','周二','周三','周四','周五','周六'];
+ if(view==='day')return{label:`📅 ${cur.getMonth()+1}月${cur.getDate()}日 ${WD2[cur.getDay()]} · 日视图`,
+  from:dstr(cur),to:dstr(cur)};
+ if(view==='week'){const m=new Date(cur);m.setDate(cur.getDate()-((cur.getDay()+6)%7));
+  const e=new Date(m);e.setDate(m.getDate()+6);
+  return{label:`📅 ${m.getMonth()+1}月${m.getDate()}日–${e.getMonth()+1}月${e.getDate()}日 · 周视图`,
+   from:dstr(m),to:dstr(e)}}
+ if(view==='month'){const y=cur.getFullYear(),mo=cur.getMonth();
+  return{label:`📅 ${y}年${mo+1}月 · 月视图`,from:`${y}-${pad(mo+1)}-01`,
+   to:dstr(new Date(y,mo+1,0))}}
+ return{label:`📅 ${cur.getFullYear()}年 · 年视图`,from:`${cur.getFullYear()}-01-01`,to:`${cur.getFullYear()}-12-31`}}
+function aiCtxLabel(){
+ if($('#docpage').classList.contains('open')&&currentDoc()){
+  const t=$('#docTitleInput').value.trim()||currentDoc().title||'未命名';
+  return{kind:'doc',label:'📄 '+t}}
+ if($('#doclib').classList.contains('open'))return{kind:'doclib',label:'📚 文档库'};
+ return{kind:'cal',label:aiRange().label}}
+function aiContextText(){
+ const clip=(t,n)=>{t=String(t||'');return t.length>n?t.slice(0,n)+'…（截断）':t};
+ if($('#docpage').classList.contains('open')&&currentDoc()){
+  const d=currentDoc(),title=$('#docTitleInput').value.trim()||d.title||'未命名';
+  let body='';try{body=htmlToMd($('#docBody'))}catch(e){body=d.content||''}
+  return{kind:'doc',label:'📄 '+title,
+   text:`【当前文档】《${title}》${d.folder?'（文件夹：'+d.folder+'）':''}\n\n${clip(body,12000)||'（空文档）'}`}}
+ if($('#doclib').classList.contains('open')){
+  const list=docListAll().slice().sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,30);
+  return{kind:'doclib',label:'📚 文档库',
+   text:'【文档库】最近更新的文档：\n'+(list.map(d=>`- 《${d.title}》${d.folder?'（'+d.folder+'）':''}`).join('\n')||'（还没有文档）')}}
+ const r=aiRange();
+ const evs=DB.events.filter(e=>e.date>=r.from&&e.date<=r.to&&(!calOf(e)||calOf(e).enabled!==false))
+  .sort((a,b)=>(a.date+(a.start||'')).localeCompare(b.date+(b.start||'')));
+ const evLines=evs.slice(0,160).map(e=>{
+  const cal=calOf(e),when=e.start?`${e.start}${e.end?'–'+e.end:''}`:'全天';
+  const st=isTodoEv(e)?'['+({done:'已完成',pending:'待办',cancelled:'已取消'}[todoStatusOf(e)])+'] ':'';
+  const note=stripHtml(e.note).split('\n').filter(l=>!/^\s*(状态|status)\s*[:：]/i.test(l)&&!/3x3\s*id/i.test(l)).join('\n').trim();
+  return `- ${e.date} ${when} ${st}${e.title}${cal?'（'+cal.name+'）':''}${e.loc?' @'+e.loc:''}${note?'\n  备注：'+clip(note,300):''}`});
+ if(evs.length>160)evLines.push(`…还有 ${evs.length-160} 条没列进来`);
+ const todos=(DB.todos||[]).filter(t=>t.date>=r.from&&t.date<=r.to)
+  .map(t=>`- ${t.date} [${{done:'已完成',pending:'待办',cancelled:'已取消'}[todoStatusOf(t)]}] ${t.title}`);
+ const notes=els().slice(0,80).map(el=>{
+  if(el.type==='ink')return '- [手写图]';
+  if(el.type==='doc')return '- [文档]《'+(el.text||'')+'》';
+  return '- '+(el.type==='sticky'?'[便利贴] ':'')+clip(el.text,400)}).filter(x=>x.trim()&&x!=='- ');
+ const text=`【当前页面】${r.label.replace(/^📅 /,'')}（今天是 ${dstr(new Date())}）\n\n【日程】\n${evLines.join('\n')||'（无）'}`+
+  (todos.length?`\n\n【Todo】\n${todos.join('\n')}`:'')+
+  `\n\n【页面上的批注/reflect】\n${notes.join('\n')||'（无）'}`;
+ return{kind:'cal',label:r.label,text:clip(text,14000)}}
+const AI_CHIPS={
+ cal:[['回应这一页','像朋友一样回应我这一页：具体、温暖、简短，不说教，不总结成清单。'],
+  ['帮我整理 reflect','把这一页的日程和批注整理成一段 reflect，保留我的原话和语气，别编没发生的事。'],
+  ['看看有什么漏的','看看这一页有什么没做完、被取消或容易漏掉的，提醒我一下就行。']],
+ doc:[['美化排版','美化这篇的排版和格式，尽量保留我的原文和意思，只输出美化后的全文（Markdown），不要解释。'],
+  ['帮我续写','顺着这篇往下续写一段，语气跟我一致，不要总结。'],
+  ['总结这篇','用几句话总结这篇，抓重点就行。']],
+ doclib:[['看看我的文档','看看我最近的文档，聊聊我最近在写什么。'],
+  ['帮我想下一篇','根据文档库，帮我想下一篇可以写什么。']]};
+function refreshAiContext(){
+ const c=aiCtxLabel();
+ if(c.label!==aiCtxLabelCache){aiCtxLabelCache=c.label;$('#aiCtxLabel').textContent=c.label}
+ if(c.kind!==aiCtxKind){aiCtxKind=c.kind;
+  $('#aiChips').innerHTML=(AI_CHIPS[c.kind]||AI_CHIPS.cal)
+   .map(([t],i)=>`<button data-chip="${i}">${esc(t)}</button>`).join('');
+  $$('#aiChips button').forEach(b=>b.onclick=()=>{
+   const prompt=(AI_CHIPS[aiCtxKind]||AI_CHIPS.cal)[+b.dataset.chip][1];
+   if(aiKey())sendAi(prompt);else{$('#aiInput').value=prompt;aiGrow();refreshAiSetup(true)}})}
+ if($('#aiCtxPreview').open)$('#aiCtxText').textContent=
+  $('#aiCtxOn').checked?aiContextText().text:'（已关「带当前页」，这次只聊对话本身）'}
+function refreshAiSetup(focus){
+ const need=!aiKey();$('#aiSetup').classList.toggle('open',need);
+ if(need)aiStatus('还没连 Gemini：填 key 就能直接聊，或复制上下文发给奶蛋。');
+ else if(!aiBusy)aiStatus('');
+ if(need&&focus)$('#aiSetupKey').focus()}
+function aiStatus(t,err){const el=$('#aiStatus');el.textContent=t||'';el.classList.toggle('err',!!err)}
+function renderAiMsgs(){
+ const box=$('#aiMsgs');
+ if(!aiMsgs.length){box.innerHTML='<div class="aimsg sys">我是看着你当前这一页的 AI。<br>翻日历、打开文档，上面那颗小标签会跟着变，<br>聊天时自动带上这一页的日程、批注或文档。</div>'}
+ else box.innerHTML=aiMsgs.map((m,i)=>{
+  if(m.role==='user')return `<div class="aimsg user">${esc(m.text)}</div>`;
+  return `<div class="aimsg ai">${mdToHtml(m.text)}<div class="acts">
+   <button data-ai-act="copy" data-i="${i}">复制</button>
+   <button data-ai-act="stick" data-i="${i}">贴到当前页</button></div></div>`}).join('');
+ box.querySelectorAll('[data-ai-act]').forEach(b=>b.onclick=async()=>{
+  const m=aiMsgs[+b.dataset.i];if(!m)return;
+  if(b.dataset.aiAct==='copy'){try{await navigator.clipboard.writeText(m.text);
+    b.textContent='已复制 ✓';setTimeout(()=>b.textContent='复制',1500)}catch(e){aiStatus('复制失败，长按选中文字复制。',true)}}
+  else stickAiText(m.text,b)});
+ box.scrollTop=box.scrollHeight}
+function stickAiText(text,btn){
+ if($('#docpage').classList.contains('open')&&currentDoc()){
+  flushDoc();const d=currentDoc();
+  d.content=(d.content?d.content.replace(/\s+$/,'')+'\n\n':'')+text;d.updatedAt=Date.now();
+  $('#docBody').innerHTML=mdToHtml(d.content);save();renderDocMeta();
+  btn.textContent='已追加到文档 ✓'}
+ else{addEl({type:'note',text,x:56,y:24,font:'hand',color:'#fff',fs:18});
+  btn.textContent='已贴到页面 ✓'}
+ setTimeout(()=>btn.textContent='贴到当前页',1800)}
+async function sendAi(text){
+ text=String(text||'').trim();if(!text||aiBusy)return;
+ if(!aiKey()){refreshAiSetup(true);return}
+ aiMsgs.push({role:'user',text,ts:Date.now()});saveAiMsgs();renderAiMsgs();
+ $('#aiInput').value='';aiGrow();
+ aiBusy=true;const btn=$('#aiSendBtn');btn.textContent='停';btn.classList.add('stop');
+ $('#aiTyping').classList.add('open');$('#aiMsgs').scrollTop=$('#aiMsgs').scrollHeight;
+ aiStatus('想一想…');
+ const ctxOn=$('#aiCtxOn').checked,ctx=ctxOn?aiContextText():null;
+ const contents=[];
+ if(ctx)contents.push({role:'user',parts:[{text:'这是我当前打开的页面，回答时结合它，别编页面里没有的事：\n\n'+ctx.text}]},
+  {role:'model',parts:[{text:'好，我看着这一页了。'}]});
+ const hist=aiMsgs.slice(-16);
+ while(hist.length&&hist[0].role!=='user')hist.shift();
+ hist.forEach(m=>{const role=m.role==='user'?'user':'model';
+  const last=contents[contents.length-1];
+  if(last&&last.role===role)last.parts[0].text+='\n\n'+m.text;
+  else contents.push({role,parts:[{text:m.text}]})});
+ aiAbort=new AbortController();
+ try{
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(aiModel())}:generateContent`,
+   {method:'POST',signal:aiAbort.signal,
+    headers:{'Content-Type':'application/json','x-goog-api-key':aiKey()},
+    body:JSON.stringify({
+     systemInstruction:{parts:[{text:'你是 mindy 的朋友，不是客服。默认中文，跟着她用的语言走。具体、温暖、像朋友说话；她没要求时别写成长清单、别说教。她让你美化/整理/续写时，保留她的原文和语气，输出能直接用的全文。页面上下文里没有的事不要编。你不能直接改她的页面或文档，需要她点「贴到当前页」或复制，所以不要声称已经改好了。'}]},
+     contents})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){const msg=(j.error&&j.error.message)||('HTTP '+r.status);
+   throw new Error(r.status===400||r.status===403?'key 可能不对或没权限：'+msg:
+    r.status===429?'额度/频率到上限了，等一会儿再试：'+msg:msg)}
+  const out=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&
+   j.candidates[0].content.parts||[]).map(p=>p.text||'').join('').trim();
+  if(!out)throw new Error('没拿到回复，可能是被安全过滤了，换个说法试试。');
+  aiMsgs.push({role:'ai',text:out,ts:Date.now()});saveAiMsgs();aiStatus('');
+ }catch(e){
+  if(e.name==='AbortError')aiStatus('已停止。');
+  else aiStatus('发送失败：'+e.message,true);
+ }finally{
+  aiBusy=false;aiAbort=null;btn.textContent='↑';btn.classList.remove('stop');
+  $('#aiTyping').classList.remove('open');renderAiMsgs()}}
+function aiGrow(){const t=$('#aiInput');t.style.height='auto';
+ t.style.height=Math.min(132,t.scrollHeight)+'px'}
+function openAiPanel(){
+ closeSheets();
+ const p=$('#aiPanel');if(p.classList.contains('open')){refreshAiContext();return}
+ p.classList.add('open');document.body.classList.add('ai-open');
+ try{localStorage.setItem('calAiOpen','1')}catch(e){}
+ refreshAiContext();renderAiMsgs();refreshAiSetup();
+ if(innerWidth<=900&&!(history.state&&history.state.calOverlay==='ai'))
+  history.pushState({calOverlay:'ai'},'');
+ if(innerWidth>900)setTimeout(()=>$('#aiInput').focus(),360)}
+function closeAiPanel(fromPop){
+ const p=$('#aiPanel');if(!p.classList.contains('open'))return;
+ p.classList.remove('open');document.body.classList.remove('ai-open');
+ try{localStorage.setItem('calAiOpen','0')}catch(e){}
+ if(!fromPop&&history.state&&history.state.calOverlay==='ai')history.back()}
+function toggleAiPanel(){$('#aiPanel').classList.contains('open')?closeAiPanel():openAiPanel()}
+$('#aiTopBtn').onclick=toggleAiPanel;
+$('#aiBtn').onclick=toggleAiPanel;
+$('#docAiBtn').onclick=toggleAiPanel;
+$('#aiClose').onclick=()=>closeAiPanel();
+$('#aiScrim').onclick=()=>closeAiPanel();
+addEventListener('popstate',()=>{
+ if($('#aiPanel').classList.contains('open')&&
+  !(history.state&&history.state.calOverlay==='ai'))closeAiPanel(true)});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&$('#aiPanel').classList.contains('open')&&
+  !$('#setSheet').classList.contains('open'))closeAiPanel()});
+$('#aiNew').onclick=()=>{if(aiMsgs.length&&!confirm('清空这段对话，重新开始？（只删本机记录）'))return;
+ aiMsgs=[];saveAiMsgs();renderAiMsgs();aiStatus('')};
+$('#aiSendBtn').onclick=()=>{if(aiBusy){if(aiAbort)aiAbort.abort()}else sendAi($('#aiInput').value)};
+$('#aiInput').addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();
+  if(!aiBusy)sendAi($('#aiInput').value)}});
+$('#aiInput').addEventListener('input',aiGrow);
+$('#aiCtxOn').onchange=refreshAiContext;
+$('#aiCtxPreview').addEventListener('toggle',refreshAiContext);
+$('#aiCtxCopy').onclick=async e=>{
+ const q=$('#aiInput').value.trim();
+ const t=aiContextText().text+(q?'\n\n【我想问】\n'+q:'');
+ try{await navigator.clipboard.writeText(t);
+  e.currentTarget.textContent='已复制 ✓';
+  setTimeout(()=>e.currentTarget.textContent='复制上下文',1500)}
+ catch(err){aiStatus('复制失败。',true)}};
+$('#aiSetupSave').onclick=()=>{const k=$('#aiSetupKey').value.trim();
+ if(!k){$('#aiSetupKey').focus();return}
+ setAiKey(k);$('#aiSetupKey').value='';aiStatus('key 已存本机，可以聊了。');
+ $('#aiInput').focus()};
+$('#aiSetupKey').addEventListener('keydown',e=>{if(e.key==='Enter')$('#aiSetupSave').click()});
+$('#aiSetupSettings').onclick=()=>$('#setBtn').click();
+/* 设置里的 key：输入即存本机（防抖），留空不改，清除按钮单独清 */
+let aiKeyTimer=null;
+$('#aiKey').addEventListener('input',e=>{const v=e.target.value.trim();
+ clearTimeout(aiKeyTimer);if(!v)return;
+ aiKeyTimer=setTimeout(()=>{setAiKey(v);e.target.value=''},600)});
+$('#aiKeyClear').onclick=()=>{setAiKey('');$('#aiKey').value=''};
+$('#aiModel').addEventListener('input',e=>setAiModel(e.target.value));
+/* 侧栏宽度可拖，记在本机 */
+(function(){const w=+localStorage.getItem('calAiW');
+ if(w>=320&&w<=560)document.documentElement.style.setProperty('--aiW',w+'px');
+ const rz=$('#aiResize');if(!rz)return;
+ rz.addEventListener('pointerdown',e=>{e.preventDefault();
+  const move=ev=>{const nw=Math.max(320,Math.min(560,innerWidth-ev.clientX));
+   document.documentElement.style.setProperty('--aiW',nw+'px')};
+  const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);
+   const cur=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--aiW'))||400;
+   try{localStorage.setItem('calAiW',cur)}catch(err){}};
+  addEventListener('pointermove',move);addEventListener('pointerup',up)})})();
+/* 面板开着时，翻页/开文档/改标题，上下文标签跟着走 */
+setInterval(()=>{if(window._aiReady&&$('#aiPanel').classList.contains('open'))refreshAiContext()},800);
+window._aiReady=true;
+renderAiKeyState();
+if(localStorage.getItem('calAiOpen')==='1'&&innerWidth>900)openAiPanel();
 
 /* 手写画板：透明画布 + CSS 纸底分离，橡皮不伤纸纹；保存自动裁空白边，贴成画布元素 */
 const INK_COLORS=[['墨','#24201c'],['蓝','#1d4e89'],['红','#b9382e'],['绿','#2e6f40'],['紫','#6b4c7a']];
