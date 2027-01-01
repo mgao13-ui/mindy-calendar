@@ -800,12 +800,20 @@ body.editing .fxdoc:empty::before{content:attr(data-ph);color:var(--mut);font-si
 .fxright hr{border:0;border-top:3px dotted color-mix(in srgb,var(--acc2) 55%,transparent);width:44%;margin:1.8em auto}
 /* 文档内链接预览：和画布链接同一套卡片（YouTube 封面 / Apple Music 黑胶 /
    Google 相册图 / Maps 小卡），正文里只存原链接，预览是显示时生成的 */
-.fxpreview{position:relative;display:block;margin:.7em 0;max-width:100%;cursor:default}
-.fxright .fxpreview .ytcard,#docBody .fxpreview .ytcard,
-.fxright .fxpreview .mapcard,#docBody .fxpreview .mapcard,
-.fxright .fxpreview .gpwait,#docBody .fxpreview .gpwait{width:min(320px,100%)}
-.fxright .fxpreview .gpimg,#docBody .fxpreview .gpimg{width:min(320px,100%)}
-.fxright .fxpreview>img,#docBody .fxpreview>img{width:min(320px,100%)}
+.fxpreview{position:relative;display:block;margin:.7em 0;width:min(320px,100%);max-width:100%;cursor:default}
+.fxpreview .ytcard,.fxpreview .mapcard,.fxpreview .gpwait,.fxpreview .amcard{width:100%}
+.fxpreview .gpimg,.fxpreview>a>img,.fxpreview>img{width:100%;height:auto;display:block}
+.fxpreview.fxstretched .gpimg,.fxpreview.fxstretched>a>img,.fxpreview.fxstretched>img,
+.fxpreview.fxstretched .ytcard img{aspect-ratio:var(--fxar);object-fit:fill;height:auto}
+/* 编辑模式拖柄：右边只拉宽、下边只拉高（拉长）、右下角宽高分别跟手；
+   宽度存成占文档框的百分比、高度存成宽高比，换设备同比例不乱 */
+.fxrz{position:absolute;z-index:4;width:22px;height:22px;border-radius:50%;background:var(--acc1);
+ border:2px solid var(--card);box-shadow:0 2px 8px rgba(0,0,0,.3);display:none;touch-action:none}
+.fxrz-e{right:-11px;top:50%;margin-top:-11px;cursor:ew-resize}
+.fxrz-s{left:50%;margin-left:-11px;bottom:-11px;cursor:ns-resize}
+.fxrz-se{right:-11px;bottom:-11px;cursor:nwse-resize}
+body.editing .fxpreview .fxrz,#docpage.editing .fxpreview .fxrz{display:block}
+body.exporting .fxrz{display:none!important}
 .fxpreview .fxprevdel{position:absolute;top:-9px;right:-4px;z-index:3;width:24px;height:24px;border:0;
  border-radius:50%;background:var(--danger);color:#fff;font-size:12px;line-height:1;cursor:pointer;
  display:none;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.25)}
@@ -2171,12 +2179,44 @@ function linkAdapter(cache,url){
  (window._linkAdapters=window._linkAdapters||{})[a.id]=a;
  a._onDone=()=>refreshLinkPreview(a);
  return a}
+const fxRzHandles='<span class="fxrz fxrz-e" data-fxrz="e" title="拖动改宽"></span><span class="fxrz fxrz-s" data-fxrz="s" title="拖动拉长"></span><span class="fxrz fxrz-se" data-fxrz="se" title="拖动改大小"></span>';
+function fxPreviewStyle(a){let st='';if(a.wPct)st+='width:'+a.wPct+'%;';
+ if(a.ar)st+='--fxar:'+(1/a.ar)+';';return st}
 const fxPrevDel='<button class="fxprevdel" data-fxprevdel title="删掉这个链接" aria-label="删掉这个链接">✕</button>';
 function previewHtml(a,url,keep){
- return `<div class="fxpreview" contenteditable="false" data-fxid="${a.id}" data-url="${esc(url)}" data-keep="${keep?1:0}">${linkHtml(a)}${keep?fxPrevDel:''}</div>`}
+ return `<div class="fxpreview${a.ar?' fxstretched':''}" contenteditable="false" data-fxid="${a.id}" data-url="${esc(url)}" data-keep="${keep?1:0}" style="${fxPreviewStyle(a)}">${linkHtml(a)}${fxRzHandles}${keep?fxPrevDel:''}</div>`}
 function refreshLinkPreview(a){
  document.querySelectorAll(`.fxpreview[data-fxid="${a.id}"]`).forEach(n=>{
-  n.innerHTML=linkHtml(a)+(n.dataset.keep==='1'?fxPrevDel:'')})}
+  n.classList.toggle('fxstretched',!!a.ar);n.setAttribute('style',fxPreviewStyle(a));
+  n.innerHTML=linkHtml(a)+fxRzHandles+(n.dataset.keep==='1'?fxPrevDel:'')})}
+/* 文档框里拖图片/预览大小：右柄改宽、下柄拉长、右下角宽高分别跟手；
+   宽存 wPct（占框宽%）、高存 ar（高/宽），随 links 缓存同步，换设备同比例 */
+document.addEventListener('dblclick',e=>{
+ const h=e.target.closest&&e.target.closest('[data-fxrz]');if(!h)return;
+ const wrap=h.closest('.fxpreview'),a=wrap&&(window._linkAdapters||{})[wrap.dataset.fxid];
+ if(!a)return;e.preventDefault();delete a.wPct;delete a.ar;refreshLinkPreview(a);save()});
+document.addEventListener('pointerdown',e=>{
+ const h=e.target.closest&&e.target.closest('[data-fxrz]');if(!h)return;
+ const wrap=h.closest('.fxpreview');if(!wrap)return;
+ const a=(window._linkAdapters||{})[wrap.dataset.fxid];if(!a)return;
+ e.preventDefault();e.stopPropagation();
+ const mode=h.dataset.fxrz,r0=wrap.getBoundingClientRect();
+ const contW=(wrap.parentElement?wrap.parentElement.clientWidth:0)||r0.width||320;
+ const x0=e.clientX,y0=e.clientY,w0=r0.width,h0=r0.height;let raf=0,last=null;
+ const apply=()=>{raf=0;if(!last)return;const dx=last.x-x0,dy=last.y-y0;
+  let w=w0;if(mode.includes('e'))w=Math.max(80,Math.min(contW,w0+dx));
+  a.wPct=Math.round(w/contW*1000)/10;wrap.style.width=a.wPct+'%';
+  if(mode.includes('s')){const hh=Math.max(50,Math.min(1600,h0+dy));
+   a.ar=Math.round(hh/w*1000)/1000;wrap.classList.add('fxstretched');
+   wrap.style.setProperty('--fxar',1/a.ar)}};
+ const mv=ev=>{last={x:ev.clientX,y:ev.clientY};if(!raf)raf=requestAnimationFrame(apply)};
+ const up=()=>{document.removeEventListener('pointermove',mv);
+  document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);
+  if(last)apply();a.updatedAt=Date.now();
+  if(wrap.closest('.fxdoc')){const en=fxRightEntry(true);en.updatedAt=Date.now()}save()};
+ document.addEventListener('pointermove',mv);
+ document.addEventListener('pointerup',up);
+ document.addEventListener('pointercancel',up)},true);
 function decorateLinkPreviews(root,cache){
  if(!root)return;
  /* 已是链接的：链接文字就是 URL 本身 -> 预览顶替；自定义文字 -> 文字保留、预览跟在后面 */
@@ -3513,7 +3553,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=17;
+const APP_VER=18;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
