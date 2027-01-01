@@ -652,13 +652,6 @@ html[data-theme=dark] .aimodeseg button.on{background:#636366;color:#fff}
 #aiCtxChip{display:inline-flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--acc2) 15%,transparent);color:var(--tx);
  border-radius:999px;padding:6px 12px;font-size:13px;font-weight:650;max-width:100%}
 #aiCtxChip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.aictxbtn{background:none;border:0;color:var(--blue);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;padding:5px 2px}
-#aiCtxToggle{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--mut);cursor:pointer;margin-left:auto}
-#aiCtxToggle input{width:17px;height:17px;accent-color:var(--acc2);margin:0}
-#aiCtxPreview{margin-top:6px}
-#aiCtxPreview summary{font-size:12.5px;color:var(--mut);cursor:pointer;padding:3px 0}
-#aiCtxText{white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.6;color:var(--mut);background:var(--bg);
- border-radius:14px;padding:11px 13px;max-height:30vh;overflow:auto;margin:6px 0 2px;font-family:inherit}
 #aiModelSel{background:var(--card2);border:0;border-radius:999px;color:var(--tx);font:inherit;
  font-size:12.5px;font-weight:600;padding:7px 10px;max-width:172px;cursor:pointer;outline:none}
 #aiChips{display:flex;gap:7px;flex-wrap:wrap;padding:8px 16px 2px}
@@ -851,15 +844,13 @@ html[data-theme=dark] .aimodeseg button.on{background:#636366;color:#fff}
    <option value="gemini-2.5-flash-lite">2.5 Flash-Lite · 快</option>
    <option value="gemini-2.5-pro">2.5 Pro · 强</option>
   </select>
-  <button class="aictxbtn" id="aiCtxCopy">复制上下文</button>
-  <label id="aiCtxToggle"><input type="checkbox" id="aiCtxOn" checked>带当前页</label></div>
-  <details id="aiCtxPreview"><summary>这次会带上什么</summary><pre id="aiCtxText"></pre></details>
+</div>
  </div>
  <div id="aiChips"></div>
  <div id="aiMsgs"></div>
  <div id="aiTyping"><i></i><i></i><i></i>想一想…</div>
  <div id="aiSetup"><b>先连上 Gemini</b>
-  <p>把 Gemini API key 粘这里，只存这台设备的浏览器，不进 GitHub 同步，每台设备填一次。没填也能点「复制上下文」把这一页复制走。</p>
+  <p>把 Gemini API key 粘这里，只存这台设备的浏览器，不进 GitHub 同步，每台设备填一次。</p>
   <input type="password" id="aiSetupKey" placeholder="AIza..." autocomplete="off">
   <button class="btn" id="aiSetupSave" style="margin:0">保存到本机</button>
   <button class="btn gray" id="aiSetupSettings" style="margin:0 0 0 6px">去设置</button></div>
@@ -2693,8 +2684,7 @@ function refreshAiContext(){
   $$('#aiChips button').forEach(b=>b.onclick=()=>{
    const prompt=(AI_CHIPS[aiCtxKind]||AI_CHIPS.cal)[+b.dataset.chip][1];
    if(aiKey())sendAi(prompt);else{$('#aiInput').value=prompt;aiGrow();refreshAiSetup(true)}})}
- if($('#aiCtxPreview').open)$('#aiCtxText').textContent=
-  $('#aiCtxOn').checked?aiContextText().text:'（已关「带当前页」，这次只聊对话本身）'}
+}
 function refreshAiSetup(focus){
  const need=!aiKey();$('#aiSetup').classList.toggle('open',need);
  if(need)aiStatus('还没连 Gemini：填 key 就能直接聊。');
@@ -2732,7 +2722,7 @@ async function sendAi(text){
  aiBusy=true;const btn=$('#aiSendBtn');btn.textContent='停';btn.classList.add('stop');
  $('#aiTyping').classList.add('open');$('#aiMsgs').scrollTop=$('#aiMsgs').scrollHeight;
  aiStatus('想一想…');
- const ctxOn=$('#aiCtxOn').checked,ctx=ctxOn?aiContextText():null;
+ const ctx=aiContextText();
  const contents=[];
  if(ctx)contents.push({role:'user',parts:[{text:'这是我当前打开的页面，回答时结合它，别编页面里没有的事：\n\n'+ctx.text}]},
   {role:'model',parts:[{text:'好，我看着这一页了。'}]});
@@ -2816,15 +2806,6 @@ $('#aiInput').addEventListener('keydown',e=>{
  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();
   if(!aiBusy)sendAi($('#aiInput').value)}});
 $('#aiInput').addEventListener('input',aiGrow);
-$('#aiCtxOn').onchange=refreshAiContext;
-$('#aiCtxPreview').addEventListener('toggle',refreshAiContext);
-$('#aiCtxCopy').onclick=async e=>{
- const q=$('#aiInput').value.trim();
- const t=aiContextText().text+(q?'\n\n【我想问】\n'+q:'');
- try{await navigator.clipboard.writeText(t);
-  e.currentTarget.textContent='已复制 ✓';
-  setTimeout(()=>e.currentTarget.textContent='复制上下文',1500)}
- catch(err){aiStatus('复制失败。',true)}};
 $('#aiSetupSave').onclick=()=>{const k=$('#aiSetupKey').value.trim();
  if(!k){$('#aiSetupKey').focus();return}
  setAiKey(k);$('#aiSetupKey').value='';aiStatus('key 已存本机，可以聊了。');
