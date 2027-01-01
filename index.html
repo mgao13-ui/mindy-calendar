@@ -259,6 +259,22 @@ html[data-theme=dark] .mapseg button.on{background:#636366}
 #tokenCard input[type=password]{width:100%;background:var(--bg);border:0;border-radius:16px;color:var(--tx);padding:13px;font-size:15px;margin:0 0 6px;outline:none}
 #tokenCard .row{justify-content:flex-end}
 #tokenErr{color:var(--danger);font-size:13px;min-height:18px;margin:2px 0 4px}
+/* 双链选择器：输入一点，下面实时推荐相关文档，点选插入（不再弹窗列全部标题） */
+#wikiPick{position:fixed;inset:0;z-index:96;background:rgba(0,0,0,.4);backdrop-filter:blur(2px);display:none;align-items:flex-start;justify-content:center;padding:max(18px,7dvh) 16px 16px}
+#wikiPick.open{display:flex}
+#wikiCard{background:var(--card);color:var(--tx);width:min(460px,94vw);border-radius:26px;padding:18px 16px 12px;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+#wikiCard h2{margin:0 2px 10px;font-size:17px;letter-spacing:-.01em}
+#wikiQ{width:100%;background:var(--bg);border:0;border-radius:15px;color:var(--tx);padding:13px 14px;font-size:16px;outline:none;font-family:inherit}
+#wikiList{margin:8px -4px 2px;max-height:min(46dvh,380px);overflow:auto;-webkit-overflow-scrolling:touch}
+#wikiList .wlab{color:var(--mut);font-size:12px;font-weight:600;padding:8px 12px 3px}
+#wikiList button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:none;border:0;color:var(--tx);font-family:inherit;font-size:15.5px;padding:11px 12px;border-radius:14px;cursor:pointer;min-height:46px}
+#wikiList button.on,#wikiList button:active{background:color-mix(in srgb,var(--acc2) 16%,transparent)}
+#wikiList .wic{flex:none;width:22px;text-align:center}
+#wikiList .wt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
+#wikiList .wt mark{background:color-mix(in srgb,var(--acc4) 55%,transparent);color:inherit;border-radius:4px;padding:0 1px}
+#wikiList .wm{flex:none;color:var(--mut);font-size:12px;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#wikiList .wempty{color:var(--mut);font-size:14px;text-align:center;padding:18px 10px;line-height:1.6}
+#wikiCard .wrow{display:flex;justify-content:flex-end;margin-top:4px}
 #inkCard{background:var(--card);color:var(--tx);width:min(920px,96vw);max-height:94vh;overflow:auto;border-radius:28px;padding:16px;box-shadow:var(--shadow)}
 #inkCard.full{width:96vw;height:92vh;max-height:92vh}
 .inktools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
@@ -1195,6 +1211,13 @@ html[data-theme=dark] .aimodeseg button.on{background:#636366;color:#fff}
  <input type="password" id="tokenFirst" placeholder="粘贴 GitHub token" autocomplete="off">
  <div id="tokenErr"></div>
  <div class="row"><button class="btn gray" id="tokenSkip">先跳过</button><button class="btn" id="tokenSave">保存并同步</button></div>
+</div></div>
+
+<div id="wikiPick"><div id="wikiCard" role="dialog" aria-label="双链到哪篇文档">
+ <h2>双链到哪篇文档？</h2>
+ <input type="text" id="wikiQ" placeholder="输入标题的几个字，下面会推荐…" autocomplete="off" autocapitalize="off">
+ <div id="wikiList" role="listbox"></div>
+ <div class="wrow"><button class="btn gray" id="wikiCancel" style="margin:0">取消</button></div>
 </div></div>
 
 <div id="inkModal"><div id="inkCard">
@@ -2753,6 +2776,67 @@ function fxLinkCache(){const en=fxRightEntry(true);en.links=en.links||{};return 
 const FX_PREVIEW_RE=/youtube\.com|youtu\.be|music\.apple\.com|photos\.google\.com|photos\.app\.goo\.gl|google\.[a-z.]+\/maps|maps\.app\.goo\.gl|googleusercontent\.com|\.(png|jpe?g|gif|webp|avif)(\?|#|\s|$)/i;
 function wikiTargets(text){const out=[];const re=/\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g;let m;
  while((m=re.exec(String(text||'')))){const t=m[1].trim();if(t&&!out.includes(t))out.push(t)}return out}
+/* 双链选择器：打几个字，下面实时推荐标题相关的文档，点选/回车插入；
+   空输入显示最近文档；完整日期可链到那天；没有同名时可新建。文件再多也不用列全部 */
+let wikiPickCb=null,wikiPickItems=[],wikiPickIdx=0;
+function wikiMark(title,q){const i=q?title.toLowerCase().indexOf(q.toLowerCase()):-1;
+ if(i<0)return esc(title);
+ return esc(title.slice(0,i))+'<mark>'+esc(title.slice(i,i+q.length))+'</mark>'+esc(title.slice(i+q.length))}
+function wikiSuggest(qRaw){const q=String(qRaw||'').trim(),ql=q.toLowerCase();
+ const docs=docListAll().filter(d=>d.title);
+ const byRecent=(a,b)=>(b.updatedAt||0)-(a.updatedAt||0);
+ let items;
+ if(!q){items=docs.slice().sort(byRecent).slice(0,8)
+   .map(d=>({kind:'doc',title:d.title,meta:d.folder||''}))}
+ else{
+  const scored=[];
+  docs.forEach(d=>{const t=d.title.toLowerCase(),i=t.indexOf(ql);
+   const fi=(d.folder||'').toLowerCase().indexOf(ql);
+   if(i>=0)scored.push({d,rank:i===0?0:1,i});
+   else if(fi>=0)scored.push({d,rank:2,i:fi})});
+  scored.sort((a,b)=>a.rank-b.rank||a.i-b.i||byRecent(a.d,b.d));
+  items=scored.slice(0,9).map(({d})=>({kind:'doc',title:d.title,meta:d.folder||''}));
+  let isDate=false;
+  if(/^\d{4}-\d{2}-\d{2}$/.test(q)){
+   const[y,mo,da]=q.split('-').map(Number),dt=new Date(y,mo-1,da);
+   if(dt.getFullYear()===y&&dt.getMonth()===mo-1&&dt.getDate()===da){isDate=true;
+    items.unshift({kind:'date',title:q,meta:'链到那天'})}}
+  if(!isDate&&!docs.some(d=>d.title===q))
+   items.push({kind:'new',title:q,meta:'新建并链接'})}
+ return items}
+function wikiRenderList(){const q=$('#wikiQ').value.trim();
+ wikiPickItems=wikiSuggest(q);
+ if(wikiPickIdx>=wikiPickItems.length)wikiPickIdx=Math.max(0,wikiPickItems.length-1);
+ const lab=q?'':'<div class="wlab">最近的文档</div>';
+ $('#wikiList').innerHTML=lab+(wikiPickItems.length?wikiPickItems.map((it,i)=>
+  `<button role="option" data-wi="${i}" class="${i===wikiPickIdx?'on':''}">
+   <span class="wic">${it.kind==='date'?'📅':it.kind==='new'?'＋':'📄'}</span>
+   <span class="wt">${it.kind==='new'?'新建「'+esc(it.title)+'」':wikiMark(it.title,q)}</span>
+   ${it.meta?`<span class="wm">${esc(it.meta)}</span>`:''}</button>`).join('')
+  :'<div class="wempty">没有相关的文档<br>填日期 2026-12-31 可以链到那天</div>');
+ const on=$('#wikiList button.on');if(on)on.scrollIntoView({block:'nearest'})}
+function closeWikiPick(){$('#wikiPick').classList.remove('open');wikiPickCb=null}
+function wikiChoose(i){const it=wikiPickItems[i];if(!it||!wikiPickCb)return;
+ const cb=wikiPickCb;closeWikiPick();cb(it.title)}
+function openWikiPick(cb){wikiPickCb=cb;wikiPickIdx=0;
+ $('#wikiQ').value='';wikiRenderList();
+ $('#wikiPick').classList.add('open');
+ setTimeout(()=>$('#wikiQ').focus(),60)}
+$('#wikiQ').addEventListener('input',()=>{wikiPickIdx=0;wikiRenderList()});
+$('#wikiQ').addEventListener('keydown',e=>{
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();
+  if(wikiPickItems.length){wikiPickIdx=(wikiPickIdx+(e.key==='ArrowDown'?1:-1)+wikiPickItems.length)%wikiPickItems.length;
+   wikiRenderList()}}
+ else if(e.key==='Enter'){e.preventDefault();wikiChoose(wikiPickIdx)}
+ else if(e.key==='Escape'){e.preventDefault();closeWikiPick()}});
+$('#wikiList').addEventListener('click',e=>{
+ const b=e.target.closest('[data-wi]');if(b)wikiChoose(+b.dataset.wi)});
+$('#wikiList').addEventListener('pointermove',e=>{
+ const b=e.target.closest('[data-wi]');if(!b)return;
+ const i=+b.dataset.wi;if(i!==wikiPickIdx){wikiPickIdx=i;
+  $$('#wikiList button').forEach((x,j)=>x.classList.toggle('on',j===i))}});
+$('#wikiCancel').onclick=closeWikiPick;
+$('#wikiPick').addEventListener('pointerdown',e=>{if(e.target.id==='wikiPick')closeWikiPick()});
 function fxCanvasLabel(k){const m=String(k).match(/^(day|week|month|year):(.+)$/);
  if(!m)return k;return {day:'📅 ',week:'🗓 那周 ',month:'🗓 ',year:'🗓 '}[m[1]]+m[2]}
 function fxJumpCanvas(k){const m=String(k).match(/^(day|week|month|year):(\d{4})-(\d{2})(?:-(\d{2}))?/);
@@ -2925,9 +3009,8 @@ function bindFixed(){
     if(u){const url=u.trim();
      if(isPreviewUrl(url))fxInsertHtml(previewHtml(linkAdapter(fxLinkCache(),url),url,true)+'<p></p>');
      else fxInsertHtml(`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>&nbsp;`)}return}
-   if(c==='wiki'){const titles=docListAll().map(d=>d.title).slice(0,12).join('、');
-    const t=prompt('双链到哪篇文档？输入标题'+(titles?'\n已有：'+titles:'')+'\n也可以填日期 2026-12-31 链到那天');
-    if(t)fxInsertHtml(`<a class="wiki" data-title="${esc(t.trim())}">${esc(t.trim())}</a>&nbsp;`);return}
+   if(c==='wiki'){openWikiPick(t=>
+     fxInsertHtml(`<a class="wiki" data-title="${esc(t)}">${esc(t)}</a>&nbsp;`));return}
    fxRestoreSel();
    if(c==='h2')document.execCommand('formatBlock',false,'h2');
    else if(c==='bold')document.execCommand('bold');
@@ -3602,8 +3685,9 @@ $('#docToolbar').onclick=e=>{
  else if(c==='table')insertHtmlAtCaret(
   '<table><tr><th>列 1</th><th>列 2</th></tr><tr><td></td><td></td></tr><tr><td></td><td></td></tr></table><p></p>');
  else if(c==='code')insertHtmlAtCaret('<pre><code>// 代码</code></pre><p></p>');
- else if(c==='wiki'){const t=prompt('链接到哪篇文档？输入标题');
-  if(t)insertHtmlAtCaret(`<a class="wiki" data-title="${esc(t.trim())}">${esc(t.trim())}</a>&nbsp;`)}
+ else if(c==='wiki'){openWikiPick(t=>{tbRestoreSel();
+   insertHtmlAtCaret(`<a class="wiki" data-title="${esc(t)}">${esc(t)}</a>&nbsp;`);
+   scheduleDocSave()});return}
  else if(c==='inkseg'){openInkSegment(null,'doc');return}
  else if(c==='undo')document.execCommand('undo');
  else if(c==='redo')document.execCommand('redo');
@@ -3707,7 +3791,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=26;
+const APP_VER=27;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
