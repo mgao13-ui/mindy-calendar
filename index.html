@@ -49,8 +49,10 @@ html[data-theme=dark] .seg button.on{background:#636366}
 .adchip:hover{background:color-mix(in srgb,var(--mut) 9%,transparent)}
 .adchip .addot{flex:none;width:13px;height:13px;border-radius:50%;box-sizing:border-box}
 .adchip .adtitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.adchip .ck{flex:none;width:13px;height:13px;border-radius:50%;box-sizing:border-box;border:1.6px solid #80868b;color:transparent;font-size:0}
-html[data-theme=dark] .adchip .ck{border-color:#9aa0a6}
+/* todo 行：空心圈描边 + 整行底色都是标签色的淡版，多标签淡渐变过渡；节日实心点不动 */
+.todochip{background:var(--todobg,transparent)}
+.todochip:hover{filter:brightness(.985)}
+.adchip .ck{flex:none;width:13px;height:13px;border-radius:50%;box-sizing:border-box;border:1.6px solid transparent;color:transparent;font-size:0;background:linear-gradient(var(--card),var(--card)) padding-box,var(--ckgrad,linear-gradient(90deg,#b8bcc0,#b8bcc0)) border-box}
 h1 .datenum.today{color:var(--red)}
 h1 .titlecircle{display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--red);color:#fff;font-size:24px;font-weight:600;line-height:1}
 h1 .lunar{font-size:14px;color:var(--mut);font-weight:400;white-space:nowrap;line-height:1}
@@ -107,8 +109,7 @@ body.splitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .wkall .chip:hover{background:color-mix(in srgb,var(--mut) 9%,transparent)}
 .wkall .chip .addot{flex:none;width:11px;height:11px;border-radius:50%;box-sizing:border-box}
 .wkall .chip .adtitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.wkall .chip .ck{flex:none;width:11px;height:11px;border-radius:50%;box-sizing:border-box;border:1.5px solid #80868b;color:transparent;font-size:0}
-html[data-theme=dark] .wkall .chip .ck{border-color:#9aa0a6}
+.wkall .chip .ck{flex:none;width:11px;height:11px;border-radius:50%;box-sizing:border-box;border:1.5px solid transparent;color:transparent;font-size:0;background:linear-gradient(var(--card),var(--card)) padding-box,var(--ckgrad,linear-gradient(90deg,#b8bcc0,#b8bcc0)) border-box}
 .mowrap{display:flex;flex-direction:column;height:100%;min-height:520px}
 .mohd{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;color:var(--mut);padding:2px 0 8px;font-weight:600}
 .mo{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:7px;background:transparent;border-radius:22px}
@@ -580,6 +581,11 @@ function evColor(e){const tags=tagsOf(e);if(tags.length)return tagColorEff(tags[
 function hexRgba(hex,a){const m=/^#?([0-9a-f]{6})$/i.exec(hex||'');if(!m)return `rgba(255,255,255,${a})`;
  const n=parseInt(m[1],16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
 const evStyle=e=>{const c=evColor(e);return `background:${hexRgba(c,.26)};border-left:3px solid ${c}`};
+/* todo 淡色：标签色（t.tags 或标题/备注里的 #标签）调淡；多标签整行+圈边淡渐变，没标签淡灰 */
+function todoStyle(t){const tags=tagsOf(t);const cols=tags.length?tags.map(tagColorEff):['#80868b'];
+ const ring=cols.map(c=>hexRgba(c,.55)).join(',');
+ const bg=cols.length>1?`linear-gradient(90deg,${cols.map(c=>hexRgba(c,.13)).join(',')})`:hexRgba(cols[0],.11);
+ return `--todobg:${bg};--ckgrad:linear-gradient(90deg,${ring})`}
 
 /* 农历：用浏览器自带中文历，廿三这种写法照 Google 日历 */
 function lunarLabel(d){
@@ -746,7 +752,7 @@ function nowLineHtml(dates,scale){
 function todoStrip(dateStr,allEvs){
  const done=(DB.todos||[]).filter(t=>t.date===dateStr&&t.done);
  const chips=(allEvs||[]).map(e=>`<button class="adchip" data-adtitle="${esc(e.title)}"><span class="addot" style="background:${evColor(e)}"></span><span class="adtitle">${esc(e.title)}</span></button>`).join('')
-  +done.map(t=>`<button class="adchip todochip" data-todotitle="${esc(t.title)}" data-tododate="${dateStr}"><span class="ck"></span><span class="adtitle">${esc(t.title)}</span></button>`).join('');
+  +done.map(t=>`<button class="adchip todochip" style="${todoStyle(t)}" data-todotitle="${esc(t.title)}" data-tododate="${dateStr}"><span class="ck"></span><span class="adtitle">${esc(t.title)}</span></button>`).join('');
  const foldBtn=`<div class="foldwrap"><button class="foldbtn${collapseEmpty?' on':''}" id="foldToggle" aria-pressed="${collapseEmpty}" title="空着的时段折起来，一天不用滑很久">${collapseEmpty?'⇕ 展开全部':'⇕ 折叠空时段'}</button></div>`;
  if(!chips)return `<div class="alldayrow"><div class="alldayinner"><div class="alldaylabel">all-day<br><button class="todoadd" data-todoadd="${dateStr}" title="加一个已完成的 todo">＋</button></div><div class="alldaychips"></div></div><div></div>${foldBtn}</div>`;
  return `<div class="alldayrow"><div class="alldayinner"><div class="alldaylabel">all-day<br><button class="todoadd" data-todoadd="${dateStr}" title="加一个已完成的 todo">＋</button></div>
@@ -785,7 +791,7 @@ function renderWeek(){
  h+=`</div><div class="wkall"><div style="text-align:right;color:var(--mut);font-size:10px;padding-right:6px">all-day<br><button class="todoadd" data-todoadd="${dstr(cur)}" title="加一个已完成的 todo">＋</button></div>`;
  days.forEach(d=>{const s=dstr(d);
   h+='<div>'+evOn(s).filter(e=>!e.start).map(e=>`<span class="chip" data-title="${esc(e.title)}" data-date="${s}"><span class="addot" style="background:${evColor(e)}"></span><span class="adtitle">${esc(e.title)}</span></span>`).join('')
-   +(DB.todos||[]).filter(t=>t.date===s&&t.done).map(t=>`<span class="chip wktodo todochip" data-todotitle="${esc(t.title)}" data-tododate="${s}"><span class="ck"></span><span class="adtitle">${esc(t.title)}</span></span>`).join('')+'</div>'});
+   +(DB.todos||[]).filter(t=>t.date===s&&t.done).map(t=>`<span class="chip wktodo todochip" style="${todoStyle(t)}" data-todotitle="${esc(t.title)}" data-tododate="${s}"><span class="ck"></span><span class="adtitle">${esc(t.title)}</span></span>`).join('')+'</div>'});
  h+=`</div><div class="tlgrid" style="height:${total}px;min-width:min(780px,100%)">${hourLines()}${nowLineHtml(days.map(dstr))}`;
  days.forEach((d,i)=>{
   h+=`<div class="daycol" style="left:calc(${GUTTER}px + (100% - ${GUTTER}px) * ${i} / 7);width:calc((100% - ${GUTTER}px) / 7)"></div>`});
