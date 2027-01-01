@@ -11,3 +11,7 @@ iPhone 日历样子 + 整页批注画布。手机 / iPad / 电脑打开同一个
 - AI 面板：朋友视角 prompt 自动带当天日程+批注，填 Gemini key 直接问
 
 启用 Pages：仓库 Settings → Pages → Deploy from branch → main / (root)。
+
+## 版本号
+
+像读书 app 的 Vxxx：`index.html` 里 `APP_VER` 是唯一版本号，顶栏徽章和设置 → 版本都显示它。**每次推送更新前把 APP_VER 加 1**，她看 V 号就知道有没有升到最新；设置里还会对比 GitHub 上的最新 V 号，没升会提示点「刷新版本」。

@@ -772,7 +772,7 @@ html[data-theme=dark] .aimodeseg button.on{background:#636366;color:#fff}
  <div class="row" style="margin-top:8px"><div class="seg" id="seg">
   <button data-v="day">Day</button><button data-v="week">Week</button><button data-v="month">Month</button><button data-v="year">Year</button>
  </div><span class="grow"></span><button id="modeBtn" title="阅读时链接和文档可直接点开；点修改后才能拖动、缩放、旋转">✏️ 修改</button><button id="docLibBtn">📚 文档库</button><span id="syncState" style="font-size:12px;color:var(--mut)"></span>
- <span id="saveState" title="编辑立刻存本机；每30秒试同步 GitHub，连不上存本机队列，联网自动上传" style="font-size:12px;color:var(--mut);white-space:nowrap;margin-left:10px"></span></div>
+ <span id="saveState" title="编辑立刻存本机；每30秒试同步 GitHub，连不上存本机队列，联网自动上传" style="font-size:12px;color:var(--mut);white-space:nowrap;margin-left:10px"></span><span id="verBadge" title="当前版本" style="font-size:11px;font-weight:700;color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:2px 8px;white-space:nowrap;margin-left:8px">V1</span></div>
 </header>
 <div id="exportMenu" role="menu" aria-label="导出当前页">
  <div class="mhead">导出当前页（带批注）</div>
@@ -863,7 +863,7 @@ html[data-theme=dark] .aimodeseg button.on{background:#636366;color:#fff}
  <button class="btn gray" onclick="closeSheets()">关</button></div>
  <p style="color:var(--mut);font-size:13px;line-height:1.6">照片不存进软件：贴 Google 相册/图片链接自动显示，YouTube 链接显示封面，Apple Music 链接变黑胶唱片点播预览。批注位置用百分比坐标，手机/iPad/电脑不跑位。</p>
  <div class="setH">版本</div>
- <p class="hint" id="verInfo">本机版本 2026-12-31</p>
+ <p class="hint" id="verInfo">本机版本 V1</p>
  <div><button class="btn" id="verRefresh">↻ 刷新版本</button></div>
  <p class="hint">清掉旧缓存、重新拉最新版。批注和 token 都存在本机/私有仓库，不会丢。</p>
 </div>
@@ -2498,12 +2498,20 @@ $('#calSync').onclick=async()=>{compatIcal();save();await syncIcal();render();re
  while(n&&!(n.nodeType===1&&n.classList&&n.classList.contains('setH'))){const nx=n.nextSibling;d.appendChild(n);n=nx}
 })})();
 $('#syncBtn').onclick=syncAll;
-/* 版本：显示本机版本 + GitHub 最新提交；刷新版本=注销 SW、清缓存、带时间戳重载 */
-(function(){const el=$('#verInfo');if(!el)return;
- fetch('https://api.github.com/repos/mgao13-ui/mindy-calendar/commits/main')
-  .then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.sha)return;
-   const d=new Date(j.commit.committer.date);
-   el.textContent='本机版本 2026-12-31 · 最新 '+j.sha.slice(0,7)+'（'+d.toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+'）'})
+/* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
+   顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
+   刷新版本=注销 SW、清缓存、带时间戳重载 */
+const APP_VER=1;
+(function(){const el=$('#verInfo'),badge=$('#verBadge');
+ if(badge)badge.textContent='V'+APP_VER;
+ if(el)el.textContent='本机版本 V'+APP_VER;
+ fetch('https://raw.githubusercontent.com/mgao13-ui/mindy-calendar/main/index.html?t='+Date.now(),{cache:'no-store'})
+  .then(r=>r.ok?r.text():null).then(t=>{if(!t)return;
+   const m=t.match(/APP_VER\s*=\s*(\d+)/);if(!m)return;
+   const latest=+m[1];
+   if(latest>APP_VER){if(el)el.textContent='本机版本 V'+APP_VER+' · 最新 V'+latest+'，点下面「刷新版本」升级';
+    if(badge){badge.textContent='V'+APP_VER+' → V'+latest;badge.title='有新版本 V'+latest+'，设置里点刷新版本'}}
+   else if(el)el.textContent='本机版本 V'+APP_VER+' · 已是最新'})
   .catch(()=>{});
  const b=$('#verRefresh');if(b)b.onclick=async()=>{b.disabled=true;b.textContent='刷新中…';
   try{if('serviceWorker' in navigator){const rs=await navigator.serviceWorker.getRegistrations();
