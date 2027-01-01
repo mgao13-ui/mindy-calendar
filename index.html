@@ -574,6 +574,18 @@ body.exporting .foldbtn,body.exporting .todoadd,body.exporting .handle{display:n
 body.exporting .el.sel{outline:none!important}
 body.exporting .view{scrollbar-width:none}
 body.exporting .view::-webkit-scrollbar{display:none}
+
+/* 导出保存方式：本机 / Drive / 系统分享 */
+#saveChooser{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:18px}
+#saveChooser.open{display:flex}
+#saveCard{background:var(--card);color:var(--tx);border-radius:22px;box-shadow:var(--shadow);width:min(420px,100%);max-height:92dvh;overflow:auto;padding:18px}
+#saveCard h2{margin:0 0 4px;font-size:19px}
+#saveCard .fname{color:var(--mut);font-size:13px;word-break:break-all;margin-bottom:12px}
+#savePreview{width:100%;max-height:300px;object-fit:contain;background:var(--card2);border-radius:14px;margin-bottom:14px}
+#saveCard .opt{display:flex;width:100%;align-items:center;gap:10px;border:.5px solid var(--line);background:var(--card2);color:var(--tx);font:inherit;font-size:15.5px;font-weight:600;text-align:left;padding:14px 15px;border-radius:15px;cursor:pointer;margin:8px 0}
+#saveCard .opt small{display:block;font-weight:400;font-size:12.5px;color:var(--mut);margin-top:2px}
+#saveCard .opt:disabled{opacity:.5}
+#saveMsg{font-size:13px;color:var(--mut);line-height:1.6;min-height:20px;margin-top:8px}
 </style></head><body>
 <header>
  <div class="row titlerow"><h1 id="title"></h1><span class="navgroup"><button class="navbtn" id="prev" aria-label="上一页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 5 8 12 14.5 19"/></svg></button><button class="navbtn" id="next" aria-label="下一页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9.5 5 16 12 9.5 19"/></svg></button></span><span class="grow"></span>
@@ -590,6 +602,15 @@ body.exporting .view::-webkit-scrollbar{display:none}
  <button data-exp="jpg">🖼 JPG 图片<span class="sub">文件小</span></button>
  <button data-exp="pdf">📄 PDF<span class="sub">打印/存档</span></button>
 </div>
+<div id="saveChooser" role="dialog" aria-label="选择保存方式"><div id="saveCard">
+ <h2>保存到哪里？</h2><div class="fname" id="saveName"></div>
+ <img id="savePreview" alt="导出预览">
+ <button class="opt" id="saveLocal">⬇️<span>本机下载<small>存到这台设备的下载文件夹</small></span></button>
+ <button class="opt" id="saveDrive">☁️<span>上传 Google Drive<small id="driveHint">传到 Drive 的「日历日记」文件夹</small></span></button>
+ <button class="opt" id="saveShare">↗️<span>系统分享<small>分享面板里选 Drive / 相册 / 微信等</small></span></button>
+ <button class="opt" id="saveCancel">✕<span>取消</span></button>
+ <div id="saveMsg"></div>
+</div></div>
 <main id="stage"><div class="view" id="view"></div><div id="canvas"></div></main>
 <nav id="bar">
  <button data-add="note">✎ 批注</button><button data-add="sticky">便利贴</button><button data-add="sticker">贴纸</button>
@@ -654,10 +675,13 @@ body.exporting .view::-webkit-scrollbar{display:none}
   <span id="ghTokenState" style="font-size:12px;color:var(--mut)"></span>
   <button class="btn gray" id="ghTokenClear" style="margin:0;padding:4px 12px;font-size:12px">清除本机 token</button></div>
  <p class="hint">token 只存这台设备的浏览器，每台设备输一次就行；之后打开页面会自动拉取/同步，不用再填。</p>
+ <label>Google Drive 导出（OAuth Client ID，只存本机；没填也能用系统分享存到 Drive）</label>
+ <input type="text" id="driveClientId" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off">
+ <p class="hint">在 Google Cloud 项目 mindy-calendar 里启用 Drive API、建 Web 应用 OAuth 客户端（来源填 https://mgao13-ui.github.io），把 Client ID 粘这里，导出就能直传 Drive。</p>
  <label>Gemini API key（AI 面板用，只存本机）</label>
  <input type="password" id="aiKey" placeholder="AIza...">
  <div><button class="btn" id="setSave">保存并同步</button>
- <button class="btn gray" id="exportBtn">导出 JSON</button>
+ <button class="btn gray" id="exportJsonBtn">导出 JSON</button>
  <button class="btn gray" onclick="closeSheets()">关</button></div>
  <p style="color:var(--mut);font-size:13px;line-height:1.6">照片不存进软件：贴 Google 相册/图片链接自动显示，YouTube 链接显示封面。批注位置用百分比坐标，手机/iPad/电脑不跑位。</p>
  <div class="setH">版本</div>
@@ -2216,7 +2240,7 @@ addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();
  const fs=[...e.dataTransfer.files].filter(f=>/\.ics$/i.test(f.name));
  if(fs.length)importIcsFiles(fs)});
-$('#exportBtn').onclick=()=>{const a=document.createElement('a');
+$('#exportJsonBtn').onclick=()=>{const a=document.createElement('a');
  const clean=JSON.parse(JSON.stringify(DB));clean.settings={repo:DB.settings.repo};
  (clean.calendars||[]).forEach(c=>delete c.url);
  a.href=URL.createObjectURL(new Blob([JSON.stringify(clean,null,2)],{type:'application/json'}));
@@ -2552,34 +2576,125 @@ function downloadBlob(blob,name){
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
  a.download=name;document.body.appendChild(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+/* canvas -> 真 PDF 文件（JPEG 嵌一页），这样 PDF 也能下载/传 Drive，不只打印 */
+function canvasToPdfBlob(canvas){
+ return new Promise(res=>{
+  canvas.toBlob(async jb=>{
+   const jpg=new Uint8Array(await jb.arrayBuffer());
+   const W=canvas.width,H=canvas.height;
+   const pw=W>=H?842:595,ph=W>=H?595:842,m=24;
+   const sc=Math.min((pw-m*2)/W,(ph-m*2)/H),iw=W*sc,ih=H*sc;
+   const x=(pw-iw)/2,y=(ph-ih)/2;
+   const enc=new TextEncoder();const parts=[];let len=0;const off=[];
+   const push=b=>{parts.push(b);len+=b.length};
+   const txt=t=>push(enc.encode(t));
+   txt('%PDF-1.4\n');
+   const obj=(n,body)=>{off[n]=len;txt(n+' 0 obj\n');body();txt('\nendobj\n')};
+   obj(1,()=>txt('<< /Type /Catalog /Pages 2 0 R >>'));
+   obj(2,()=>txt('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
+   obj(3,()=>txt(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im 4 0 R >> >> /Contents 5 0 R >>`));
+   obj(4,()=>{txt(`<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);push(jpg);txt('\nendstream')});
+   const content=`q ${iw.toFixed(1)} 0 0 ${ih.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)} cm /Im Do Q`;
+   obj(5,()=>txt(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`));
+   const xref=len;
+   txt('xref\n0 6\n0000000000 65535 f \n');
+   for(let i=1;i<=5;i++)txt(String(off[i]).padStart(10,'0')+' 00000 n \n');
+   txt(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+   res(new Blob(parts,{type:'application/pdf'}));
+  },'image/jpeg',.92)})}
+let _pendingExport=null;
 async function exportPage(kind){
  const menu=$('#exportMenu');menu.classList.remove('open');
  const btn=$('#exportBtn');btn.style.opacity='.45';btn.disabled=true;
  setSaveState('导出中…');
  try{
   const canvas=await captureStage();
-  if(kind==='pdf'){
-   const img=canvas.toDataURL('image/png');
-   const land=canvas.width>=canvas.height;
-   const w=window.open('','_blank');
-   if(!w)throw new Error('popup');
-   w.document.write('<!doctype html><title>'+exportFileName('pdf')+'</title>'
-    +'<style>@page{size:'+(land?'landscape':'portrait')+';margin:8mm}'
-    +'html,body{margin:0}img{width:100%;display:block}</style>'
-    +'<img src="'+img+'" onload="setTimeout(()=>window.print(),250)">');
-   w.document.close();
-   setSaveState('✓ PDF 打印窗口已打开，选「另存为 PDF」');
-  }else{
-   const type=kind==='jpg'?'image/jpeg':'image/png';
-   const blob=await new Promise(r=>canvas.toBlob(r,type,.92));
-   if(!blob)throw new Error('blob');
-   downloadBlob(blob,exportFileName(kind));
-   setSaveState('✓ 已导出 '+kind.toUpperCase());
-  }
+  let blob;
+  if(kind==='pdf')blob=await canvasToPdfBlob(canvas);
+  else blob=await new Promise(r=>canvas.toBlob(r,kind==='jpg'?'image/jpeg':'image/png',.92));
+  if(!blob)throw new Error('blob');
+  _pendingExport={blob,name:exportFileName(kind),kind};
+  $('#saveName').textContent=_pendingExport.name;
+  $('#savePreview').src=canvas.toDataURL('image/jpeg',.7);
+  $('#saveMsg').textContent='';
+  const hasId=!!driveClientId();
+  $('#driveHint').textContent=hasId?'传到 Drive 的「日历日记」文件夹':'还没填 Client ID，点这里看怎么开通；或用系统分享存 Drive';
+  $('#saveChooser').classList.add('open');
+  setSaveState('选保存方式');
  }catch(e){
   setSaveState('导出没成，再试一次');
-  alert('导出没成：截图库没加载上或浏览器拦了弹窗。联网后重试，PDF 要允许弹窗。');
+  alert('导出没成：截图库没加载上。联网后重试。');
  }finally{btn.style.opacity='';btn.disabled=false}}
+function driveClientId(){return (localStorage.getItem('calDriveClientId')||'').trim()}
+let _gisLoading=null,_driveToken=null;
+function loadGis(){
+ if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();
+ if(_gisLoading)return _gisLoading;
+ _gisLoading=new Promise((res,rej)=>{const sc=document.createElement('script');
+  sc.src='https://accounts.google.com/gsi/client';sc.async=true;
+  sc.onload=res;sc.onerror=()=>{_gisLoading=null;rej(new Error('gis'))};
+  document.head.appendChild(sc)});
+ return _gisLoading}
+function driveAccessToken(){
+ return new Promise(async(res,rej)=>{
+  try{await loadGis()}catch(e){rej(e);return}
+  const tc=google.accounts.oauth2.initTokenClient({
+   client_id:driveClientId(),
+   scope:'https://www.googleapis.com/auth/drive.file',
+   callback:r=>{if(r&&r.access_token){_driveToken=r.access_token;res(r.access_token)}
+    else rej(new Error('auth'))},
+   error_callback:()=>rej(new Error('auth'))});
+  tc.requestAccessToken({prompt:_driveToken?'':'consent'})})}
+async function driveUpload(blob,name){
+ const token=await driveAccessToken();
+ const H={Authorization:'Bearer '+token};
+ let folderId=null;
+ const q=encodeURIComponent("name='日历日记' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+ const lr=await fetch('https://www.googleapis.com/drive/v3/files?q='+q+'&fields=files(id)',{headers:H});
+ if(lr.ok){const j=await lr.json();if(j.files&&j.files[0])folderId=j.files[0].id}
+ if(!folderId){
+  const cr=await fetch('https://www.googleapis.com/drive/v3/files',{method:'POST',
+   headers:{...H,'Content-Type':'application/json'},
+   body:JSON.stringify({name:'日历日记',mimeType:'application/vnd.google-apps.folder'})});
+  if(!cr.ok)throw new Error('folder '+cr.status);
+  folderId=(await cr.json()).id}
+ const meta={name,parents:[folderId]};
+ const form=new FormData();
+ form.append('metadata',new Blob([JSON.stringify(meta)],{type:'application/json'}));
+ form.append('file',blob);
+ const up=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink',
+  {method:'POST',headers:H,body:form});
+ if(!up.ok)throw new Error('upload '+up.status);
+ return up.json()}
+(function(){
+ const box=$('#saveChooser');if(!box)return;
+ const msg=t=>{$('#saveMsg').textContent=t};
+ const close=()=>{box.classList.remove('open');_pendingExport=null};
+ $('#saveCancel').onclick=close;
+ box.addEventListener('click',e=>{if(e.target===box)close()});
+ $('#saveLocal').onclick=()=>{if(!_pendingExport)return;
+  downloadBlob(_pendingExport.blob,_pendingExport.name);
+  setSaveState('✓ 已下载 '+_pendingExport.name);close()};
+ $('#saveShare').onclick=async()=>{if(!_pendingExport)return;
+  const f=new File([_pendingExport.blob],_pendingExport.name,{type:_pendingExport.blob.type});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+   try{await navigator.share({files:[f],title:_pendingExport.name});close()}
+   catch(e){if(e.name!=='AbortError')msg('分享没成，试试本机下载')}
+  }else msg('这台设备浏览器不支持文件分享，用本机下载或 Drive 直传')};
+ $('#saveDrive').onclick=async()=>{if(!_pendingExport)return;
+  if(!driveClientId()){
+   msg('直传 Drive 还差一步：设置 → 同步/AI 里填 Google OAuth Client ID（项目 mindy-calendar 启用 Drive API 后建 Web 客户端）。现在可以先用上面的「系统分享」，在分享面板里选 Drive 一样能存进去。');
+   return}
+  const b=$('#saveDrive');b.disabled=true;msg('上传中…第一次会弹 Google 授权');
+  try{const r=await driveUpload(_pendingExport.blob,_pendingExport.name);
+   setSaveState('✓ 已上传 Drive');msg('✓ 已传到 Drive「日历日记」文件夹');
+   setTimeout(close,900);
+  }catch(e){msg('上传没成（'+e.message+'），检查 Client ID 和 Drive API 是否启用，或用系统分享')}
+  finally{b.disabled=false}};
+ const inp=$('#driveClientId');
+ if(inp){inp.value=driveClientId();
+  inp.addEventListener('input',()=>localStorage.setItem('calDriveClientId',inp.value.trim()))}
+})();
 (function(){
  const btn=$('#exportBtn'),menu=$('#exportMenu');if(!btn||!menu)return;
  btn.onclick=e=>{e.stopPropagation();
