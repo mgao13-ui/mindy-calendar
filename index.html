@@ -659,7 +659,7 @@ function renderCanvas(){
   if(el.type==='sticky')inner=`<div class="body sticky ${el.font||'hand'}" style="font-size:${el.fs||17}px;background:${el.bg||'#fff6c7'}">${esc(el.text)}</div>`;
   else if(el.type==='ink')inner=`<div class="inkwrap paper-${el.paper||'cream'}"><img src="${el.img}" alt="手写"></div>`;
   else if(el.type==='doc')inner=`<div class="docchip">📄 ${esc(el.text)}</div>`;
-  else if(el.type==='link')inner=linkHtml(el.text);
+  else if(el.type==='link')inner=linkHtml(el);
   else if(el.type==='sticker')inner=`<div class="body" style="font-size:${el.fs||40}px">${esc(el.text)}</div>`;
   else inner=`<div class="body ${el.type==='vert'?'vert':''} ${el.font===undefined?'hand':el.font}" style="font-size:${el.fs||19}px;color:${el.color||'#fff'}">${esc(el.text)}</div>`;
   n.innerHTML=inner+'<div class="handle"></div>';
@@ -669,14 +669,39 @@ function renderCanvas(){
     selId=el.id;renderCanvas()});
  });
 }
-function linkHtml(t){
- const yt=t.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{6,})/);
- if(yt)return `<img src="https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg" alt="">`;
- if(/\.(png|jpe?g|gif|webp)(\?|$)/i.test(t)||t.includes('googleusercontent.com'))
-   return `<img src="${esc(t)}" alt="">`;
- if(t.includes('photos.google.com')||t.includes('photos.app.goo.gl'))
-   return `<a class="linkchip" href="${esc(t)}" target="_blank">🖼 Google 相册</a>`;
- return `<a class="linkchip" href="${esc(t)}" target="_blank">🔗 ${esc(t.slice(0,40))}</a>`;
+function linkHtml(el){
+ const t=(el.text||'').trim();
+ const yt=t.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{6,})/);
+ if(yt)return `<a href="${esc(t)}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg" alt="YouTube"></a>`;
+ if(/\.(png|jpe?g|gif|webp|avif|svg|bmp)(\?|#|$)/i.test(t)||/googleusercontent\.com\//.test(t))
+   return `<a href="${esc(t)}" target="_blank" rel="noopener"><img src="${esc(t)}" alt=""></a>`;
+ if(/photos\.google\.com|photos\.app\.goo\.gl/.test(t)){
+   if(el.imgUrl)return `<a href="${esc(t)}" target="_blank" rel="noopener"><img src="${esc(el.imgUrl)}" alt="Google 相册"></a>`;
+   resolvePhotos(el);
+   return `<a class="linkchip" href="${esc(t)}" target="_blank" rel="noopener">🖼 Google 相册${el._gpFail?'（点开看）':' · 加载中…'}</a>`}
+ let host=t;try{host=new URL(t).hostname.replace(/^www\./,'')}catch(e){}
+ return `<a class="linkchip" href="${esc(t)}" target="_blank" rel="noopener">🔗 ${esc(host)}</a>`;
+}
+/* Google 相册分享链接本身不是图片：借和 iCal 同一条代理链抓分享页，
+   从页面里提取 lh3.googleusercontent.com 的直链图，存回元素里以后直接显示。
+   相册链接只取第一张；解析不到就保留可点开的 chip。 */
+async function resolvePhotos(el){
+ if(el._gpBusy||el.imgUrl)return;el._gpBusy=true;
+ const routes=['https://corsproxy.link/?','https://corsproxy.site/?',
+  'https://api.allorigins.win/raw?url=','https://api.codetabs.com/v1/proxy/?quest='];
+ for(const p of routes){
+  try{
+   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),15000);
+   let res;try{res=await fetch(p+encodeURIComponent(el.text.trim()),{signal:ctl.signal})}
+   finally{clearTimeout(timer)}
+   if(!res.ok)continue;
+   const html=(await res.text()).replace(/\\u003d/g,'=').replace(/\\u0026/g,'&').replace(/\\\//g,'/');
+   const m=html.match(/https:\/\/lh3\.googleusercontent\.com\/pw\/[A-Za-z0-9\-_=]+/)
+        ||html.match(/property="og:image" content="([^"]+)"/);
+   if(m){el.imgUrl=m[1]||m[0];el.imgUrl=el.imgUrl.split('=')[0]+'=w1200';
+    delete el._gpFail;el._gpBusy=false;save();renderCanvas();return}
+  }catch(e){}}
+ el._gpBusy=false;el._gpFail=true;renderCanvas();
 }
 function dragify(n,el){
  let sx,sy,ox,oy,moved,resize=false;
