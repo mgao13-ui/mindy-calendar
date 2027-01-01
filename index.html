@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>日历日记</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
 <link rel="apple-touch-icon" sizes="180x180" href="icon.svg?v=4">
@@ -365,7 +365,7 @@ body.editing #modeBtn{background:var(--blue);color:#fff}
 .sheethead h2{margin:0}
 .backbtn{flex:none;background:var(--card2);color:var(--acc1);border:0;border-radius:999px;padding:9px 16px 9px 12px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;min-height:44px}
 .backbtn:active{opacity:.7}
-.sheet input[type=text],.sheet input[type=url],.sheet input[type=password],.sheet textarea{width:100%;background:var(--bg);border:0;border-radius:16px;color:var(--tx);padding:12px;font-size:15px;margin:5px 0;outline:none}
+.sheet input[type=text],.sheet input[type=url],.sheet input[type=password],.sheet textarea{width:100%;background:var(--bg);border:0;border-radius:16px;color:var(--tx);padding:12px;font-size:16px;margin:5px 0;outline:none}
 .sheet textarea{min-height:110px;font-family:"MindyHand","PingFang SC",cursive;font-size:19px}
 .btn{background:var(--blue);color:#fff;border:0;border-radius:16px;padding:11px 18px;font-size:15px;font-weight:600;cursor:pointer;margin:6px 6px 0 0}
 .btn.gray{background:var(--card2);color:var(--tx)}.btn.red{background:var(--danger)}
@@ -3700,7 +3700,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=23;
+const APP_VER=24;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
