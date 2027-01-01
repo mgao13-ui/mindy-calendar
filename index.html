@@ -751,7 +751,7 @@ body.editing .weekwrap .fx-left:empty{width:56px;max-width:56px}
    超出分隔线的部分照旧被遮住，拉线 reveal。右边框也加宽。 */
 .daywrap .fx-up:not(:empty),.daywrap .fx-down:not(:empty){
  width:max(calc(100cqw - 25px*var(--splitL,1)),min(460px,calc(100vw - 96px)))}
-.daywrap .fx-right:not(:empty){width:max-content;max-width:min(760px,calc(100vw - 96px))}
+.daywrap .fx-right:not(:empty){width:max-content;max-width:min(340px,calc(100vw - 96px))} /* JS 再按分隔线封顶，见 fxPushSpacing */
 .adchip .fx-up:not(:empty),.adchip .fx-down:not(:empty){
  width:max(calc(100cqw - 35px),min(360px,calc(100vw - 96px)))}
 /* 写了字的框垫一层淡淡的底，万一压到小时线/日程条边，字也读得清 */
@@ -762,20 +762,19 @@ body.editing .weekwrap .fx-left:empty{width:56px;max-width:56px}
 @media(max-width:640px){
  .daywrap .ev.ncol1{min-width:min(320px,calc(100vw - 84px))}
  .daywrap .evpoint .plabel{max-width:min(300px,calc(100vw - 92px))}
- .daywrap .fx-right:not(:empty){width:max-content;max-width:calc(100vw - 72px)}
+ .daywrap .fx-right:not(:empty){width:max-content;max-width:min(340px,calc(100vw - 72px))}
 }
 .fx-up{left:0;bottom:calc(100% + 4px)}
 .fx-down{left:0;top:calc(100% + 4px)}
 .fx-left{right:calc(100% + 6px);top:0;width:180px;max-width:180px;text-align:right}
 .fx-right{left:calc(100% + 6px);top:0}
-/* V31 右边框不默认折叠/裁切：按文字本身宽度展开成一行（有地方就用地方，
-   可探过分隔线盖在右边空位上完整显示），只有快到屏幕右缘才折行；
-   JS 再按舞台右缘给每个右框封顶，折行后高度照旧把下面日程往下推。
-   分隔线拉到默认位置左侧（body.splitcovered）时恢复遮盖，右框随左边一起被盖住。 */
-.fx-right:not(:empty){width:max-content;max-width:min(760px,calc(100vw - 96px))}
-body:not(.splitcovered) .fxrhost{z-index:18!important}
+/* V33 分隔线就是界：右边框只能在分隔线左边展开，绝不探进右边文档区。
+   宽度按文字展开、到分隔线为止封顶（JS 按线位置算，见 fxPushSpacing），
+   超出的文字在框内折行、框高把下面日程往下推；拖线时实时重算——
+   线往右拉框变宽少折行，往左拉折行变高。宿主不再抬到文档之上。 */
+.fx-right:not(:empty){width:max-content;max-width:min(340px,calc(100vw - 96px))}
 .weekwrap .fx-left{width:100px;max-width:100px}
-/* 右框完整显示（V31），不再到中间线为止被遮住 */
+/* 右框到分隔线为止折行（V33），不进右边文档区 */
 .ev{overflow:visible}
 .evmain{overflow:visible;height:100%;border-radius:inherit} /* 标题四框要探出块外，不能裁 */
 .tline{display:flex;align-items:baseline;gap:6px;min-width:0}
@@ -2592,7 +2591,10 @@ function gpImgFail(id){
   renderCanvas();return}}
 /* 分隔线拖动中实时刷新画布：每个元素按所在栏缩放、横坐标换算到新分栏，
    只写 left/transform 不重渲染，拉线跟手；钉住的元素由 positionAnchors 对齐 */
+let _fxCapRaf=0;
 function refreshPaneScale(){try{
+ /* 拖分隔线时右框按新线位置重新封顶折行（rAF 合并，不每帧全量量） */
+ if(!_fxCapRaf&&document.querySelector('#view .fx-right'))_fxCapRaf=requestAnimationFrame(()=>{_fxCapRaf=0;try{fxPushSpacing()}catch(e){}});
  if(els().some(e=>e.anchor))positionAnchors();
  const byId={};$$('#canvas .el').forEach(n=>byId[n.dataset.id]=n);
  const p=paneScales(),box=contentBox();
@@ -2991,14 +2993,18 @@ async function fxAddFiles(fileList){const files=[...fileList];if(!files.length)r
    往下推；时间轴总高跟着长。周视图只推同一天那一列。all-day chip
    用 margin 把行距撑开。 */
 function fxPushSpacing(){
- /* V31 右边框完整显示：宿主抬到右边文档之上（分隔线拉到默认左侧时由
-    body.splitcovered 取消，恢复遮盖）；宽度按文字展开，只在舞台右缘封顶折行 */
+ /* V33 分隔线就是界：右边框宽度封顶到分隔线（线前留 8px），超长在框内
+    折行，绝不展开进右边文档区；拖线时 refreshPaneScale 会再调本函数重算。
+    all-day 行没有分隔线、手机周视图文档收起时，封顶到舞台右缘。 */
  const stageEl=$('#stage');
  if(stageEl){const sr=stageEl.getBoundingClientRect();
-  $$('#view .fx-right').forEach(n=>{if(!n.textContent.trim())return;
-   const host=n.closest('.ev,.evpoint,.adchip,.chip');if(host)host.classList.add('fxrhost');
+  $$('#view .fx-right').forEach(n=>{
+   const wrap=n.closest('.daywrap,.weekwrap');
+   const refl=wrap?wrap.querySelector(':scope > .reflect'):null;
+   const rr=refl?refl.getBoundingClientRect():null;
+   const bound=(rr&&rr.width>0)?rr.left:sr.right;
    const r=n.getBoundingClientRect();
-   const avail=Math.max(140,Math.floor(sr.right-r.left-10));
+   const avail=Math.max(48,Math.floor(bound-r.left-8));
    n.style.maxWidth='min('+avail+'px,calc(100vw - 24px))'})}
  $$('#view .adchip,#view .wkall .chip').forEach(chip=>{
   chip.style.marginTop='';chip.style.marginBottom='';
@@ -3916,7 +3922,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=32;
+const APP_VER=33;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
