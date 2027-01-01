@@ -2775,7 +2775,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=7;
+const APP_VER=8;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
@@ -3417,7 +3417,38 @@ function exportFileName(ext){
  const v={day:'日',week:'周',month:'月',year:'年'}[view]||view;
  let d=dstr(cur);if(view==='month')d=d.slice(0,7);if(view==='year')d=d.slice(0,4);
  return `日历日记-${d}-${v}视图.${ext}`}
-async function captureStage(){
+/* html2canvas 1.4.1 不认识 color-mix()/color()/oklch() 等新式颜色，
+   页面里到处是 color-mix，computed style 里会变成 color(srgb ...)，一解析就抛
+   "unsupported color function"，PNG/JPG/PDF 三个一起挂（V2 打包截图库没解决这个）。
+   截之前在克隆里把每个元素的颜色类 computed 值换算成普通 rgba() 再喂给它。 */
+const _rgbaCache=new Map();
+let _rgbaCtx=null;
+function cssColorToRgba(v){
+ if(_rgbaCache.has(v))return _rgbaCache.get(v);
+ let out=v;
+ const m=v.match(/^color\(\s*(?:srgb|display-p3|a98-rgb|prophoto-rgb|rec2020)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+%?))?\s*\)$/);
+ if(m){const a=m[4]==null?1:(m[4].endsWith('%')?parseFloat(m[4])/100:parseFloat(m[4]));
+  out=`rgba(${Math.round(m[1]*255)},${Math.round(m[2]*255)},${Math.round(m[3]*255)},${a})`}
+ else{ /* oklch/lab/lch 等：画 1px 读回像素 */
+  try{if(!_rgbaCtx)_rgbaCtx=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+   _rgbaCtx.clearRect(0,0,1,1);_rgbaCtx.fillStyle='#000';_rgbaCtx.fillStyle=v;
+   _rgbaCtx.fillRect(0,0,1,1);const d=_rgbaCtx.getImageData(0,0,1,1).data;
+   out=`rgba(${d[0]},${d[1]},${d[2]},${(d[3]/255).toFixed(3)})`}catch(_){out='rgba(0,0,0,0)'}}
+ _rgbaCache.set(v,out);return out}
+const _badColorRe=/(?:color|oklch|oklab|lab|lch|hwb)\([^)]*\)/g;
+function sanitizeCloneColors(doc){
+ const view=doc.defaultView;if(!view)return;
+ const props=['color','background-color','background-image','border-top-color','border-right-color',
+  'border-bottom-color','border-left-color','outline-color','box-shadow','text-shadow',
+  'text-decoration-color','caret-color','column-rule-color','fill','stroke'];
+ doc.querySelectorAll('#stage,#stage *').forEach(el=>{
+  let cs;try{cs=view.getComputedStyle(el)}catch(_){return}
+  for(const prop of props){
+   const val=cs.getPropertyValue(prop);
+   if(!val||!/color\(|oklch|oklab|\blab\(|\blch\(|\bhwb\(/.test(val))continue;
+   const fixed=val.replace(_badColorRe,tok=>cssColorToRgba(tok));
+   try{el.style.setProperty(prop,fixed,'important')}catch(_){}}})}
+async function captureStage(stripImages){
  const h2c=await loadHtml2Canvas();
  const stage=$('#stage'),viewEl=$('#view');
  const fullH=Math.max(viewEl.scrollHeight,stage.clientHeight);
@@ -3426,17 +3457,23 @@ async function captureStage(){
  document.body.classList.add('exporting');
  stage.style.height=fullH+'px';viewEl.style.height=fullH+'px';
  viewEl.style.overflow='visible';viewEl.scrollTop=0;sizeCanvas();
- const bg=getComputedStyle(document.body).backgroundColor;
- const opts={backgroundColor:bg,scale:Math.min(2,window.devicePixelRatio||1),
+ const bg=cssColorToRgba(getComputedStyle(document.body).backgroundColor);
+ /* 画布面积封顶，避免超长页在 iPad 上超限直接出空图 */
+ let scale=Math.min(2,window.devicePixelRatio||1);
+ const maxPx=16000000,area=stage.scrollWidth*fullH*scale*scale;
+ if(area>maxPx)scale*=Math.sqrt(maxPx/area);
+ const opts={backgroundColor:bg,scale,allowTaint:false,
   useCORS:true,logging:false,width:stage.scrollWidth,height:fullH,
-  windowWidth:document.documentElement.clientWidth,windowHeight:fullH+220};
- try{
-  try{return await h2c(stage,opts)}
-  catch(e){ /* 跨域图片污染画布时：克隆里去掉外链图片再截 */
-   return await h2c(stage,{...opts,onclone:doc=>{
-    doc.querySelectorAll('#stage img').forEach(im=>{
-     try{if(new URL(im.src).origin!==location.origin)im.remove()}catch(_){im.remove()}})}})}
- }finally{
+  windowWidth:document.documentElement.clientWidth,windowHeight:fullH+220,
+  onclone:doc=>{
+   sanitizeCloneColors(doc);
+   doc.querySelectorAll('#stage img').forEach(im=>{
+    let cross=false;try{cross=new URL(im.src).origin!==location.origin}catch(_){cross=true}
+    if(!cross)return;
+    if(stripImages)im.remove();
+    else im.crossOrigin='anonymous'})}};
+ try{return await h2c(stage,opts)}
+ finally{
   document.body.classList.remove('exporting');
   stage.style.height=keep.stageH;viewEl.style.height=keep.viewH;
   viewEl.style.overflow=keep.viewOv;viewEl.scrollTop=keep.scroll;sizeCanvas()}}
@@ -3476,11 +3513,14 @@ async function exportPage(kind){
  const btn=$('#exportBtn');btn.style.opacity='.45';btn.disabled=true;
  setSaveState('导出中…');
  try{
-  const canvas=await captureStage();
-  let blob;
-  if(kind==='pdf')blob=await canvasToPdfBlob(canvas);
-  else blob=await new Promise(r=>canvas.toBlob(r,kind==='jpg'?'image/jpeg':'image/png',.92));
-  if(!blob)throw new Error('blob');
+  const makeBlob=async canvas=>{
+   const b=kind==='pdf'?await canvasToPdfBlob(canvas)
+    :await new Promise(r=>canvas.toBlob(r,kind==='jpg'?'image/jpeg':'image/png',.92));
+   if(!b)throw new Error('blob');return b};
+  let canvas,blob;
+  try{canvas=await captureStage(false);blob=await makeBlob(canvas)}
+  catch(e){ /* 跨域图片污染画布（toBlob 抛 SecurityError）时去掉外链图再截，文字批注照样完整 */
+   canvas=await captureStage(true);blob=await makeBlob(canvas)}
   _pendingExport={blob,name:exportFileName(kind),kind};
   $('#saveName').textContent=_pendingExport.name;
   $('#savePreview').src=canvas.toDataURL('image/jpeg',.7);
