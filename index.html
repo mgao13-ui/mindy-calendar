@@ -349,9 +349,7 @@ html[data-theme=dark] .switch span{background:#39393d}
 .docchips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .docchipbtn{background:var(--card);color:var(--tx);border:0;border-radius:999px;padding:7px 14px;font-size:13.5px;cursor:pointer}
 .docchipbtn.on{background:var(--acc2);color:#fff;font-weight:600}
-.tplgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 6px}
-.tplcard{background:var(--card);border:0;border-radius:22px;padding:18px 16px;text-align:left;cursor:pointer;color:var(--tx);box-shadow:var(--shadow);font-family:inherit}
-.tplcard .ic{font-size:24px}.tplcard .tn{font-size:16px;font-weight:650;margin:8px 0 4px}.tplcard .td{font-size:12.5px;color:var(--mut);line-height:1.5}
+.newdocbtn{background:var(--acc2);border:0;border-radius:999px;padding:10px 20px;margin:14px 0 6px;cursor:pointer;color:#fff;box-shadow:var(--shadow);font-family:inherit;font-size:15px;font-weight:650}
 .docgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin:10px 0 22px}
 .doccard{background:var(--card);border-radius:22px;padding:16px;cursor:pointer;box-shadow:var(--shadow);position:relative;min-height:118px}
 .doccard .ct{font-size:16.5px;font-weight:650;line-height:1.35;padding-right:30px;word-break:break-word}
@@ -418,8 +416,7 @@ html[data-theme=dark] .switch span{background:#39393d}
 #backlinks{border-top:.5px solid var(--line);padding:16px 2px 40px}
 #backlinks h4{margin:0 0 10px;font-size:14px;color:var(--mut)}
 #backlinks button{display:block;background:var(--card2);border:0;color:var(--tx);border-radius:14px;padding:10px 14px;margin:7px 0;cursor:pointer;font-size:14.5px;font-family:inherit;text-align:left;width:100%}
-@media(max-width:640px){.tplgrid{grid-template-columns:1fr 1fr 1fr;gap:8px}.tplcard{padding:13px 11px}.tplcard .td{display:none}
- .docgrid{grid-template-columns:1fr 1fr;gap:9px}.doccard{padding:13px;min-height:104px}#docTitleInput{font-size:25px}}
+@media(max-width:640px){.docgrid{grid-template-columns:1fr 1fr;gap:9px}.doccard{padding:13px;min-height:104px}#docTitleInput{font-size:25px}}
 @media print{body>*{display:none!important}#docpage{display:block!important;position:static;overflow:visible}
  #docpage .noprint{display:none!important}#docBody{min-height:0}}
 
@@ -746,11 +743,7 @@ body.exporting .view::-webkit-scrollbar{display:none}
  <div class="crumbs" id="libCrumbs"></div>
  <input type="text" id="docSearch" placeholder="搜索标题、正文、文件夹…">
  <div class="docchips" id="folderChips"></div>
- <div class="tplgrid">
-  <button class="tplcard" data-tpl="blank"><div class="ic">📄</div><div class="tn">空白文档</div><div class="td">从一张白纸开始写</div></button>
-  <button class="tplcard" data-tpl="session"><div class="ic">🗒️</div><div class="tn">Session Note</div><div class="td">日期 · 重点 · 记录 · 下一步</div></button>
-  <button class="tplcard" data-tpl="collect"><div class="ic">✨</div><div class="tn">典藏页</div><div class="td">把值得留下的收进来</div></button>
- </div>
+ <button class="newdocbtn" id="newDocBtn">＋ 新建文档</button>
  <div id="docList"></div>
 </div></div>
 <div id="docMenu"></div>
@@ -1617,14 +1610,9 @@ const fmtTs=ts=>{const t=new Date(ts);return`${t.getFullYear()}-${pad(t.getMonth
 const stripMd=s=>String(s||'').replace(/```[\s\S]*?```/g,' ')
  .replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g,'$1').replace(/[#>*`\-=|[\]()!]/g,' ')
  .replace(/\s+/g,' ').trim();
-function createDoc(tpl,parentId){const now=Date.now(),today=dstr(new Date());
- const T={blank:{title:'未命名',folder:'',content:''},
-  session:{title:'Session Note '+today,folder:'Session',
-   content:`## 日期\n${today}\n\n## 重点\n- \n\n## 记录\n\n\n## 下一步\n- [ ] `},
-  collect:{title:'典藏 · '+today,folder:'典藏',
-   content:`> [!tip] 为什么收进来\n> \n\n## 内容\n\n\n## 我的话\n`}}[tpl]||{title:'未命名',folder:'',content:''};
- const d={id:'d'+now,title:T.title,folder:parentId?'':T.folder,parentId:parentId||null,
-  content:T.content,createdAt:now,updatedAt:now,canvas:''};
+function createDoc(tpl,parentId){const now=Date.now();
+ const d={id:'d'+now,title:'未命名',folder:'',parentId:parentId||null,
+  content:'',createdAt:now,updatedAt:now,canvas:''};
  DB.docs[d.id]=d;save();return d}
 function deleteDoc(d){if(!confirm('删除「'+d.title+'」？'))return;
  DB.docDeleted[d.id]=Date.now();delete DB.docs[d.id];
@@ -1862,8 +1850,8 @@ $('#folderChips').onclick=e=>{const b=e.target.closest('[data-folder]');
  if(b){libFolder=b.dataset.folder;libParent=null;renderDocLib()}};
 $('#libCrumbs').onclick=e=>{const b=e.target.closest('[data-crumb]');
  if(b){libParent=b.dataset.crumb||null;renderDocLib()}};
-$$('#doclib [data-tpl]').forEach(b=>b.onclick=()=>{
- const d=createDoc(b.dataset.tpl,libParent);openDoc(d.id,true)});
+$('#newDocBtn').onclick=()=>{
+ const d=createDoc('blank',libParent);openDoc(d.id,true)};
 
 /* ---- 文档编辑器 ---- */
 let docId=null,docEditing=false,docSaveTimer=null,docDraftTimer=null;
