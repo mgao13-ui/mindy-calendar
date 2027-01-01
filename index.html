@@ -45,7 +45,7 @@ html[data-theme=dark] .seg button.on{background:#636366}
 .titlerow h1>*{display:inline-flex;align-items:center;line-height:1}
 .navgroup{display:flex;align-items:center;gap:0;flex:none;height:44px}
 .navgroup .navbtn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:44px;padding:0;line-height:0}
-#stage{position:relative;margin:10px 14px 14px;flex:1;min-height:0;display:flex}
+#stage{position:relative;margin:10px 14px 14px;flex:1;min-height:0;display:flex;overflow:hidden}
 .view{position:relative;flex:1;min-width:0;background:var(--card);border-radius:28px;box-shadow:var(--shadow);padding:14px 12px 84px;overflow:auto}
 /* all-day 行照截图：左侧 all-day 标签，右侧每行彩色圆点/圆圈 + 纯文字标题，
    不用全宽色条；下方一条细分隔线 */
@@ -159,7 +159,7 @@ body.splitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .yr .mini i{font-style:normal;cursor:pointer;padding:2px;border-radius:50%}
 .yr .mini .dim{color:var(--mut)}
 .yr .mini .todaynum{width:26px;height:26px;margin:auto}
-#canvas{position:absolute;inset:0;pointer-events:none;z-index:20}
+#canvas{position:absolute;left:0;top:0;pointer-events:none;z-index:20;transform-origin:0 0}
 .el{position:absolute;pointer-events:auto;cursor:grab;touch-action:none;user-select:none;max-width:70%}
 .el:active{cursor:grabbing}.el .body{white-space:pre-wrap;word-break:break-word;line-height:1.35}
 /* 她的字体：fonts/*.css 里是子集 woff2，第一次用到才加载 */
@@ -1037,7 +1037,7 @@ function ghQueueClear(){localStorage.removeItem(GH_QUEUE_KEY)}
 function ghOfflineState(){setSaveState(navigator.onLine===false?'● 离线 · 已存本机，联网自动上传':'● 已存本机 · 待上传，30秒后重试')}
 function ghPayloadObj(){const priv=normGhRepo(DB.settings.repo)!=='mgao13-ui/mindy-calendar';
  return{canvases:DB.canvases,elDeleted:DB.elDeleted||{},docs:DB.docs,docDeleted:DB.docDeleted||{},
- todos:DB.todos||[],evOverrides:DB.evOverrides||{},calDeleted:DB.calDeleted||[],
+ todos:DB.todos||[],evOverrides:DB.evOverrides||{},calDeleted:DB.calDeleted||[],splitRatios:DB.splitRatios||{},splitTs:DB.splitTs||0,posV2:DB.posV2||{},
  calendars:(DB.calendars||[]).map(c=>({id:c.id,name:c.name,color:c.color,colorManual:!!c.colorManual,colorSource:c.colorSource||'',enabled:c.enabled!==false,...(priv&&c.url?{url:c.url}:{})}))}}
 const ghPayloadStr=()=>JSON.stringify(ghPayloadObj());
 ghLastPayload=ghPayloadStr();
@@ -1135,18 +1135,24 @@ function lunarLabel(d){
 /* 左右分栏比例：中间线可拖，时间轴和右侧画布区等比例缩放。
    按视图（day/week）× 屏幕档（phone/tablet/desktop）分别记在本机，
    手机默认时间轴占多一点，桌面给右侧留多一点；双击分隔线恢复默认。 */
-const SPLIT_DEFAULTS={'day-phone':64,'day-tablet':56,'day-desktop':54,
- 'week-phone':68,'week-tablet':72,'week-desktop':74};
+const SPLIT_DEFAULTS={day:56,week:72};
 const splitBucket=()=>innerWidth<=640?'phone':innerWidth<=1100?'tablet':'desktop';
-const splitKey=()=>view+'-'+splitBucket();
-function splitRatios(){try{return JSON.parse(localStorage.getItem('calSplitRatios')||'{}')}catch(e){return{}}}
+/* 分栏比例只按视图、随数据同步：每台设备/横竖屏分隔线在同一百分比，
+   右侧元素才不会在这台在右边、那台压到时间轴上。
+   旧版按设备档存 localStorage，迁移进来但时间戳给最小，远端真值优先。 */
+DB.splitRatios=DB.splitRatios||{};DB.splitTs=DB.splitTs||0;
+if(!Object.keys(DB.splitRatios).length){try{
+ const old=JSON.parse(localStorage.getItem('calSplitRatios')||'{}');
+ ['day','week'].forEach(v=>{const r=old[v+'-'+splitBucket()]||old[v+'-desktop']||old[v+'-tablet']||old[v+'-phone'];
+  if(r)DB.splitRatios[v]=r});
+ if(Object.keys(DB.splitRatios).length)DB.splitTs=1}catch(e){}}
 function applySplit(){
  if(view!=='day'&&view!=='week')return;
- const r=splitRatios()[splitKey()]||SPLIT_DEFAULTS[splitKey()]||54;
+ const r=(DB.splitRatios||{})[view]||SPLIT_DEFAULTS[view]||54;
  document.documentElement.style.setProperty('--split',r+'%');
 }
-function saveSplit(r){const all=splitRatios();all[splitKey()]=Math.round(r*10)/10;
- localStorage.setItem('calSplitRatios',JSON.stringify(all))}
+function saveSplit(r){DB.splitRatios=DB.splitRatios||{};
+ DB.splitRatios[view]=Math.round(r*10)/10;DB.splitTs=Date.now();save()}
 const splitDivHtml=()=>`<div class="splitdiv" data-splitdiv role="separator" aria-orientation="vertical" aria-label="拖动调整左右宽度，双击恢复默认" tabindex="0" title="拖动调整左右宽度"><span class="grip"></span></div>`;
 function bindSplit(){
  applySplit();
@@ -1172,8 +1178,8 @@ function bindSplit(){
  div.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();startDrag(e.clientX)});
  div.addEventListener('mousedown',e=>{e.preventDefault();e.stopPropagation()});
  div.addEventListener('touchstart',e=>{e.stopPropagation()},{passive:true});
- div.addEventListener('dblclick',()=>{const all=splitRatios();delete all[splitKey()];
-  localStorage.setItem('calSplitRatios',JSON.stringify(all));applySplit()});
+ div.addEventListener('dblclick',()=>{if(DB.splitRatios)delete DB.splitRatios[view];
+  DB.splitTs=Date.now();save();applySplit()});
  div.addEventListener('keydown',e=>{
   if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();
   const curR=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--split'))||54;
@@ -1430,7 +1436,7 @@ function openEvent(e){curEv=e;if(window._aiReady)closeAiPanel(true);closeSheets(
  $('#evToNote').style.display=e.note?'':'none';
  $('#evEditForm').classList.remove('open');applyEvMode();
  $('#evSheet').classList.add('open');$('#scrim').classList.add('open')}
-$('#evToNote').onclick=()=>{if(curEv&&curEv.note){addEl({type:'note',text:curEv.note,x:54,y:20,font:'hand',color:'#fff',fs:18});closeSheets()}};
+$('#evToNote').onclick=()=>{if(curEv&&curEv.note){addEl({type:'note',text:curEv.note,x:54,y:8,font:'hand',color:'#fff',fs:18});closeSheets()}};
 async function copyText(t,btn){let ok=false;
  try{await navigator.clipboard.writeText(t);ok=true}catch(e){
   const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';
@@ -1503,7 +1509,7 @@ function renderNotesPanel(){const p=$('#notesPanel');if(!p)return;
    <div class="npsrc">${esc(evWhen(e))}<br><b>${esc(e.title)}</b></div></div></div>`).join('')
   :`<div class="npempty">${label}的日程都没有备注。<br>备注写在 3x3 / Google 日历里，同步过来就会汇总到这里。</div>`;
  $$('#notesList [data-npnote]').forEach(btn=>btn.onclick=()=>{const e=list[+btn.dataset.npnote];
-  if(e){addEl({type:'note',text:e.note.trim(),x:56,y:14+(+btn.dataset.npnote%6)*10,font:'hand',color:'#fff',fs:17});
+  if(e){addEl({type:'note',text:e.note.trim(),x:56,y:6+(+btn.dataset.npnote%6)*4,font:'hand',color:'#fff',fs:17});
    const o=btn.textContent;btn.textContent='已贴到页面 ✓';setTimeout(()=>btn.textContent=o,1400)}});
  $$('#notesList [data-npcopy]').forEach(btn=>btn.onclick=()=>{const e=list[+btn.dataset.npcopy];
   if(e)copyText(e.note.trim(),btn)})}
@@ -1525,13 +1531,14 @@ function clampEl(el,n){let changed=false;const set=(k,v)=>{if(el[k]!==v){el[k]=v
  if(el.fs!=null)set('fs',clampNum(el.fs,11,64));
  if(el.rot!=null)set('rot',clampNum(el.rot,-45,45));
  if(el.type==='ink')set('w',clampNum(el.w||26,8,92));
- const stage=$('#stage').getBoundingClientRect();
+ const box=contentBox();
  let wPct=8,hPct=4;
- if(n&&stage.width>0){wPct=n.offsetWidth/stage.width*100;hPct=n.offsetHeight/stage.height*100}
+ if(n){wPct=n.offsetWidth/box.w*100;hPct=n.offsetHeight/box.h*100}
  if(el.type==='ink'&&el.w>100-el.x&&100-el.x>=8)set('w',100-el.x);
- set('x',clampNum(el.x||0,0,Math.max(0,100-wPct)));
- set('y',clampNum(el.y||0,0,Math.max(0,100-hPct)));
- if(n){n.style.left=el.x+'%';n.style.top=el.y+'%';
+ /* x/y 只做视觉钳位不写回：元素像素大小各设备不同，写回会把位置改漂移并同步出去 */
+ const vx=clampNum(el.x||0,0,Math.max(0,100-wPct));
+ const vy=clampNum(el.y||0,0,Math.max(0,100-hPct));
+ if(n){n.style.left=vx+'%';n.style.top=vy+'%';
   if(el.type==='ink')n.style.width=el.w+'%';
   n.style.transform=`rotate(${el.rot||0}deg)`;
   const b=n.querySelector('.body');if(b&&el.fs)b.style.fontSize=el.fs+'px'}
@@ -1541,7 +1548,24 @@ const _fontLoaded={};
 function ensureFont(cls){const href=FONT_CSS[cls];if(!href||_fontLoaded[cls])return;_fontLoaded[cls]=1;const l=document.createElement('link');l.rel='stylesheet';l.href=href;document.head.appendChild(l)}
 function ensureAllFonts(){Object.keys(FONT_CSS).forEach(ensureFont)}
 let _clampDirty=false;
-function renderCanvas(){_clampDirty=false;try{els().forEach(e=>ensureFont(e.font||'hand'))}catch(_){}
+/* 元素位置锚定内容盒百分比：x/y 都是相对整页内容（scrollWidth/scrollHeight）的 %，
+   不是相对可见舞台。画布层按内容盒大小铺、随滚动平移，
+   所以同一元素在手机/iPad/电脑/横竖屏落在页面同一百分比处，滚动时也跟着内容走。 */
+function contentBox(){const v=$('#view');
+ return{w:Math.max(v.scrollWidth,1),h:Math.max(v.scrollHeight,1),v}}
+function sizeCanvas(){const c=$('#canvas'),{w,h,v}=contentBox();
+ c.style.width=w+'px';c.style.height=h+'px';
+ c.style.transform=`translate(${-v.scrollLeft}px,${-v.scrollTop}px)`}
+$('#view').addEventListener('scroll',sizeCanvas,{passive:true});
+addEventListener('resize',()=>sizeCanvas());
+/* 旧版 y 是相对可见舞台高度的 %：每个 canvas 第一次用新版打开时换算成内容盒 %，
+   标记随数据同步，别台设备不再重复换算。 */
+function migratePosV2(){DB.posV2=DB.posV2||{};const id=canvasId();
+ if(DB.posV2[id]||!els().length)return;
+ const stageH=$('#stage').clientHeight,{h}=contentBox();
+ if(stageH>0&&h>0){els().forEach(el=>{el.y=Math.round((el.y||0)*stageH/h*10)/10;
+  el.updatedAt=Date.now()});DB.posV2[id]=1;save()}}
+function renderCanvas(){migratePosV2();sizeCanvas();_clampDirty=false;try{els().forEach(e=>ensureFont(e.font||'hand'))}catch(_){}
  const c=$('#canvas');c.innerHTML='';
  els().forEach(el=>{
   const n=document.createElement('div');n.className='el'+(el.id===selId?' sel':'');
@@ -1743,8 +1767,8 @@ function dragify(n,el){
   if(e.target.closest('[data-mapmode]'))return;
   resize=e.target.classList.contains('handle');moved=false;
   sx=e.clientX;sy=e.clientY;ox=el.x;oy=el.y;n.setPointerCapture(e.pointerId);
-  const stage=$('#stage').getBoundingClientRect();
-  const mv=ev=>{const dx=(ev.clientX-sx)/stage.width*100,dy=(ev.clientY-sy)/stage.height*100;
+  const box=contentBox();
+  const mv=ev=>{const dx=(ev.clientX-sx)/box.w*100,dy=(ev.clientY-sy)/box.h*100;
     if(Math.abs(dx)+Math.abs(dy)>.3)moved=true;
     if(resize&&el.type==='ink'){el.w=clampNum((el.w||26)+dx,8,Math.min(92,100-el.x))}
     else if(resize){el.fs=clampNum((el.fs||19)+dx*1.2,11,64)}
@@ -1755,7 +1779,7 @@ function dragify(n,el){
   n.addEventListener('pointermove',mv);n.addEventListener('pointerup',up);
  });
 }
-function addEl(p){if(!editMode)setMode(true);const el=Object.assign({id:'e'+Date.now()+Math.floor(Math.random()*1e6),x:55,y:30,rot:0,fs:19,font:'hand',color:'#fff',updatedAt:Date.now()},p);
+function addEl(p){if(!editMode)setMode(true);const el=Object.assign({id:'e'+Date.now()+Math.floor(Math.random()*1e6),x:55,y:12,rot:0,fs:19,font:'hand',color:'#fff',updatedAt:Date.now()},p);
  els().push(el);selId=el.id;save();renderCanvas();return el}
 $$('#bar [data-add]').forEach(b=>b.onclick=()=>{
  const t=b.dataset.add;
@@ -2596,6 +2620,10 @@ function mergeRemoteData(remote){
  DB.evOverrides=Object.assign({},remote.evOverrides||{},DB.evOverrides||{});
  if(JSON.stringify(DB.evOverrides)!==JSON.stringify(remote.evOverrides||{}))need=true;
  applyEvOverrides();
+ if((remote.splitTs||0)>(DB.splitTs||0)){DB.splitRatios=remote.splitRatios||{};DB.splitTs=remote.splitTs;applySplit()}
+ else if(JSON.stringify(DB.splitRatios||{})!==JSON.stringify(remote.splitRatios||{}))need=true;
+ DB.posV2=Object.assign({},remote.posV2||{},DB.posV2||{});
+ if(JSON.stringify(DB.posV2)!==JSON.stringify(remote.posV2||{}))need=true;
  if(mergeRemoteCalendars(remote))need=true;
  return need}
 async function ghPull(){if(ghDirty){await ghPush();if(ghDirty){ghOfflineState();return}}
@@ -2769,7 +2797,7 @@ function stickAiText(text,btn){
   d.content=(d.content?d.content.replace(/\s+$/,'')+'\n\n':'')+text;d.updatedAt=Date.now();
   $('#docBody').innerHTML=mdToHtml(d.content);save();renderDocMeta();
   btn.textContent='已追加到文档 ✓'}
- else{addEl({type:'note',text,x:56,y:24,font:'hand',color:'#fff',fs:18});
+ else{addEl({type:'note',text,x:56,y:10,font:'hand',color:'#fff',fs:18});
   btn.textContent='已贴到页面 ✓'}
  setTimeout(()=>btn.textContent='贴到当前页',1800)}
 async function sendAi(text){
@@ -2973,7 +3001,7 @@ function inkTrimmed(){
 $('#inkSave').onclick=()=>{const img=inkTrimmed();
  if(!img){alert('还没写东西');return}
  if(inkEl){inkEl.img=img;inkEl.paper=inkPaper;inkEl.updatedAt=Date.now();save();renderCanvas()}
- else addEl({type:'ink',img,paper:inkPaper,text:'',w:26,x:52,y:28});
+ else addEl({type:'ink',img,paper:inkPaper,text:'',w:26,x:52,y:10});
  closeInk()};
 $('#inkDel').onclick=()=>{if(inkEl){tombstoneEl(inkEl.id);DB.canvases[canvasId()]=els().filter(e=>e.id!==inkEl.id);
  save();renderCanvas()}closeInk()};
@@ -3025,7 +3053,7 @@ async function captureStage(){
   viewOv:viewEl.style.overflow,scroll:viewEl.scrollTop};
  document.body.classList.add('exporting');
  stage.style.height=fullH+'px';viewEl.style.height=fullH+'px';
- viewEl.style.overflow='visible';viewEl.scrollTop=0;
+ viewEl.style.overflow='visible';viewEl.scrollTop=0;sizeCanvas();
  const bg=getComputedStyle(document.body).backgroundColor;
  const opts={backgroundColor:bg,scale:Math.min(2,window.devicePixelRatio||1),
   useCORS:true,logging:false,width:stage.scrollWidth,height:fullH,
@@ -3039,7 +3067,7 @@ async function captureStage(){
  }finally{
   document.body.classList.remove('exporting');
   stage.style.height=keep.stageH;viewEl.style.height=keep.viewH;
-  viewEl.style.overflow=keep.viewOv;viewEl.scrollTop=keep.scroll}}
+  viewEl.style.overflow=keep.viewOv;viewEl.scrollTop=keep.scroll;sizeCanvas()}}
 function downloadBlob(blob,name){
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
  a.download=name;document.body.appendChild(a);a.click();a.remove();
