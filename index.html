@@ -702,20 +702,27 @@ header .row{flex-wrap:wrap;row-gap:6px;min-width:0}
    不认设备像素，手机/iPad/电脑都不会变。 */
 .fxbox{border:1px solid transparent;border-radius:9px;box-sizing:border-box}
 body.editing .fxbox{border-color:color-mix(in srgb,var(--acc2) 55%,transparent);background:color-mix(in srgb,var(--acc2) 7%,transparent);cursor:text}
-.fxslot{position:absolute;z-index:28;width:240px;max-width:240px;min-height:22px;padding:1px 7px;font-size:calc(var(--evFs)*var(--fsp,1));
- white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.45;pointer-events:auto}
+/* 批注框默认长度 = 日程块的长度：日程/时间点/all-day chip 做 inline-size 容器，
+   上下框宽用 cqw 取日程内宽（减左右内边距），和日程条左右对齐；
+   长文字在框宽内折行、框高跟着长，不再单行省略号截断 */
+.ev,.evpoint,.adchip,.wkall .chip{container-type:inline-size}
+.fxslot{position:absolute;z-index:28;width:240px;min-height:22px;padding:1px 7px;font-size:calc(var(--evFs)*var(--fsp,1));
+ white-space:pre-wrap;overflow:visible;word-break:break-word;overflow-wrap:anywhere;line-height:1.45;pointer-events:auto}
+.fx-up,.fx-down{width:calc(100cqw - 25px*var(--splitL,1));min-width:64px}
+.adchip .fx-up,.adchip .fx-down{width:calc(100cqw - 35px)}
 .fxslot:empty{display:none}
 /* 编辑模式：四周空框默认完全隐形但可直接点（不用先点日程选中），点哪框就在哪框写；
    没有占位字，悬停/键盘聚焦时才淡淡露一下边框方便找 */
 body.editing .fxslot:empty{display:block;height:26px;min-height:26px;
  border-color:transparent;background:transparent;box-shadow:none;cursor:text}
-body.editing .fx-up:empty,body.editing .fx-down:empty{width:170px;max-width:170px}
+body.editing .fx-up:empty,body.editing .fx-down:empty{width:calc(100cqw - 25px*var(--splitL,1));min-width:64px}
+body.editing .adchip .fx-up:empty,body.editing .adchip .fx-down:empty{width:calc(100cqw - 35px)}
 body.editing .fx-left:empty{width:84px;max-width:84px}
 body.editing .fx-right:empty{width:170px;max-width:170px}
 body.editing .fxslot:empty:hover,body.editing .fxslot:empty:focus-visible{
  border-color:color-mix(in srgb,var(--acc2) 45%,transparent);border-style:dashed;
  background:color-mix(in srgb,var(--acc2) 6%,transparent);outline:none}
-body.editing .weekwrap .fxslot:empty{width:96px;max-width:96px}
+body.editing .weekwrap .fx-right:empty{width:96px;max-width:96px}
 body.editing .weekwrap .fx-left:empty{width:56px;max-width:56px}
 /* 四框贴着日程 title（不是整个日程块）：长日程的下框在标题正下方，
    右框紧跟标题文字后面，左框在标题左边，上框在标题上方 */
@@ -726,7 +733,7 @@ body.editing .weekwrap .fx-left:empty{width:56px;max-width:56px}
 .fx-down{left:0;top:calc(100% + 4px)}
 .fx-left{right:calc(100% + 6px);top:0;width:180px;max-width:180px;text-align:right}
 .fx-right{left:calc(100% + 6px);top:0}
-.weekwrap .fxslot{width:130px;max-width:130px}
+.weekwrap .fx-right{width:130px;max-width:130px}
 .weekwrap .fx-left{width:100px;max-width:100px}
 /* 右框到中间线为止被遮住，拉线 reveal 更多左边页面（内容不缩放） */
 .ev{overflow:visible}
@@ -3700,7 +3707,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=24;
+const APP_VER=25;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
