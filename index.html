@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>日历日记</title><script>var _t=localStorage.getItem("calTheme")||"auto";document.documentElement.dataset.theme=_t==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;document.documentElement.dataset.skin=localStorage.getItem("calSkin")||"orange"</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Zhi+Mang+Xing&family=Long+Cang&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--bg:#f4f3f1;--card:#fff;--card2:#eceae6;--tx:#23211f;--mut:#8a8782;--acc1:#f2704d;--acc2:#e8873a;--acc3:#2a9d8f;--acc4:#f2c14e;--red:var(--acc1);--blue:var(--acc2);--danger:#e5484d;--line:#e2ded8;--hour:#eae6df;--head:rgba(244,243,241,.82);--bar:rgba(255,255,255,.86);--shadow:0 8px 30px rgba(0,0,0,.10)}
 html[data-theme=dark]{--bg:#111110;--card:#1e1d1b;--card2:#2c2b28;--tx:#fff;--mut:#a09d97;--danger:#ff6b6b;--line:#3a3835;--hour:#282724;--head:rgba(17,17,16,.82);--bar:rgba(44,43,40,.88);--shadow:0 8px 30px rgba(0,0,0,.5)}
@@ -114,11 +114,10 @@ html[data-theme=dark] .wkall .wktodo{background:#5f6368}
 #canvas{position:absolute;inset:0;pointer-events:none;z-index:20}
 .el{position:absolute;pointer-events:auto;cursor:grab;touch-action:none;user-select:none;max-width:70%}
 .el:active{cursor:grabbing}.el .body{white-space:pre-wrap;word-break:break-word;line-height:1.35}
-@font-face{font-family:"MindyHand";src:url("fonts/MindyHand-Full-large.ttf") format("truetype");font-display:swap}
-@font-face{font-family:"NanumPenLocal";src:url("fonts/NanumPenScript-Regular.ttf") format("truetype");font-display:swap}
-.hand{font-family:"MindyHand","Ma Shan Zheng","Zhi Mang Xing",cursive}
-.hand4{font-family:"Ma Shan Zheng",cursive}.hand5{font-family:"Zhi Mang Xing",cursive}
-.hand2{font-family:"Long Cang",cursive}.hand3{font-family:"NanumPenLocal","Nanum Pen Script",cursive}
+/* 她的字体：fonts/*.css 里是子集 woff2，第一次用到才加载 */
+.hand{font-family:"MindyHand","PingFang SC",cursive}
+.hand4{font-family:"AiDeZiYouShi","PingFang SC",cursive}.hand5{font-family:"DanRenDiBaoHe","PingFang SC",cursive}
+.hand2{font-family:"WeiWanDaiXu","PingFang SC",cursive}.hand3{font-family:"Nanum Pen Script",cursive}
 .sticky{background:#fff6c7;color:#333;padding:10px 12px;border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.18);min-width:90px}
 .docchip{background:var(--card2);border-bottom:2px solid var(--acc4);border-radius:15px;padding:8px 13px;font-size:14px}
 .linkchip{background:color-mix(in srgb,var(--acc2) 15%,transparent);color:var(--blue);border-radius:15px;padding:7px 12px;font-size:13px;text-decoration:none;display:inline-block}
@@ -182,7 +181,7 @@ html[data-theme=dark] .paper-cream,html[data-theme=dark] .paper-ribbed,html[data
 .sheet.open{transform:translateX(0);visibility:visible}
 .sheet h2{margin:0 0 14px;font-size:21px;letter-spacing:-.01em}
 .sheet input[type=text],.sheet input[type=url],.sheet input[type=password],.sheet textarea{width:100%;background:var(--bg);border:0;border-radius:16px;color:var(--tx);padding:12px;font-size:15px;margin:5px 0;outline:none}
-.sheet textarea{min-height:110px;font-family:"MindyHand","Ma Shan Zheng",cursive;font-size:19px}
+.sheet textarea{min-height:110px;font-family:"MindyHand","PingFang SC",cursive;font-size:19px}
 .btn{background:var(--blue);color:#fff;border:0;border-radius:16px;padding:11px 18px;font-size:15px;font-weight:600;cursor:pointer;margin:6px 6px 0 0}
 .btn.gray{background:var(--card2);color:var(--tx)}.btn.red{background:var(--danger)}
 .swatches{display:flex;gap:9px;margin:9px 0}.sw{width:29px;height:29px;border-radius:50%;cursor:pointer;border:2px solid var(--line)}
@@ -190,7 +189,7 @@ html[data-theme=dark] .paper-cream,html[data-theme=dark] .paper-ribbed,html[data
 label{font-size:13px;color:var(--mut)}
 #docpage{position:fixed;inset:0;z-index:80;background:var(--card);color:var(--tx);padding:22px;display:none;overflow:auto}
 #docpage.open{display:block}
-#docpage textarea{width:100%;min-height:70vh;background:none;border:0;color:var(--tx);font-family:"MindyHand","Ma Shan Zheng",cursive;font-size:21px;line-height:1.7;outline:none}
+#docpage textarea{width:100%;min-height:70vh;background:none;border:0;color:var(--tx);font-family:"MindyHand","PingFang SC",cursive;font-size:21px;line-height:1.7;outline:none}
 .setH{font-size:16px;font-weight:600;margin:24px 0 4px}
 details.acc{border-bottom:1px solid var(--line);padding:6px 0}details.acc>summary{font-size:16px;font-weight:600;padding:12px 2px;cursor:pointer;list-style:none;display:flex;justify-content:space-between}details.acc>summary::-webkit-details-marker{display:none}details.acc>summary:after{content:'›';color:var(--mut);transition:.2s}details.acc[open]>summary:after{transform:rotate(90deg)}
 .hint{color:var(--mut);font-size:12.5px;line-height:1.6;margin:4px 0 8px}
@@ -247,8 +246,8 @@ html[data-theme=dark] .switch span{background:#39393d}
 <div class="sheet" id="editSheet"><h2 id="editTitle">编辑</h2>
  <textarea id="editText" placeholder="写点什么…"></textarea>
  <label>字体</label><div class="row" id="fonts">
-  <button class="btn gray hand" data-f="hand">我的手写</button><button class="btn gray hand4" data-f="hand4">马善政</button>
-  <button class="btn gray hand5" data-f="hand5">芝麻行</button><button class="btn gray hand2" data-f="hand2">龙藏</button>
+  <button class="btn gray hand" data-f="hand">我的手写</button><button class="btn gray hand4" data-f="hand4">爱的自由诗</button>
+  <button class="btn gray hand5" data-f="hand5">淡人</button><button class="btn gray hand2" data-f="hand2">未完待续</button>
   <button class="btn gray hand3" data-f="hand3">한글</button><button class="btn gray" data-f="">系统</button></div>
  <label>颜色</label><div class="swatches" id="colors"></div>
  <label>字号 <span id="fsVal"></span></label><input type="range" id="fs" min="12" max="44" style="width:100%">
@@ -674,7 +673,11 @@ $('#evToNote').onclick=()=>{if(curEv&&curEv.note){addEl({type:'note',text:curEv.
 
 /* canvas */
 let selId=null;
-function renderCanvas(){
+const FONT_CSS={hand:'fonts/mindy.css',hand4:'fonts/aide.css',hand5:'fonts/danren.css',hand2:'fonts/weiwan.css'};
+const _fontLoaded={};
+function ensureFont(cls){const href=FONT_CSS[cls];if(!href||_fontLoaded[cls])return;_fontLoaded[cls]=1;const l=document.createElement('link');l.rel='stylesheet';l.href=href;document.head.appendChild(l)}
+function ensureAllFonts(){Object.keys(FONT_CSS).forEach(ensureFont)}
+function renderCanvas(){try{els().forEach(e=>ensureFont(e.font||'hand'))}catch(_){}
  const c=$('#canvas');c.innerHTML='';
  els().forEach(el=>{
   const n=document.createElement('div');n.className='el'+(el.id===selId?' sel':'');
@@ -835,7 +838,7 @@ $$('#bar [data-add]').forEach(b=>b.onclick=()=>{
 let editing=null;
 const COLORS=['#ffffff','#ffd60a','#ff9f0a','#ff6482','#64d2ff','#30d158','#bf5af2','#0a84ff'];
 $('#colors').innerHTML=COLORS.map(c=>`<div class="sw" data-c="${c}" style="background:${c}"></div>`).join('');
-function openEdit(el){editing=el;closeSheets();$('#editSheet').classList.add('open');$('#scrim').classList.add('open');
+function openEdit(el){ensureAllFonts();editing=el;closeSheets();$('#editSheet').classList.add('open');$('#scrim').classList.add('open');
  $('#editText').value=el.text;$('#fs').value=el.fs||19;$('#fsVal').textContent=el.fs||19;
  $('#rot').value=el.rot||0;
  $$('#colors .sw').forEach(s=>s.classList.toggle('on',s.dataset.c===el.color))}
@@ -877,7 +880,7 @@ applySkin();
 $('#skinGrid').onclick=e=>{const b=e.target.closest('[data-skin]');if(b){localStorage.setItem('calSkin',b.dataset.skin);applySkin()}};
 /* doc */
 let docId=null;
-function openDoc(el){docId=el.id;$('#docTitle').textContent=el.text;
+function openDoc(el){ensureFont('hand');docId=el.id;$('#docTitle').textContent=el.text;
  $('#docText').value=DB.docs[el.id]||'';$('#docpage').classList.add('open')}
 $('#docText').oninput=e=>{if(docId){DB.docs[docId]=e.target.value;save()}};
 $('#docBack').onclick=()=>{DB.docs[docId]=$('#docText').value;save();
