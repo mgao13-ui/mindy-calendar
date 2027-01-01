@@ -38,17 +38,19 @@ html[data-theme=dark] .seg button.on{background:#636366}
 .navgroup .navbtn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:44px;padding:0;line-height:0}
 #stage{position:relative;margin:10px 14px 14px;flex:1;min-height:0;display:flex}
 .view{position:relative;flex:1;min-width:0;background:var(--card);border-radius:28px;box-shadow:var(--shadow);padding:14px 12px 84px;overflow:auto}
-/* all-day 行照 Google Calendar：左侧 gutter 标签，右侧事件条上下叠放，
-   已打勾 todo 同样是一条条的 chip，只是前面带 ✓，不是绿色胶囊块 */
-.alldayrow{display:grid;grid-template-columns:calc(var(--split,54%) - 8px) 16px calc(100% - var(--split,54%) - 8px);border-bottom:.5px solid var(--line);padding:2px 0 8px;margin-bottom:2px}
-.alldayinner{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:start}
-.alldaylabel{text-align:right;padding:4px 6px 0 0;font-size:10px;color:var(--mut);line-height:1.5}
-.todoadd{border:0;background:none;color:var(--blue);font-size:15px;line-height:1;cursor:pointer;padding:1px 2px}
-.alldaychips{display:flex;flex-direction:column;gap:2px;padding-right:4px;min-width:0}
-.adchip{display:block;width:100%;text-align:left;border:0;border-radius:11px;padding:4px 10px;font-size:12px;line-height:1.45;font-weight:500;color:#fff;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:inherit}
-.adchip .ck{font-weight:700;margin-right:5px}
-.todochip{background:#80868b}
-html[data-theme=dark] .todochip{background:#5f6368}
+/* all-day 行照截图：左侧 all-day 标签，右侧每行彩色圆点/圆圈 + 纯文字标题，
+   不用全宽色条；下方一条细分隔线 */
+.alldayrow{display:grid;grid-template-columns:calc(var(--split,54%) - 8px) 16px calc(100% - var(--split,54%) - 8px);border-bottom:.5px solid var(--line);padding:2px 0 7px;margin-bottom:2px}
+.alldayinner{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:start}
+.alldaylabel{text-align:right;padding:3px 10px 0 0;font-size:12px;color:var(--mut);line-height:1.5}
+.todoadd{border:0;background:none;color:var(--mut);font-size:14px;line-height:1;cursor:pointer;padding:1px 2px}
+.alldaychips{display:flex;flex-direction:column;gap:1px;padding-right:4px;min-width:0}
+.adchip{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:2.5px 6px 2.5px 2px;font-size:14px;line-height:1.4;font-weight:500;color:var(--tx);cursor:pointer;font-family:inherit;min-width:0}
+.adchip:hover{background:color-mix(in srgb,var(--mut) 9%,transparent)}
+.adchip .addot{flex:none;width:13px;height:13px;border-radius:50%;box-sizing:border-box}
+.adchip .adtitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.adchip .ck{flex:none;width:13px;height:13px;border-radius:50%;box-sizing:border-box;border:1.6px solid #80868b;color:transparent;font-size:0}
+html[data-theme=dark] .adchip .ck{border-color:#9aa0a6}
 h1 .datenum.today{color:var(--red)}
 h1 .titlecircle{display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--red);color:#fff;font-size:24px;font-weight:600;line-height:1}
 h1 .lunar{font-size:14px;color:var(--mut);font-weight:400;white-space:nowrap;line-height:1}
@@ -101,10 +103,12 @@ body.splitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .wkhead .dnum{display:block;font-size:20px;color:var(--tx);margin:2px auto;font-weight:500}
 .wkall{display:grid;grid-template-columns:48px repeat(7,minmax(0,1fr));min-width:min(780px,100%);border-bottom:.5px solid var(--line);padding-bottom:5px}
 .wkall>div{padding:0 3px;min-height:6px}
-.wkall .chip{display:block;border-radius:10px;padding:3px 8px;margin:2px 0;font-size:11px;line-height:1.45;color:#fff;cursor:pointer;word-break:break-word;font-weight:500}
-.wkall .chip .ck{font-weight:700;margin-right:3px}
-.wkall .wktodo{background:#80868b}
-html[data-theme=dark] .wkall .wktodo{background:#5f6368}
+.wkall .chip{display:flex;align-items:center;gap:6px;border-radius:7px;padding:2px 4px;margin:1px 0;font-size:12px;line-height:1.4;color:var(--tx);cursor:pointer;font-weight:500;min-width:0}
+.wkall .chip:hover{background:color-mix(in srgb,var(--mut) 9%,transparent)}
+.wkall .chip .addot{flex:none;width:11px;height:11px;border-radius:50%;box-sizing:border-box}
+.wkall .chip .adtitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.wkall .chip .ck{flex:none;width:11px;height:11px;border-radius:50%;box-sizing:border-box;border:1.5px solid #80868b;color:transparent;font-size:0}
+html[data-theme=dark] .wkall .chip .ck{border-color:#9aa0a6}
 .mowrap{display:flex;flex-direction:column;height:100%;min-height:520px}
 .mohd{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;color:var(--mut);padding:2px 0 8px;font-weight:600}
 .mo{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:7px;background:transparent;border-radius:22px}
@@ -738,11 +742,11 @@ function nowLineHtml(dates,scale){
  return `<div class="nowline" style="top:${top}px"></div>`;
 }
 
-/* all-day 行：全天日程和已打勾 todo 都是全宽叠放的条，todo 前面带 ✓ */
+/* all-day 行：彩色圆点/圆圈 + 纯文字标题，不用色条 */
 function todoStrip(dateStr,allEvs){
  const done=(DB.todos||[]).filter(t=>t.date===dateStr&&t.done);
- const chips=(allEvs||[]).map(e=>`<button class="adchip" data-adtitle="${esc(e.title)}" style="background:${evColor(e)}">${esc(e.title)}</button>`).join('')
-  +done.map(t=>`<button class="adchip todochip" data-todotitle="${esc(t.title)}" data-tododate="${dateStr}"><span class="ck">✓</span>${esc(t.title)}</button>`).join('');
+ const chips=(allEvs||[]).map(e=>`<button class="adchip" data-adtitle="${esc(e.title)}"><span class="addot" style="background:${evColor(e)}"></span><span class="adtitle">${esc(e.title)}</span></button>`).join('')
+  +done.map(t=>`<button class="adchip todochip" data-todotitle="${esc(t.title)}" data-tododate="${dateStr}"><span class="ck"></span><span class="adtitle">${esc(t.title)}</span></button>`).join('');
  const foldBtn=`<div class="foldwrap"><button class="foldbtn${collapseEmpty?' on':''}" id="foldToggle" aria-pressed="${collapseEmpty}" title="空着的时段折起来，一天不用滑很久">${collapseEmpty?'⇕ 展开全部':'⇕ 折叠空时段'}</button></div>`;
  if(!chips)return `<div class="alldayrow"><div class="alldayinner"><div class="alldaylabel">all-day<br><button class="todoadd" data-todoadd="${dateStr}" title="加一个已完成的 todo">＋</button></div><div class="alldaychips"></div></div><div></div>${foldBtn}</div>`;
  return `<div class="alldayrow"><div class="alldayinner"><div class="alldaylabel">all-day<br><button class="todoadd" data-todoadd="${dateStr}" title="加一个已完成的 todo">＋</button></div>
@@ -780,8 +784,8 @@ function renderWeek(){
  days.forEach(d=>{h+=`<div data-d="${dstr(d)}">${W[d.getDay()]}<span class="dnum ${isToday(d)?'todaynum':''}">${d.getDate()}</span><span class="lunar">${lunarLabel(d)}</span></div>`});
  h+=`</div><div class="wkall"><div style="text-align:right;color:var(--mut);font-size:10px;padding-right:6px">all-day<br><button class="todoadd" data-todoadd="${dstr(cur)}" title="加一个已完成的 todo">＋</button></div>`;
  days.forEach(d=>{const s=dstr(d);
-  h+='<div>'+evOn(s).filter(e=>!e.start).map(e=>`<span class="chip" data-title="${esc(e.title)}" data-date="${s}" style="background:${evColor(e)}">${esc(e.title)}</span>`).join('')
-   +(DB.todos||[]).filter(t=>t.date===s&&t.done).map(t=>`<span class="chip wktodo todochip" data-todotitle="${esc(t.title)}" data-tododate="${s}"><span class="ck">✓</span>${esc(t.title)}</span>`).join('')+'</div>'});
+  h+='<div>'+evOn(s).filter(e=>!e.start).map(e=>`<span class="chip" data-title="${esc(e.title)}" data-date="${s}"><span class="addot" style="background:${evColor(e)}"></span><span class="adtitle">${esc(e.title)}</span></span>`).join('')
+   +(DB.todos||[]).filter(t=>t.date===s&&t.done).map(t=>`<span class="chip wktodo todochip" data-todotitle="${esc(t.title)}" data-tododate="${s}"><span class="ck"></span><span class="adtitle">${esc(t.title)}</span></span>`).join('')+'</div>'});
  h+=`</div><div class="tlgrid" style="height:${total}px;min-width:min(780px,100%)">${hourLines()}${nowLineHtml(days.map(dstr))}`;
  days.forEach((d,i)=>{
   h+=`<div class="daycol" style="left:calc(${GUTTER}px + (100% - ${GUTTER}px) * ${i} / 7);width:calc((100% - ${GUTTER}px) / 7)"></div>`});
