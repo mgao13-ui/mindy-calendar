@@ -46,7 +46,7 @@ html[data-theme=dark] .seg button.on{background:#636366}
 .navgroup{display:flex;align-items:center;gap:0;flex:none;height:44px}
 .navgroup .navbtn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:44px;padding:0;line-height:0}
 #stage{position:relative;margin:10px 14px 14px;flex:1;min-height:0;display:flex;overflow:hidden}
-.view{position:relative;flex:1;min-width:0;background:var(--card);border-radius:28px;box-shadow:var(--shadow);padding:14px 12px 84px;overflow:auto}
+.view{position:relative;flex:1;min-width:0;background:var(--card);border-radius:28px;box-shadow:var(--shadow);padding:14px 12px 84px;overflow-y:auto;overflow-x:hidden}
 /* all-day 行照截图：左侧 all-day 标签，右侧每行彩色圆点/圆圈 + 纯文字标题，
    不用全宽色条；下方一条细分隔线 */
 .alldayrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:.5px solid var(--line);padding:2px 0 9px;margin-bottom:2px;position:sticky;top:-14px;z-index:40;background:var(--card)}
@@ -94,12 +94,12 @@ h1 .lunar{font-size:14px;color:var(--mut);font-weight:400;white-space:nowrap;lin
    只是像盖了个东西：左边露出更多/被遮住，右边文档从左边开始被遮住/露出。
    默认分栏（日56/周72）时两边都是完整正常大小；线可完全拉到左右边再拉回来。 */
 .daywrap,.weekwrap{position:relative}
-.leftpane{position:relative;width:var(--split);overflow:hidden}
+.leftpane{position:relative;width:var(--split);overflow:visible}
 .daywrap .leftpane>.tl{width:var(--leftInner,100%);overflow:visible}
-.weekwrap>.tlscroll{position:relative;width:var(--split);overflow:hidden;min-width:0}
+.weekwrap>.tlscroll{position:relative;width:var(--split);overflow:visible;min-width:0}
 .weekwrap>.tlscroll>*{width:var(--leftInner,100%)}
 .weekwrap .wkhead,.weekwrap .wkall,.weekwrap .tlgrid{min-width:0}
-.daywrap>.reflect,.weekwrap>.reflect{position:absolute;top:0;bottom:0;left:var(--split);right:0;overflow:hidden;background:var(--card);padding:0}
+.daywrap>.reflect,.weekwrap>.reflect{position:absolute;top:0;bottom:0;left:var(--split);right:0;overflow:hidden;background:var(--card);padding:0;z-index:10}
 .daywrap>.reflect>.fxwrap,.weekwrap>.reflect>.fxwrap{width:var(--rightInner,100%);margin-left:auto;height:100%}
 .splitdiv{position:absolute;top:0;bottom:0;left:calc(var(--split) - 12px);width:24px;cursor:col-resize;touch-action:none;user-select:none;-webkit-user-select:none;z-index:35;outline:none;pointer-events:auto}
 .splitreset{display:none;position:sticky;top:10px;left:50%;transform:translateX(-50%);z-index:36;border:.5px solid var(--line);background:var(--bar);backdrop-filter:blur(14px);color:var(--tx);border-radius:999px;padding:6px 11px;font:inherit;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;box-shadow:var(--shadow)}
@@ -133,12 +133,12 @@ body.splitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .ev.contfrom{border-top-left-radius:4px;border-top-right-radius:4px}
 .tick{position:absolute;left:43px;width:5px;border-top:.5px solid var(--hour);opacity:.55;pointer-events:none}
 .tick.major{left:39px;width:9px;opacity:.9}
-.evpoint{position:absolute;height:0;cursor:pointer;z-index:26}
+.evpoint{position:absolute;height:0;cursor:pointer;z-index:6}
 .evpoint .dot{position:absolute;left:0;top:0;width:calc(10px*var(--splitL));height:calc(10px*var(--splitL));border-radius:50%;transform:translate(-50%,-50%);border:2px solid var(--card);box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .evpoint .stem{position:absolute;left:calc(5px*var(--splitL));top:0;width:calc(14px*var(--splitL));border-top:2px solid;transform:translateY(-50%);opacity:.75}
 .evpoint .plabel{position:absolute;left:calc(20px*var(--splitL));top:0;transform:translateY(-50%);white-space:nowrap;overflow:visible;max-width:calc(100% - 22px*var(--splitL));font-size:var(--evFs);font-weight:600;color:var(--tx);background:color-mix(in srgb,var(--card) 78%,transparent);border-radius:999px;padding:calc(1px*var(--splitL)) calc(7px*var(--splitL)) calc(1px*var(--splitL)) calc(5px*var(--splitL))}
 .evpoint .plabel small{color:var(--mut);font-weight:400;font-size:calc(10.5px*var(--splitL));margin-left:5px}
-.nowline{position:absolute;left:48px;right:0;height:2px;background:var(--acc3);z-index:25;pointer-events:none}
+.nowline{position:absolute;left:48px;right:0;height:2px;background:var(--acc3);z-index:9;pointer-events:none}
 .nowline::before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--acc3)}
 .foldband{position:absolute;left:48px;right:0;display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--mut);font-size:calc(10.5px*var(--splitL));cursor:pointer;z-index:1;padding:0;font-family:inherit}
 .foldband::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:.5px solid var(--line)}
@@ -698,7 +698,7 @@ header .row{flex-wrap:wrap;row-gap:6px;min-width:0}
   padding:10px 12px calc(110px + env(safe-area-inset-bottom))}
  .alldayrow{position:relative;top:auto;z-index:5;margin-bottom:12px;padding-bottom:10px}
  .daywrap,.weekwrap{margin-top:4px;padding-bottom:36px}
- .evpoint{z-index:24}
+ .evpoint{z-index:6}
 }
 
 /* 导出当前页：顶栏按钮 + 小菜单；导出时藏掉操作控件，只留日历+批注 */
@@ -750,7 +750,7 @@ body.editing .weekwrap .fx-left:empty{width:56px;max-width:56px}
    超出分隔线的部分照旧被遮住，拉线 reveal。右边框也加宽。 */
 .daywrap .fx-up:not(:empty),.daywrap .fx-down:not(:empty){
  width:max(calc(100cqw - 25px*var(--splitL,1)),min(460px,calc(100vw - 96px)))}
-.daywrap .fx-right:not(:empty){width:340px;max-width:340px}
+.daywrap .fx-right:not(:empty){width:max-content;max-width:min(760px,calc(100vw - 96px))}
 .adchip .fx-up:not(:empty),.adchip .fx-down:not(:empty){
  width:max(calc(100cqw - 35px),min(360px,calc(100vw - 96px)))}
 /* 写了字的框垫一层淡淡的底，万一压到小时线/日程条边，字也读得清 */
@@ -761,15 +761,20 @@ body.editing .weekwrap .fx-left:empty{width:56px;max-width:56px}
 @media(max-width:640px){
  .daywrap .ev.ncol1{min-width:min(320px,calc(100vw - 84px))}
  .daywrap .evpoint .plabel{max-width:min(300px,calc(100vw - 92px))}
- .daywrap .fx-right:not(:empty){width:min(300px,calc(100vw - 96px));max-width:min(300px,calc(100vw - 96px))}
+ .daywrap .fx-right:not(:empty){width:max-content;max-width:calc(100vw - 72px)}
 }
 .fx-up{left:0;bottom:calc(100% + 4px)}
 .fx-down{left:0;top:calc(100% + 4px)}
 .fx-left{right:calc(100% + 6px);top:0;width:180px;max-width:180px;text-align:right}
 .fx-right{left:calc(100% + 6px);top:0}
-.weekwrap .fx-right{width:130px;max-width:130px}
+/* V31 右边框不默认折叠/裁切：按文字本身宽度展开成一行（有地方就用地方，
+   可探过分隔线盖在右边空位上完整显示），只有快到屏幕右缘才折行；
+   JS 再按舞台右缘给每个右框封顶，折行后高度照旧把下面日程往下推。
+   分隔线拉到默认位置左侧（body.splitcovered）时恢复遮盖，右框随左边一起被盖住。 */
+.fx-right:not(:empty){width:max-content;max-width:min(760px,calc(100vw - 96px))}
+body:not(.splitcovered) .fxrhost{z-index:18!important}
 .weekwrap .fx-left{width:100px;max-width:100px}
-/* 右框到中间线为止被遮住，拉线 reveal 更多左边页面（内容不缩放） */
+/* 右框完整显示（V31），不再到中间线为止被遮住 */
 .ev{overflow:visible}
 .evmain{overflow:visible;height:100%;border-radius:inherit} /* 标题四框要探出块外，不能裁 */
 .tline{display:flex;align-items:baseline;gap:6px;min-width:0}
@@ -1529,12 +1534,14 @@ function setSplitVars(r){const p=paneScales(r),st=document.documentElement.style
   st.setProperty('--leftInner',(p.ratio>0?p.ref/p.ratio*100:100)+'%');
   st.setProperty('--rightInner',(p.ratio<100?(100-p.ref)/(100-p.ratio)*100:100)+'%')}
  st.setProperty('--splitL',1);st.setProperty('--splitR',1);
+ document.body.classList.toggle('splitcovered',p.ref!=null&&p.ratio<p.ref-.05);
  const div=document.querySelector('#view [data-splitdiv]');
  if(div&&p.ref!=null){div.classList.toggle('notdefault',Math.abs(p.ratio-p.ref)>.05);
   div.classList.toggle('edgeL',p.ratio<10);div.classList.toggle('edgeR',p.ratio>90)}
  return p}
 function applySplit(){
  if(view!=='day'&&view!=='week'){const st=document.documentElement.style;
+  document.body.classList.remove('splitcovered');
   st.setProperty('--splitL',1);st.setProperty('--splitR',1);return}
  setSplitVars();
  try{refreshPaneScale()}catch(e){}
@@ -1580,7 +1587,8 @@ function bindSplit(){
 }
 let _splitBucket=splitBucket();
 addEventListener('resize',()=>{const b=splitBucket();
- if(b!==_splitBucket){_splitBucket=b;applySplit();render()}});
+ if(b!==_splitBucket){_splitBucket=b;applySplit();render()}
+ else if(typeof fxPushSpacing==='function')fxPushSpacing()});
 
 function render(){
  GUTTER=gutterPx();
@@ -1683,7 +1691,7 @@ function evHtml(it,leftCss,widthCss,scale){
   :seg.contFrom?`00:00 – ${e.end}（昨晚 ${e.start} 开始）`
   :seg.contTo?`${e.start} – 次日 ${e.end}`:`${e.start} – ${e.end}`;
  return `<div class="ev${cls}" data-title="${esc(e.title)}" data-date="${e.date}" data-start="${e.start}"
-  style="top:${top}px;height:${durH}px;left:${leftCss};width:${widthCss};z-index:${col+2};${evStyle(e)}" title="${esc(e.title)}">
+  style="top:${top}px;height:${durH}px;left:${leftCss};width:${widthCss};z-index:${Math.min(col+2,8)};${evStyle(e)}" title="${esc(e.title)}">
   <div class="evmain"><span class="tline">${fxTitleHtml(e,'t')}</span><small>${when}${tags.length?' · #'+esc(tags.join(' #')):''}</small></div></div>`;
 }
 function pointHtml(e,leftCss,widthCss,scale){
@@ -2982,6 +2990,15 @@ async function fxAddFiles(fileList){const files=[...fileList];if(!files.length)r
    往下推；时间轴总高跟着长。周视图只推同一天那一列。all-day chip
    用 margin 把行距撑开。 */
 function fxPushSpacing(){
+ /* V31 右边框完整显示：宿主抬到右边文档之上（分隔线拉到默认左侧时由
+    body.splitcovered 取消，恢复遮盖）；宽度按文字展开，只在舞台右缘封顶折行 */
+ const stageEl=$('#stage');
+ if(stageEl){const sr=stageEl.getBoundingClientRect();
+  $$('#view .fx-right').forEach(n=>{if(!n.textContent.trim())return;
+   const host=n.closest('.ev,.evpoint,.adchip,.chip');if(host)host.classList.add('fxrhost');
+   const r=n.getBoundingClientRect();
+   const avail=Math.max(140,Math.floor(sr.right-r.left-10));
+   n.style.maxWidth='min('+avail+'px,calc(100vw - 24px))'})}
  $$('#view .adchip,#view .wkall .chip').forEach(chip=>{
   chip.style.marginTop='';chip.style.marginBottom='';
   let mt=0,mb=0;
@@ -3898,7 +3915,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=30;
+const APP_VER=31;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
