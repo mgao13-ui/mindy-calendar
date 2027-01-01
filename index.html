@@ -745,6 +745,24 @@ body.editing .weekwrap .fx-left:empty{width:56px;max-width:56px}
 .fxtwrap{position:relative;display:inline-block;max-width:100%;vertical-align:top}
 .tline .fxtwrap{flex:0 1 auto;min-width:0}
 .adchip .fxtwrap,.wkall .chip .fxtwrap{flex:0 1 auto;min-width:0}
+/* V29 批注框默认更长：日视图上下框不再只跟小日程条一样宽，默认拉长到
+   最多 460px（手机上按屏宽收），长文字少折几行、不再挤成一坨压住下面的日程；
+   超出分隔线的部分照旧被遮住，拉线 reveal。右边框也加宽。 */
+.daywrap .fx-up:not(:empty),.daywrap .fx-down:not(:empty){
+ width:max(calc(100cqw - 25px*var(--splitL,1)),min(460px,calc(100vw - 96px)))}
+.daywrap .fx-right:not(:empty){width:340px;max-width:340px}
+.adchip .fx-up:not(:empty),.adchip .fx-down:not(:empty){
+ width:max(calc(100cqw - 35px),min(360px,calc(100vw - 96px)))}
+/* 写了字的框垫一层淡淡的底，万一压到小时线/日程条边，字也读得清 */
+.fxslot:not(:empty){background:color-mix(in srgb,var(--card) 72%,transparent)}
+/* V29 手机日程条太短：只在手机档把单列日程条加宽到接近整屏，
+   默认分栏时条身填到分隔线、拉线往右能 reveal 完整条；iPad/电脑不变。
+   多列并排的不加宽，免得压住旁边一列。 */
+@media(max-width:640px){
+ .daywrap .ev.ncol1{min-width:min(320px,calc(100vw - 84px))}
+ .daywrap .evpoint .plabel{max-width:min(300px,calc(100vw - 92px))}
+ .daywrap .fx-right:not(:empty){width:min(300px,calc(100vw - 96px));max-width:min(300px,calc(100vw - 96px))}
+}
 .fx-up{left:0;bottom:calc(100% + 4px)}
 .fx-down{left:0;top:calc(100% + 4px)}
 .fx-left{right:calc(100% + 6px);top:0;width:180px;max-width:180px;text-align:right}
@@ -1653,7 +1671,7 @@ function evHtml(it,leftCss,widthCss,scale){
  /* 高度严格按时长：以 5 分钟为一档向下取整（5 分钟=5px），没有默认最小高度，
     条的底边永不超过真实结束时间，不挨着的事件绝不碰到一起；太薄就只剩一条，文字点开详情看 */
  const top=yPx(scale,s), durH=Math.max(5,Math.floor((en-s)/5)*5/60*HOUR_PX);
- const seg=e.seg||{},cls=(durH<=10?' tiny':durH<30?' thin':'')
+ const seg=e.seg||{},cls=' ncol'+(it.ncol||1)+(durH<=10?' tiny':durH<30?' thin':'')
   +(seg.contFrom?' contfrom':'')+(seg.contTo?' contto':'');
  const tags=tagsOf(e);
  const when=seg.contFrom&&seg.contTo?`续 · 到 ${evEndDateStr(e)} ${e.end}`
@@ -2954,7 +2972,77 @@ async function fxAddFiles(fileList){const files=[...fileList];if(!files.length)r
   if(data)en.files.push({id:'f'+Date.now()+Math.floor(Math.random()*1e6),
    name:f.name,type:f.type||'',size:f.size,data,ts:Date.now()})}
  en.updatedAt=Date.now();save();render()}
+/* V29 批注不重叠、把日程间距撑开：批注框是绝对定位，长文字折行变高后
+   会压住上/下面的日程。渲染后量一遍：上框压到上一条，就把本条和下面
+   全部（连小时线）往下推；下/左/右框超出本条压到下一条，就把下一条起
+   往下推；时间轴总高跟着长。周视图只推同一天那一列。all-day chip
+   用 margin 把行距撑开。 */
+function fxPushSpacing(){
+ $$('#view .adchip,#view .wkall .chip').forEach(chip=>{
+  chip.style.marginTop='';chip.style.marginBottom='';
+  let mt=0,mb=0;
+  chip.querySelectorAll('.fxslot').forEach(n=>{
+   if(!n.textContent.trim())return;
+   if(n.dataset.slot==='up')mt=Math.max(mt,n.offsetHeight+6);
+   if(n.dataset.slot==='down')mb=Math.max(mb,n.offsetHeight+6)});
+  if(mt)chip.style.marginTop=mt+'px';
+  if(mb)chip.style.marginBottom=mb+'px'});
+ const grid=$('#view .tlgrid');if(!grid)return;
+ /* 可重复量：先撤掉上次推的位移/总高（字体加载完高度变了会再量一遍） */
+ if(grid.dataset.fxOrigH)grid.style.height=grid.dataset.fxOrigH+'px';
+ else grid.dataset.fxOrigH=grid.offsetHeight;
+ grid.querySelectorAll(':scope > .ev,:scope > .evpoint,:scope > .hourline,:scope > .tick,:scope > .foldband,:scope > .nowline')
+  .forEach(n=>{n.style.transform='';delete n.dataset.fxshift});
+ const slots=[...grid.querySelectorAll('.fxslot')].filter(n=>n.textContent.trim());
+ if(!slots.length)return;
+ const gr=grid.getBoundingClientRect();
+ const evs=[...grid.querySelectorAll(':scope > .ev, :scope > .evpoint')];
+ if(!evs.length)return;
+ const info=evs.map(n=>{const r=n.getBoundingClientRect();
+  return{n,top:r.top-gr.top,left:r.left-gr.left,right:r.right-gr.left,
+   bottom:n.classList.contains('evpoint')?r.top-gr.top+11:r.bottom-gr.top,shift:0}});
+ const byNode=new Map(info.map(x=>[x.n,x]));
+ const anns=slots.map(n=>{const host=n.closest('.ev,.evpoint');
+   if(!host||!byNode.has(host))return null;
+   const r=n.getBoundingClientRect();
+   return{n,a:byNode.get(host),slot:n.dataset.slot,
+    top:r.top-gr.top,bottom:r.bottom-gr.top,left:r.left-gr.left,right:r.right-gr.left}})
+  .filter(Boolean).sort((x,y)=>x.a.top-y.a.top||x.top-y.top);
+ const isWeek=!!grid.closest('.weekwrap');
+ let extra=0;
+ const shiftFrom=(threshold,delta,leftRef)=>{
+  if(delta<=0.5)return;extra+=delta;
+  info.forEach(x=>{if(x.top>=threshold-1&&(leftRef==null||Math.abs(x.left-leftRef)<24)){
+   x.shift+=delta;x.top+=delta;x.bottom+=delta}});
+  if(leftRef==null)grid.querySelectorAll(':scope > .hourline,:scope > .tick,:scope > .foldband,:scope > .nowline')
+   .forEach(n=>{const t=parseFloat(n.style.top)||0,cur=parseFloat(n.dataset.fxshift||0);
+    if(t+cur>=threshold-1){const ns=cur+delta;n.dataset.fxshift=ns;
+     n.style.transform='translateY('+ns+'px)'}})};
+ const hOver=(an,x)=>an.left<x.right-4&&an.right>x.left+4;
+ anns.forEach(an=>{
+  const leftRef=isWeek?an.a.left:null;
+  let curTop=an.top+an.a.shift,curBottom=an.bottom+an.a.shift;
+  if(an.slot==='up'){
+   if(curTop<2){const d=2-curTop;shiftFrom(an.a.top,d,leftRef);curTop+=d;curBottom+=d}
+   const prev=info.filter(x=>x!==an.a&&x.bottom<=an.a.top+1&&hOver(an,x)
+     &&(leftRef==null||Math.abs(x.left-leftRef)<24))
+    .sort((p,q)=>q.bottom-p.bottom)[0];
+   if(prev&&curTop<prev.bottom+4)shiftFrom(an.a.top,prev.bottom+4-curTop,leftRef);
+  }else{
+   if(curBottom<=an.a.bottom+2)return; /* 还在本条块里面，不用推 */
+   const next=info.filter(x=>x!==an.a&&x.top>=an.a.top+1&&x.top<curBottom+4&&hOver(an,x)
+     &&(leftRef==null||Math.abs(x.left-leftRef)<24))
+    .sort((p,q)=>p.top-q.top)[0];
+   if(next)shiftFrom(next.top,curBottom+4-next.top,leftRef);
+   else{const need=curBottom+8-grid.offsetHeight;if(need>0)extra+=need}
+  }});
+ info.forEach(x=>{if(x.shift)x.n.style.transform='translateY('+x.shift+'px)'});
+ if(extra>0)grid.style.height=(grid.offsetHeight+extra)+'px';
+}
 function bindFixed(){
+ fxPushSpacing();
+ if(document.fonts&&document.fonts.ready){const g0=$('#view .tlgrid');
+  document.fonts.ready.then(()=>{if(g0&&g0.isConnected)fxPushSpacing()})}
  const doc=$('.fxdoc');bindFxBacks();
  if(doc&&FX_PREVIEW_RE.test(doc.textContent))decorateLinkPreviews(doc,fxLinkCache());
  $$('[data-fxfile]').forEach(n=>n.onclick=e=>{
@@ -3797,7 +3885,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=28;
+const APP_VER=29;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
