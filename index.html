@@ -101,6 +101,29 @@ html[data-theme=dark] .wkall .wktodo{background:#5f6368}
 .docchip{background:var(--card2);border-bottom:1.5px solid var(--blue);border-radius:9px;padding:7px 12px;font-size:14px}
 .linkchip{background:rgba(0,122,255,.13);color:var(--blue);border-radius:9px;padding:6px 10px;font-size:13px;text-decoration:none;display:inline-block}
 .el img{max-width:220px;border-radius:12px;display:block}
+.el .inkwrap{border-radius:10px;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,.14)}
+.el .inkwrap img{max-width:none;width:100%;border-radius:6px}
+#inkModal{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center}
+#inkModal.open{display:flex}
+#inkCard{background:var(--card);color:var(--tx);width:min(920px,96vw);max-height:94vh;overflow:auto;border-radius:20px;padding:16px;box-shadow:var(--shadow)}
+#inkCard.full{width:96vw;height:92vh;max-height:92vh}
+.inktools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.inktools .grp{display:flex;gap:6px;align-items:center;background:var(--bg);border-radius:999px;padding:5px 8px}
+.inkdot{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.inkdot.on{border-color:var(--blue);transform:scale(1.12)}
+.inkbtn{background:var(--card2);color:var(--tx);border:0;border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer}
+.inkbtn.on{background:var(--blue);color:#fff}
+#inkWrap{border-radius:14px;overflow:hidden;border:.5px solid var(--line)}
+#inkCv{display:block;width:100%;height:340px;touch-action:none;cursor:crosshair}
+#inkCard.full #inkCv{height:calc(92vh - 190px)}
+.paper-cream{background:linear-gradient(160deg,#fffaf0,#f7ecd7)}
+.paper-ribbed{background:repeating-linear-gradient(90deg,#fdf6e9 0 3px,#f3e7d3 3px 4px)}
+.paper-kraft{background:linear-gradient(150deg,#e8cf9f,#d9b978)}
+.paper-crinkle{background:repeating-linear-gradient(35deg,#fbf4e6 0 14px,#f1e4cc 14px 15px),repeating-linear-gradient(-55deg,#fffaf0 0 18px,#eee0c6 18px 19px)}
+.paper-vellum{background:linear-gradient(160deg,rgba(255,255,255,.92),rgba(235,240,244,.85))}
+.paper-grid{background:linear-gradient(#dbe7f5 1px,transparent 1px),linear-gradient(90deg,#dbe7f5 1px,transparent 1px),#fffdf6;background-size:22px 22px}
+.paper-none{background:repeating-conic-gradient(rgba(0,0,0,.05) 0% 25%,transparent 0% 50%) 50%/16px 16px}
+html[data-theme=dark] .paper-cream,html[data-theme=dark] .paper-ribbed,html[data-theme=dark] .paper-kraft,html[data-theme=dark] .paper-crinkle,html[data-theme=dark] .paper-vellum,html[data-theme=dark] .paper-grid{filter:brightness(.82)}
 .vert{writing-mode:vertical-rl;letter-spacing:.15em}
 .el.sel{outline:1.5px dashed var(--blue);outline-offset:3px}
 .handle{position:absolute;right:-10px;bottom:-10px;width:20px;height:20px;border-radius:50%;background:var(--blue);display:none;cursor:nwse-resize}
@@ -158,13 +181,14 @@ html[data-theme=dark] .switch span{background:#39393d}
  <button class="iconbtn" id="syncBtn" title="同步">↻</button><button class="iconbtn" id="themeBtn" title="浅色/深色">◐</button><button class="iconbtn" id="setBtn" title="设置">⚙</button></div>
  <div class="row" style="margin-top:8px"><div class="seg" id="seg">
   <button data-v="day">Day</button><button data-v="week">Week</button><button data-v="month">Month</button><button data-v="year">Year</button>
- </div><span class="grow"></span><span id="syncState" style="font-size:12px;color:var(--mut)"></span></div>
+ </div><span class="grow"></span><span id="syncState" style="font-size:12px;color:var(--mut)"></span>
+ <span id="saveState" title="编辑立刻存本机；有改动时每30秒自动同步 GitHub" style="font-size:12px;color:var(--mut);white-space:nowrap;margin-left:10px"></span></div>
 </header>
 <main id="stage"><div class="view" id="view"></div><div id="canvas"></div></main>
 <nav id="bar">
  <button data-add="note">✎ 批注</button><button data-add="sticky">便利贴</button><button data-add="sticker">贴纸</button>
  <button data-add="text">文字</button><button data-add="vert">竖字</button><button data-add="link">链接</button>
- <button data-add="doc">📄 文档</button><button id="aiBtn">AI</button>
+ <button data-add="ink">🖊 手写</button><button data-add="doc">📄 文档</button><button id="aiBtn">AI</button>
 </nav>
 
 <div id="scrim" onclick="closeSheets()"></div>
@@ -220,6 +244,24 @@ html[data-theme=dark] .switch span{background:#39393d}
  <button class="btn gray" onclick="closeSheets()">关</button></div>
 </div>
 
+<div id="inkModal"><div id="inkCard">
+ <div class="row"><h2 style="margin:0" class="grow">手写</h2>
+ <button class="inkbtn" id="inkFull">⛶ 全屏</button><button class="inkbtn" id="inkClose">关</button></div>
+ <div class="inktools">
+  <span class="grp" id="inkColors"></span>
+  <span class="grp" id="inkWidths"></span>
+  <button class="inkbtn" id="inkErase">橡皮</button>
+  <button class="inkbtn" id="inkUndo">撤销</button>
+  <button class="inkbtn" id="inkClear">清空</button>
+  <button class="inkbtn" id="inkPencil">仅 Pencil</button>
+ </div>
+ <div class="inktools"><span style="font-size:13px;color:var(--mut)">纸底</span><span class="grp" id="inkPapers"></span></div>
+ <div id="inkWrap" class="paper-cream"><canvas id="inkCv" width="1440" height="840"></canvas></div>
+ <div><button class="btn" id="inkSave">贴到页面</button>
+ <button class="btn red" id="inkDel" style="display:none">删除这张</button>
+ <button class="btn gray" onclick="closeInk()">取消</button></div>
+</div></div>
+
 <div id="docpage"><div class="row"><button class="navbtn" id="docBack">‹ 返回</button>
  <h2 id="docTitle" class="grow" style="margin:0"></h2></div>
  <textarea id="docText" placeholder="在这里写…"></textarea></div>
@@ -263,7 +305,8 @@ DB.calendars.forEach((c,i)=>{c.id=c.id||'cal'+(i+1);c.name=c.name||'日历';c.co
 // 备注不再默认变批注：清掉之前点日程自动生成的备注批注，reflect 保留
 Object.values(DB.canvases).forEach(list=>{for(let i=list.length-1;i>=0;i--){const el=list[i];
  if(el.type==='note'&&el.x===54&&el.y===20&&DB.events.some(e=>e.note&&e.note===el.text))list.splice(i,1)}});
-function save(){localStorage.setItem('calDiary',JSON.stringify(DB));ghPushDebounced()}
+let dirty=false;function save(){localStorage.setItem('calDiary',JSON.stringify(DB));dirty=true;ghPushDebounced()}
+setInterval(()=>{if(dirty){dirty=false;ghPush()}},30000);
 function canvasId(){const d=cur;
  if(view==='day')return 'day:'+dstr(d);
  if(view==='week'){const m=new Date(d);m.setDate(d.getDate()-((d.getDay()+6)%7));return 'week:'+dstr(m)}
@@ -491,17 +534,18 @@ function renderCanvas(){
  const c=$('#canvas');c.innerHTML='';
  els().forEach(el=>{
   const n=document.createElement('div');n.className='el'+(el.id===selId?' sel':'');
-  n.style.left=el.x+'%';n.style.top=el.y+'%';n.style.transform=`rotate(${el.rot||0}deg)`;
+  n.style.left=el.x+'%';n.style.top=el.y+'%';if(el.type==='ink')n.style.width=(el.w||26)+'%';n.style.transform=`rotate(${el.rot||0}deg)`;
   n.dataset.id=el.id;
   let inner='';
   if(el.type==='sticky')inner=`<div class="body sticky ${el.font||'hand'}" style="font-size:${el.fs||17}px;background:${el.bg||'#fff6c7'}">${esc(el.text)}</div>`;
+  else if(el.type==='ink')inner=`<div class="inkwrap paper-${el.paper||'cream'}"><img src="${el.img}" alt="手写"></div>`;
   else if(el.type==='doc')inner=`<div class="docchip">📄 ${esc(el.text)}</div>`;
   else if(el.type==='link')inner=linkHtml(el.text);
   else if(el.type==='sticker')inner=`<div class="body" style="font-size:${el.fs||40}px">${esc(el.text)}</div>`;
   else inner=`<div class="body ${el.type==='vert'?'vert':''} ${el.font===undefined?'hand':el.font}" style="font-size:${el.fs||19}px;color:${el.color||'#fff'}">${esc(el.text)}</div>`;
   n.innerHTML=inner+'<div class="handle"></div>';
   c.appendChild(n);dragify(n,el);
-  n.addEventListener('dblclick',()=>el.type==='doc'?openDoc(el):openEdit(el));
+  n.addEventListener('dblclick',()=>el.type==='doc'?openDoc(el):el.type==='ink'?openInk(el):openEdit(el));
   n.addEventListener('click',e=>{if(el.type==='doc'&&e.detail===1&&selId===el.id)openDoc(el);
     selId=el.id;renderCanvas()});
  });
@@ -524,9 +568,10 @@ function dragify(n,el){
   const stage=$('#stage').getBoundingClientRect();
   const mv=ev=>{const dx=(ev.clientX-sx)/stage.width*100,dy=(ev.clientY-sy)/stage.height*100;
     if(Math.abs(dx)+Math.abs(dy)>.3)moved=true;
-    if(resize){el.fs=Math.max(11,Math.min(64,(el.fs||19)+dx*1.2))}
+    if(resize&&el.type==='ink'){el.w=Math.max(8,Math.min(70,(el.w||26)+dx));n.style.width=el.w+'%'}
+    else if(resize){el.fs=Math.max(11,Math.min(64,(el.fs||19)+dx*1.2))}
     else{el.x=Math.max(0,Math.min(92,ox+dx));el.y=Math.max(0,Math.min(96,oy+dy))}
-    n.style.left=el.x+'%';n.style.top=el.y+'%';
+    n.style.left=el.x+'%';n.style.top=el.y+'%';if(el.type==='ink')n.style.width=(el.w||26)+'%';
     const b=n.querySelector('.body');if(b&&resize)b.style.fontSize=el.fs+'px'};
   const up=()=>{n.removeEventListener('pointermove',mv);n.removeEventListener('pointerup',up);
     if(moved)save();renderCanvas()};
@@ -537,6 +582,7 @@ function addEl(p){const el=Object.assign({id:'e'+Date.now(),x:55,y:30,rot:0,fs:1
  els().push(el);selId=el.id;save();renderCanvas();return el}
 $$('#bar [data-add]').forEach(b=>b.onclick=()=>{
  const t=b.dataset.add;
+ if(t==='ink'){openInk(null);return}
  if(t==='link'){const u=prompt('粘贴链接（图片/Google相册/YouTube/任意）');if(u)addEl({type:'link',text:u.trim()});return}
  if(t==='doc'){const name=prompt('文档名字','年的 reflection');if(name){const el=addEl({type:'doc',text:name});
    DB.docs[el.id]=DB.docs[el.id]||'';save();openDoc(el)}return}
@@ -713,7 +759,7 @@ async function ghPush(){const{repo,token}=DB.settings;if(!repo||!token)return;
   content:btoa(unescape(encodeURIComponent(JSON.stringify(payload,null,2))))};
  if(ghSha)body.sha=ghSha;
  const j=await ghApi('PUT',body);if(j){ghSha=j.content.sha;
-  $('#syncState').textContent='已同步 GitHub'}}
+  $('#syncState').textContent='已同步 GitHub '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}}
 /* AI */
 $('#aiBtn').onclick=()=>{closeSheets();
  const s=dstr(cur),evs=evOn(s).map(e=>`${e.start||'全天'} ${e.title}${e.note?'（'+e.note+'）':''}`).join('\n');
@@ -730,5 +776,87 @@ $('#aiSend').onclick=async()=>{const key=DB.settings.aiKey;
   const j=await r.json();
   $('#aiOut').textContent=j.candidates?.[0]?.content?.parts?.[0]?.text||'没拿到回复，检查 key。';
  }catch(e){$('#aiOut').textContent='请求失败：'+e.message}};
+
+/* 手写画板：透明画布 + CSS 纸底分离，橡皮不伤纸纹；保存自动裁空白边，贴成画布元素 */
+const INK_COLORS=[['墨','#24201c'],['蓝','#1d4e89'],['红','#b9382e'],['绿','#2e6f40'],['紫','#6b4c7a']];
+const INK_WIDTHS=[['细',2],['中',3.5],['粗',6]];
+const INK_PAPERS=[['cream','暖白'],['ribbed','竖纹'],['kraft','牛皮'],['crinkle','皱纹'],['vellum','硫酸'],['grid','方格'],['none','透明']];
+let inkEl=null,inkColor='#24201c',inkW=3.5,inkErase=false,inkPencilOnly=false,inkPaper='cream',inkHist=[];
+const inkCv=$('#inkCv'),ictx=inkCv.getContext('2d');
+ictx.lineCap='round';ictx.lineJoin='round';
+$('#inkColors').innerHTML=INK_COLORS.map(([n,c])=>`<button class="inkdot${c===inkColor?' on':''}" data-c="${c}" title="${n}" style="background:${c}"></button>`).join('');
+$('#inkWidths').innerHTML=INK_WIDTHS.map(([n,w])=>`<button class="inkbtn${w===inkW?' on':''}" data-w="${w}">${n}</button>`).join('');
+$('#inkPapers').innerHTML=INK_PAPERS.map(([k,n])=>`<button class="inkbtn${k===inkPaper?' on':''}" data-p="${k}">${n}</button>`).join('');
+$$('#inkColors .inkdot').forEach(b=>b.onclick=()=>{inkColor=b.dataset.c;inkErase=false;syncInkTools()});
+$$('#inkWidths .inkbtn').forEach(b=>b.onclick=()=>{inkW=+b.dataset.w;syncInkTools()});
+$$('#inkPapers .inkbtn').forEach(b=>b.onclick=()=>{inkPaper=b.dataset.p;$('#inkWrap').className='paper-'+inkPaper;syncInkTools()});
+function syncInkTools(){
+ $$('#inkColors .inkdot').forEach(b=>b.classList.toggle('on',b.dataset.c===inkColor&&!inkErase));
+ $$('#inkWidths .inkbtn').forEach(b=>b.classList.toggle('on',+b.dataset.w===inkW));
+ $$('#inkPapers .inkbtn').forEach(b=>b.classList.toggle('on',b.dataset.p===inkPaper));
+ $('#inkErase').classList.toggle('on',inkErase);
+ $('#inkPencil').classList.toggle('on',inkPencilOnly);
+ $('#inkPencil').textContent=inkPencilOnly?'仅 Pencil ✓':'仅 Pencil';
+}
+$('#inkErase').onclick=()=>{inkErase=!inkErase;syncInkTools()};
+$('#inkPencil').onclick=()=>{inkPencilOnly=!inkPencilOnly;syncInkTools()};
+$('#inkFull').onclick=()=>$('#inkCard').classList.toggle('full');
+$('#inkClose').onclick=()=>closeInk();
+function inkPushHist(){try{inkHist.push(ictx.getImageData(0,0,inkCv.width,inkCv.height));
+ if(inkHist.length>20)inkHist.shift()}catch(e){}}
+$('#inkUndo').onclick=()=>{const h=inkHist.pop();if(h)ictx.putImageData(h,0,0)};
+$('#inkClear').onclick=()=>{inkPushHist();ictx.clearRect(0,0,inkCv.width,inkCv.height)};
+function openInk(el){inkEl=el||null;inkHist=[];inkErase=false;
+ inkPaper=(el&&el.paper)||'cream';$('#inkWrap').className='paper-'+inkPaper;
+ ictx.clearRect(0,0,inkCv.width,inkCv.height);
+ $('#inkDel').style.display=el?'':'none';
+ $('#inkSave').textContent=el?'保存修改':'贴到页面';
+ syncInkTools();$('#inkModal').classList.add('open');
+ if(el&&el.img){const im=new Image();im.onload=()=>{
+   const sc=Math.min(inkCv.width/im.width,inkCv.height/im.height);
+   ictx.drawImage(im,(inkCv.width-im.width*sc)/2,(inkCv.height-im.height*sc)/2,im.width*sc,im.height*sc)};
+  im.src=el.img}}
+function closeInk(){$('#inkModal').classList.remove('open');$('#inkCard').classList.remove('full')}
+let inkDraw=false,ilx=0,ily=0,imx=0,imy=0;
+const inkPt=ev=>{const r=inkCv.getBoundingClientRect();return{
+ x:(ev.clientX-r.left)*(inkCv.width/r.width),y:(ev.clientY-r.top)*(inkCv.height/r.height),
+ p:ev.pressure&&ev.pressure>0?ev.pressure:.5}};
+inkCv.addEventListener('touchstart',ev=>ev.preventDefault(),{passive:false});
+inkCv.addEventListener('touchmove',ev=>ev.preventDefault(),{passive:false});
+inkCv.addEventListener('pointerdown',ev=>{
+ if(inkPencilOnly&&ev.pointerType==='touch')return;
+ ev.preventDefault();inkCv.setPointerCapture(ev.pointerId);inkPushHist();inkDraw=true;
+ const pt=inkPt(ev);ilx=pt.x;ily=pt.y;imx=pt.x;imy=pt.y});
+inkCv.addEventListener('pointermove',ev=>{
+ if(!inkDraw||(inkPencilOnly&&ev.pointerType==='touch'))return;
+ ev.preventDefault();const pt=inkPt(ev);
+ const midX=(ilx+pt.x)/2,midY=(ily+pt.y)/2;
+ ictx.save();
+ if(inkErase){ictx.globalCompositeOperation='destination-out';ictx.lineWidth=inkW*7}
+ else{ictx.globalCompositeOperation='source-over';ictx.strokeStyle=inkColor;
+  const sc=ev.pointerType==='pen'?(.65+pt.p*1.1):1;ictx.lineWidth=inkW*2*sc}
+ ictx.beginPath();ictx.moveTo(imx,imy);ictx.quadraticCurveTo(ilx,ily,midX,midY);ictx.stroke();ictx.restore();
+ ilx=pt.x;ily=pt.y;imx=midX;imy=midY});
+const inkEnd=()=>inkDraw=false;
+inkCv.addEventListener('pointerup',inkEnd);inkCv.addEventListener('pointercancel',inkEnd);
+function inkTrimmed(){
+ const d=ictx.getImageData(0,0,inkCv.width,inkCv.height).data;
+ let minX=inkCv.width,minY=inkCv.height,maxX=-1,maxY=-1;
+ for(let y=0;y<inkCv.height;y+=2)for(let x=0;x<inkCv.width;x+=2)
+  if(d[(y*inkCv.width+x)*4+3]>8){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y}
+ if(maxX<minX||maxY<minY)return null;
+ const pad=28,sx=Math.max(0,minX-pad),sy=Math.max(0,minY-pad);
+ const sw=Math.min(inkCv.width-sx,(maxX-minX)+pad*2),sh=Math.min(inkCv.height-sy,(maxY-minY)+pad*2);
+ const t=document.createElement('canvas');t.width=Math.max(64,sw);t.height=Math.max(48,sh);
+ t.getContext('2d').drawImage(inkCv,sx,sy,sw,sh,0,0,t.width,t.height);
+ return t.toDataURL('image/png')}
+$('#inkSave').onclick=()=>{const img=inkTrimmed();
+ if(!img){alert('还没写东西');return}
+ if(inkEl){inkEl.img=img;inkEl.paper=inkPaper;save();renderCanvas()}
+ else addEl({type:'ink',img,paper:inkPaper,text:'',w:26,x:52,y:28});
+ closeInk()};
+$('#inkDel').onclick=()=>{if(inkEl){DB.canvases[canvasId()]=els().filter(e=>e.id!==inkEl.id);
+ save();renderCanvas()}closeInk()};
+
 render();syncAll();
 </script></body></html>
