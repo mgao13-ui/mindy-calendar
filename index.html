@@ -334,12 +334,48 @@ const calOf=e=>(DB.calendars||[]).find(c=>c.id===e.calId);
 const evOn=s=>DB.events.filter(e=>e.date===s&&(!calOf(e)||calOf(e).enabled!==false))
  .sort((a,b)=>(a.start||'').localeCompare(b.start||''));
 const isToday=d=>dstr(d)===dstr(new Date());
-/* 标签：日程自带 tags，或从标题/备注的 #标签 里读 */
-function extractTags(text){const out=[];const re=/#([^\s#，。；、,;：:）)\]】]+)/g;let m;
- while((m=re.exec(text||''))){const t=m[1].replace(/[。.!！?？]+$/,'');if(t&&!out.includes(t))out.push(t)}
+/* 描述里常带 Google 的 HTML（<br>、<a href…>），显示和读标签前先剥掉，只留文字 */
+function stripHtml(s){return String(s||'')
+ .replace(/<br\s*\/?>/gi,'\n').replace(/<\/?(p|div|li|tr|h[1-6])[^>]*>/gi,'\n')
+ .replace(/<\/?[a-zA-Z][^>]*>/g,'')
+ .replace(/&nbsp;/gi,' ').replace(/&lt;/gi,'<').replace(/&gt;/gi,'>')
+ .replace(/&quot;/gi,'"').replace(/&#0?39;|&apos;/gi,"'")
+ .replace(/&#(\d+);/g,(m,n)=>String.fromCodePoint(+n))
+ .replace(/&amp;/gi,'&')
+ .replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim()}
+/* 真标签才留：纯数字、网址、HTML 残片、太长的都不是标签
+   （多半是备注里的 #编号、链接里的 #路径 被误读成标签） */
+function isValidTag(t){t=String(t||'').replace(/^#+/,'').trim();
+ if(!t||[...t].length>20)return false;
+ if(/^20\d\d$/.test(t))return true; /* 年份标签 #2027 例外 */
+ if(!/[^\d\s._\-·\/]/.test(t))return false; /* 纯数字/符号 */
+ if(/[<>"'=&|\\^`~$%@!?*+()[\]{}:;,.，。；：、]/.test(t))return false; /* HTML/网址/邮箱残片 */
+ if(/https?|www/i.test(t))return false;
+ if((t.match(/ /g)||[]).length>2)return false;
+ if(t.includes('/')){const seg=t.split('/');
+  if(seg.length>3||seg.some(s=>!s||[...s].length>12))return false;
+  /* 层级标签父级是中文（提升/读书）；/home/history 这种网址路径不要 */
+  if(!/[㐀-鿿豈-﫿]/.test(seg[0]))return false}
+ return /[\p{L}\p{Extended_Pictographic}]/u.test(t)}
+/* 标签：日程自带 tags，或从标题/备注的 #标签 里读（先剥 HTML 再读） */
+function extractTags(text){const out=[];
+ const re=/#([^\s#<>"'=&|\\^`~$%@!?*+()[\]{}:;,.，。；：、）)\]】]+)/g;let m;
+ const clean=stripHtml(text);
+ while((m=re.exec(clean))){const t=m[1].replace(/[。.!！?？]+$/,'');
+  if(isValidTag(t)&&!out.includes(t))out.push(t)}
  return out}
-function tagsOf(e){const t=(e.tags&&e.tags.length)?e.tags:extractTags((e.title||'')+' '+(e.note||''));
- return t.map(x=>String(x).replace(/^#/,'').trim()).filter(Boolean)}
+function tagsOf(e){const raw=(e.tags&&e.tags.length)?e.tags:extractTags((e.title||'')+' '+(e.note||''));
+ const out=[];raw.forEach(x=>{const t=String(x).replace(/^#+/,'').trim();
+  if(isValidTag(t)&&!out.includes(t))out.push(t)});return out}
+/* 清掉已同步进本机的垃圾：旧标题/备注里的 HTML、误读的假标签、假标签的颜色记录 */
+(function(){let changed=false;
+ DB.events.forEach(e=>{['title','note'].forEach(k=>{if(e[k]){let c=stripHtml(e[k]);
+   if(k==='title')c=c.replace(/\s*\n\s*/g,' ');
+   if(c!==e[k]){e[k]=c;changed=true}}});
+  if(Array.isArray(e.tags)){const t=tagsOf(e);
+   if(t.length!==e.tags.length||t.some((x,i)=>x!==e.tags[i])){e.tags=t;changed=true}}});
+ Object.keys(DB.tagColors||{}).forEach(t=>{if(!isValidTag(t)){delete DB.tagColors[t];changed=true}});
+ if(changed)localStorage.setItem('calDiary',JSON.stringify(DB))})();
 /* 找色顺序：她改过的精确标签 > 默认精确 > 父标签（提升/读书 先找 提升）> 末段（读书） */
 function tagColor(tag){if(!tag)return null;const custom=DB.tagColors||{};
  const parts=tag.split('/').filter(Boolean);
@@ -694,7 +730,7 @@ $('#calSync').onclick=async()=>{compatIcal();save();await syncIcal();render();re
 function renderTagList(){const wrap=$('#tagList');wrap.innerHTML='';
  const seen=[...PRIMARY_TAGS];
  DB.events.forEach(e=>tagsOf(e).forEach(t=>{if(!seen.includes(t))seen.push(t)}));
- Object.keys(DB.tagColors||{}).forEach(t=>{if(!seen.includes(t))seen.push(t)});
+ Object.keys(DB.tagColors||{}).forEach(t=>{if(isValidTag(t)&&!seen.includes(t))seen.push(t)});
  seen.forEach(tag=>{
   const row=document.createElement('div');row.className='tagrow';
   row.innerHTML=`<input type="color" value="${tagColorEff(tag)}" title="改 #${esc(tag)} 的颜色">
@@ -707,8 +743,8 @@ function renderTagList(){const wrap=$('#tagList');wrap.innerHTML='';
   const rb=row.querySelector('.resetbtn');
   if(rb)rb.onclick=()=>{delete DB.tagColors[tag];save();render();renderTagList()};
  })}
-$('#tagAdd').onclick=()=>{const name=$('#newTag').value.trim().replace(/^#/,'');
- if(!name)return;DB.tagColors[name]=$('#newTagColor').value;$('#newTag').value='';
+$('#tagAdd').onclick=()=>{const name=$('#newTag').value.trim().replace(/^#+/,'');
+ if(!isValidTag(name))return;DB.tagColors[name]=$('#newTagColor').value;$('#newTag').value='';
  save();render();renderTagList()};
 $('#syncBtn').onclick=syncAll;
 /* .ics 文件导入兜底：按文件名建一个日历条目，同名再导入就替换，不重复 */
@@ -799,8 +835,9 @@ function parseIcs(txt,cal){const out=[];
  for(const b of clean.split('BEGIN:VEVENT').slice(1)){
   const g=k=>{const m=b.match(new RegExp('^'+k+'[^:\\n]*:(.*)$','m'));return m?m[1].trim():''};
   const ds=parseIcsDt(g('DTSTART')),de=parseIcsDt(g('DTEND'));if(!ds)continue;
-  const title=unesc(g('SUMMARY')),note=unesc(g('DESCRIPTION'));
-  const cats=g('CATEGORIES').split(',').map(s=>s.trim()).filter(Boolean);
+  const title=stripHtml(unesc(g('SUMMARY'))).replace(/\s*\n\s*/g,' '),
+   note=stripHtml(unesc(g('DESCRIPTION')));
+  const cats=g('CATEGORIES').split(',').map(s=>s.trim()).filter(isValidTag);
   const tags=[...new Set([...cats,...extractTags(title+' '+note)])];
   let end=de?de.time:'';if(end==='00:00'&&de.date!==ds.date)end='23:59';
   out.push({uid:g('UID')||undefined,date:ds.date,start:ds.time,end,title,note,tags,
@@ -818,7 +855,9 @@ async function ghPull(){const j=await ghApi('GET');if(!j)return;ghSha=j.sha;
   if(!hasData(remote)&&hasData(DB)){/* 远端是空的、本机有内容：不覆盖本机，改把本机推上去 */
    ghLastPayload=null;ghDirty=true;await ghPush();return}
   if(remote.canvases){DB.canvases=remote.canvases;DB.docs=remote.docs||DB.docs;
-   if(remote.tagColors)DB.tagColors=remote.tagColors;if(remote.todos)DB.todos=remote.todos;
+   if(remote.tagColors)DB.tagColors=Object.fromEntries(
+    Object.entries(remote.tagColors).filter(([t])=>isValidTag(t)));
+   if(remote.todos)DB.todos=remote.todos;
    if(Array.isArray(remote.calendars)){/* 远端只有名字/颜色/开关，iCal 地址只在本机，合并时保留本地地址 */
     const local={};(DB.calendars||[]).forEach(c=>local[c.id]=c);
     DB.calendars=remote.calendars.map(rc=>Object.assign({},rc,
