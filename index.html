@@ -49,7 +49,7 @@ html[data-theme=dark] .seg button.on{background:#636366}
 .view{position:relative;flex:1;min-width:0;background:var(--card);border-radius:28px;box-shadow:var(--shadow);padding:14px 12px 84px;overflow:auto}
 /* all-day 行照截图：左侧 all-day 标签，右侧每行彩色圆点/圆圈 + 纯文字标题，
    不用全宽色条；下方一条细分隔线 */
-.alldayrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:.5px solid var(--line);padding:2px 0 9px;margin-bottom:2px}
+.alldayrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:.5px solid var(--line);padding:2px 0 9px;margin-bottom:2px;position:sticky;top:-14px;z-index:25;background:var(--card)}
 .alldayinner{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:start}
 .alldaylabel{text-align:right;padding:5px 10px 0 0;font-size:12px;color:var(--mut);line-height:1.5}
 .todoadd{border:0;background:none;color:var(--mut);font-size:14px;line-height:1;cursor:pointer;padding:1px 2px}
@@ -562,16 +562,34 @@ header .row{flex-wrap:wrap;row-gap:6px;min-width:0}
  #stage{width:calc(100% - 12px)}
  header .row:last-child{display:none}
 }
+
+/* 导出当前页：顶栏按钮 + 小菜单；导出时藏掉操作控件，只留日历+批注 */
+#exportMenu{position:fixed;z-index:90;min-width:196px;background:var(--card);border:.5px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:6px;display:none}
+#exportMenu.open{display:block}
+#exportMenu button{display:flex;width:100%;align-items:center;gap:9px;border:0;background:none;color:var(--tx);font:inherit;font-size:14.5px;text-align:left;padding:11px 12px;border-radius:11px;cursor:pointer}
+#exportMenu button:hover{background:var(--card2)}
+#exportMenu .sub{margin-left:auto;font-size:11.5px;color:var(--mut)}
+#exportMenu .mhead{font-size:12px;color:var(--mut);padding:7px 12px 3px}
+body.exporting .foldbtn,body.exporting .todoadd,body.exporting .handle{display:none!important}
+body.exporting .el.sel{outline:none!important}
+body.exporting .view{scrollbar-width:none}
+body.exporting .view::-webkit-scrollbar{display:none}
 </style></head><body>
 <header>
  <div class="row titlerow"><h1 id="title"></h1><span class="navgroup"><button class="navbtn" id="prev" aria-label="上一页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 5 8 12 14.5 19"/></svg></button><button class="navbtn" id="next" aria-label="下一页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9.5 5 16 12 9.5 19"/></svg></button></span><span class="grow"></span>
  <button class="iconbtn" id="todayBtn" title="回到今天" aria-label="回到今天" style="width:auto;border-radius:999px;padding:0 14px;gap:6px;font-size:14px;font-weight:600;line-height:1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="2.2" fill="var(--red)" stroke="none"/></svg>今天</button>
- <button class="iconbtn" id="syncBtn" title="同步" aria-label="同步"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-13.7 5.7L4 15.5"/><polyline points="4 20 4 15.5 8.5 15.5"/><path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5"/><polyline points="20 4 20 8.5 15.5 8.5"/></svg></button><button class="iconbtn" id="themeBtn" title="浅色/深色" aria-label="浅色/深色"></button><button class="iconbtn" id="setBtn" title="设置" aria-label="设置"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button></div>
+ <button class="iconbtn" id="syncBtn" title="同步" aria-label="同步"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-13.7 5.7L4 15.5"/><polyline points="4 20 4 15.5 8.5 15.5"/><path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5"/><polyline points="20 4 20 8.5 15.5 8.5"/></svg></button><button class="iconbtn" id="themeBtn" title="浅色/深色" aria-label="浅色/深色"></button><button class="iconbtn" id="exportBtn" title="导出当前页" aria-label="导出当前页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><polyline points="7 8.5 12 3.5 17 8.5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button><button class="iconbtn" id="setBtn" title="设置" aria-label="设置"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button></div>
  <div class="row" style="margin-top:8px"><div class="seg" id="seg">
   <button data-v="day">Day</button><button data-v="week">Week</button><button data-v="month">Month</button><button data-v="year">Year</button>
  </div><span class="grow"></span><button id="modeBtn" title="阅读时链接和文档可直接点开；点修改后才能拖动、缩放、旋转">✏️ 修改</button><button id="docLibBtn">📚 文档库</button><span id="syncState" style="font-size:12px;color:var(--mut)"></span>
  <span id="saveState" title="编辑立刻存本机；每30秒试同步 GitHub，连不上存本机队列，联网自动上传" style="font-size:12px;color:var(--mut);white-space:nowrap;margin-left:10px"></span></div>
 </header>
+<div id="exportMenu" role="menu" aria-label="导出当前页">
+ <div class="mhead">导出当前页（带批注）</div>
+ <button data-exp="png">🖼 PNG 图片<span class="sub">清晰</span></button>
+ <button data-exp="jpg">🖼 JPG 图片<span class="sub">文件小</span></button>
+ <button data-exp="pdf">📄 PDF<span class="sub">打印/存档</span></button>
+</div>
 <main id="stage"><div class="view" id="view"></div><div id="canvas"></div></main>
 <nav id="bar">
  <button data-add="note">✎ 批注</button><button data-add="sticky">便利贴</button><button data-add="sticker">贴纸</button>
@@ -2485,6 +2503,95 @@ $('#inkDel').onclick=()=>{if(inkEl){DB.canvases[canvasId()]=els().filter(e=>e.id
 
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* 不拦截 beforeinstallprompt、不加浮动安装按钮；安装走浏览器菜单（manifest + sw 保留，仍可安装） */
+
+
+/* ---- 导出当前页：PNG / JPG / PDF ----
+   截的是整个舞台（日历 + 批注画布），先把滚动区展开到完整高度再截，
+   不然长日程只截到屏幕里那截。截图库按需从 CDN 加载，不拖慢平时打开；
+   外链图片（Google 相册/YouTube 封面）若因跨域截不进来，自动去掉图片重试，
+   文字和批注照样完整导出。PDF 用同一张图走系统打印（选「另存为 PDF」）。 */
+let _h2cLoading=null;
+function loadHtml2Canvas(){
+ if(window.html2canvas)return Promise.resolve(window.html2canvas);
+ if(_h2cLoading)return _h2cLoading;
+ _h2cLoading=new Promise((res,rej)=>{
+  const sc=document.createElement('script');
+  sc.src='https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+  sc.onload=()=>res(window.html2canvas);sc.onerror=()=>{_h2cLoading=null;rej(new Error('load'))};
+  document.head.appendChild(sc)});
+ return _h2cLoading}
+function exportFileName(ext){
+ const v={day:'日',week:'周',month:'月',year:'年'}[view]||view;
+ let d=dstr(cur);if(view==='month')d=d.slice(0,7);if(view==='year')d=d.slice(0,4);
+ return `日历日记-${d}-${v}视图.${ext}`}
+async function captureStage(){
+ const h2c=await loadHtml2Canvas();
+ const stage=$('#stage'),viewEl=$('#view');
+ const fullH=Math.max(viewEl.scrollHeight,stage.clientHeight);
+ const keep={stageH:stage.style.height,viewH:viewEl.style.height,
+  viewOv:viewEl.style.overflow,scroll:viewEl.scrollTop};
+ document.body.classList.add('exporting');
+ stage.style.height=fullH+'px';viewEl.style.height=fullH+'px';
+ viewEl.style.overflow='visible';viewEl.scrollTop=0;
+ const bg=getComputedStyle(document.body).backgroundColor;
+ const opts={backgroundColor:bg,scale:Math.min(2,window.devicePixelRatio||1),
+  useCORS:true,logging:false,width:stage.scrollWidth,height:fullH,
+  windowWidth:document.documentElement.clientWidth,windowHeight:fullH+220};
+ try{
+  try{return await h2c(stage,opts)}
+  catch(e){ /* 跨域图片污染画布时：克隆里去掉外链图片再截 */
+   return await h2c(stage,{...opts,onclone:doc=>{
+    doc.querySelectorAll('#stage img').forEach(im=>{
+     try{if(new URL(im.src).origin!==location.origin)im.remove()}catch(_){im.remove()}})}})}
+ }finally{
+  document.body.classList.remove('exporting');
+  stage.style.height=keep.stageH;viewEl.style.height=keep.viewH;
+  viewEl.style.overflow=keep.viewOv;viewEl.scrollTop=keep.scroll}}
+function downloadBlob(blob,name){
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download=name;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+async function exportPage(kind){
+ const menu=$('#exportMenu');menu.classList.remove('open');
+ const btn=$('#exportBtn');btn.style.opacity='.45';btn.disabled=true;
+ setSaveState('导出中…');
+ try{
+  const canvas=await captureStage();
+  if(kind==='pdf'){
+   const img=canvas.toDataURL('image/png');
+   const land=canvas.width>=canvas.height;
+   const w=window.open('','_blank');
+   if(!w)throw new Error('popup');
+   w.document.write('<!doctype html><title>'+exportFileName('pdf')+'</title>'
+    +'<style>@page{size:'+(land?'landscape':'portrait')+';margin:8mm}'
+    +'html,body{margin:0}img{width:100%;display:block}</style>'
+    +'<img src="'+img+'" onload="setTimeout(()=>window.print(),250)">');
+   w.document.close();
+   setSaveState('✓ PDF 打印窗口已打开，选「另存为 PDF」');
+  }else{
+   const type=kind==='jpg'?'image/jpeg':'image/png';
+   const blob=await new Promise(r=>canvas.toBlob(r,type,.92));
+   if(!blob)throw new Error('blob');
+   downloadBlob(blob,exportFileName(kind));
+   setSaveState('✓ 已导出 '+kind.toUpperCase());
+  }
+ }catch(e){
+  setSaveState('导出没成，再试一次');
+  alert('导出没成：截图库没加载上或浏览器拦了弹窗。联网后重试，PDF 要允许弹窗。');
+ }finally{btn.style.opacity='';btn.disabled=false}}
+(function(){
+ const btn=$('#exportBtn'),menu=$('#exportMenu');if(!btn||!menu)return;
+ btn.onclick=e=>{e.stopPropagation();
+  const r=btn.getBoundingClientRect();
+  menu.style.top=(r.bottom+8)+'px';
+  menu.style.right=Math.max(8,innerWidth-r.right)+'px';
+  menu.classList.toggle('open')};
+ menu.addEventListener('click',e=>{
+  const b=e.target.closest('[data-exp]');if(b)exportPage(b.dataset.exp)});
+ document.addEventListener('click',e=>{
+  if(!menu.contains(e.target)&&e.target!==btn)menu.classList.remove('open')});
+ addEventListener('resize',()=>menu.classList.remove('open'));
+})();
 
 setSaveState(DB.settings.repo&&DB.settings.token?'同步中…':'● 仅本机保存（设置里填一次 token）');
 render();syncAll(); /* 打开自动同步：有本机 token 就直接拉 GitHub，不用再填 */
