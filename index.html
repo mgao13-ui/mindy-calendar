@@ -40,7 +40,7 @@ html[data-theme=dark] .seg button.on{background:#636366}
 .view{position:relative;flex:1;min-width:0;background:var(--card);border-radius:28px;box-shadow:var(--shadow);padding:14px 12px 84px;overflow:auto}
 /* all-day 行照截图：左侧 all-day 标签，右侧每行彩色圆点/圆圈 + 纯文字标题，
    不用全宽色条；下方一条细分隔线 */
-.alldayrow{display:grid;grid-template-columns:calc(var(--split,54%) - 8px) 16px calc(100% - var(--split,54%) - 8px);border-bottom:.5px solid var(--line);padding:2px 0 7px;margin-bottom:2px}
+.alldayrow{display:grid;grid-template-columns:calc(var(--split,54%) - 12px) 24px calc(100% - var(--split,54%) - 12px);border-bottom:.5px solid var(--line);padding:2px 0 7px;margin-bottom:2px}
 .alldayinner{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:start}
 .alldaylabel{text-align:right;padding:3px 10px 0 0;font-size:12px;color:var(--mut);line-height:1.5}
 .todoadd{border:0;background:none;color:var(--mut);font-size:14px;line-height:1;cursor:pointer;padding:1px 2px}
@@ -57,9 +57,11 @@ h1 .datenum.today{color:var(--red)}
 h1 .titlecircle{display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--red);color:#fff;font-size:24px;font-weight:600;line-height:1}
 h1 .lunar{font-size:14px;color:var(--mut);font-weight:400;white-space:nowrap;line-height:1}
 .wkhead .lunar{display:block;font-size:10px;color:var(--mut);margin-top:1px}
-.daywrap,.weekwrap{display:grid;grid-template-columns:calc(var(--split,54%) - 8px) 16px calc(100% - var(--split,54%) - 8px);gap:0;align-items:stretch}
+.daywrap,.weekwrap{display:grid;grid-template-columns:calc(var(--split,54%) - 12px) 24px calc(100% - var(--split,54%) - 12px);gap:0;align-items:stretch}
 .weekwrap>.tlscroll{min-width:0}
-.splitdiv{position:relative;cursor:col-resize;touch-action:none;user-select:none;-webkit-user-select:none;z-index:30;outline:none}
+.splitdiv{position:relative;cursor:col-resize;touch-action:none;user-select:none;-webkit-user-select:none;z-index:45;outline:none;pointer-events:auto}
+.splitdiv::after{content:'';position:absolute;inset:0 -6px;z-index:1}
+body.splitting #canvas,body.splitting #canvas .el{pointer-events:none!important}
 .splitdiv::before{content:'';position:absolute;left:50%;top:0;bottom:0;border-left:.5px solid var(--line);transform:translateX(-.25px)}
 .splitdiv .grip{position:sticky;top:42vh;display:block;width:5px;height:44px;margin:0 auto;border-radius:999px;background:color-mix(in srgb,var(--mut) 55%,transparent);transition:background .15s,width .15s}
 .splitdiv:hover .grip,.splitdiv:focus-visible .grip,body.splitting .splitdiv .grip{background:var(--acc2);width:7px}
@@ -624,16 +626,20 @@ function bindSplit(){
  const setFromX=x=>{const rect=wrap.getBoundingClientRect();
   const r=clampRatio((x-rect.left)/rect.width*100);
   document.documentElement.style.setProperty('--split',r+'%');return r};
- div.addEventListener('pointerdown',e=>{
-  e.preventDefault();div.setPointerCapture(e.pointerId);
-  document.body.classList.add('splitting');let r=setFromX(e.clientX);
-  const move=ev=>{r=setFromX(ev.clientX)};
-  const up=()=>{div.removeEventListener('pointermove',move);
-   div.removeEventListener('pointerup',up);div.removeEventListener('pointercancel',up);
+ const startDrag=(x0)=>{
+  document.body.classList.add('splitting');let r=setFromX(x0);
+  const move=ev=>{const x=ev.touches?ev.touches[0].clientX:ev.clientX;r=setFromX(x);if(ev.cancelable)ev.preventDefault()};
+  const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);
+   removeEventListener('pointercancel',up);removeEventListener('mousemove',move);
+   removeEventListener('mouseup',up);removeEventListener('touchmove',move);removeEventListener('touchend',up);
    document.body.classList.remove('splitting');saveSplit(r)};
-  div.addEventListener('pointermove',move);
-  div.addEventListener('pointerup',up);div.addEventListener('pointercancel',up);
- });
+  addEventListener('pointermove',move,{passive:false});addEventListener('pointerup',up);
+  addEventListener('pointercancel',up);addEventListener('mousemove',move);
+  addEventListener('mouseup',up);addEventListener('touchmove',move,{passive:false});
+  addEventListener('touchend',up)};
+ div.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();startDrag(e.clientX)});
+ div.addEventListener('mousedown',e=>{e.preventDefault();e.stopPropagation()});
+ div.addEventListener('touchstart',e=>{e.stopPropagation()},{passive:true});
  div.addEventListener('dblclick',()=>{const all=splitRatios();delete all[splitKey()];
   localStorage.setItem('calSplitRatios',JSON.stringify(all));applySplit()});
  div.addEventListener('keydown',e=>{
