@@ -177,6 +177,24 @@ body.splitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .ytbadge{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.72);color:#fff;font-size:11px;font-weight:600;border-radius:999px;padding:3px 9px 3px 7px;display:inline-flex;align-items:center;gap:5px;letter-spacing:.02em}
 .ytbadge i{width:16px;height:11px;border-radius:3.5px;background:#ff0033;display:inline-flex;align-items:center;justify-content:center}
 .ytbadge i::after{content:'';border-left:5px solid #fff;border-top:3px solid transparent;border-bottom:3px solid transparent;margin-left:1px}
+
+/* Apple Music 黑胶：点播放才转，30 秒预览页内播，完整版跳 Apple Music */
+.amcard{width:236px;max-width:100%;background:var(--card);border:.5px solid var(--line);border-radius:22px;box-shadow:0 6px 20px rgba(0,0,0,.16);padding:14px;color:var(--tx);text-align:center}
+.vinyl{position:relative;width:154px;height:154px;margin:2px auto 10px;border-radius:50%;background:radial-gradient(circle,#2b2b2e 0 18%,#111 19% 100%);box-shadow:0 8px 22px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.08);overflow:hidden}
+.vinyl::before{content:'';position:absolute;inset:9px;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 4px,rgba(255,255,255,.055) 4px 5px)}
+.vinyl img{position:absolute;left:50%;top:50%;width:62px;height:62px;max-width:none;border-radius:50%;object-fit:cover;transform:translate(-50%,-50%);box-shadow:0 0 0 3px rgba(255,255,255,.14)}
+.vinyl .hole{position:absolute;left:50%;top:50%;width:9px;height:9px;border-radius:50%;background:var(--card);transform:translate(-50%,-50%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);z-index:2}
+.vinyl.spin{animation:vinylspin 3.2s linear infinite}
+@keyframes vinylspin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.amtitle{font-size:15px;font-weight:650;line-height:1.35;word-break:break-word}
+.amartist{font-size:12.5px;color:var(--mut);margin-top:2px;word-break:break-word}
+.amrow{display:flex;align-items:center;gap:9px;margin-top:11px}
+.amplay{flex:none;width:42px;height:42px;border:0;border-radius:50%;background:linear-gradient(135deg,#fa2d48,#fc5c7d);color:#fff;font-size:16px;cursor:pointer;box-shadow:0 4px 12px rgba(250,45,72,.35);display:flex;align-items:center;justify-content:center}
+.amplay:disabled{opacity:.45;cursor:default}
+.amprog{flex:1;height:5px;border-radius:99px;background:color-mix(in srgb,var(--mut) 24%,transparent);overflow:hidden}
+.amprog i{display:block;height:100%;width:0;background:#fa2d48;border-radius:99px}
+.amtime{flex:none;font-size:11px;color:var(--mut);min-width:58px;text-align:right;font-variant-numeric:tabular-nums}
+.amopen{display:inline-block;margin-top:10px;color:#fa2d48;font-size:12.5px;font-weight:600;text-decoration:none}
 /* Google Maps 小卡片：名称 / 地址 / 小地图 三档切换，不是大地图 */
 .mapcard{width:220px;max-width:100%;background:var(--card);border:.5px solid var(--line);border-radius:18px;box-shadow:0 4px 16px rgba(0,0,0,.13);overflow:hidden;color:var(--tx)}
 .maphead{display:flex;align-items:flex-start;gap:8px;padding:10px 12px 8px}
@@ -808,7 +826,7 @@ html[data-theme=dark] .aimodeseg button.on{background:#636366;color:#fff}
  <div><button class="btn" id="setSave">保存并同步</button>
  <button class="btn gray" id="exportJsonBtn">导出 JSON</button>
  <button class="btn gray" onclick="closeSheets()">关</button></div>
- <p style="color:var(--mut);font-size:13px;line-height:1.6">照片不存进软件：贴 Google 相册/图片链接自动显示，YouTube 链接显示封面。批注位置用百分比坐标，手机/iPad/电脑不跑位。</p>
+ <p style="color:var(--mut);font-size:13px;line-height:1.6">照片不存进软件：贴 Google 相册/图片链接自动显示，YouTube 链接显示封面，Apple Music 链接变黑胶唱片点播预览。批注位置用百分比坐标，手机/iPad/电脑不跑位。</p>
  <div class="setH">版本</div>
  <p class="hint" id="verInfo">本机版本 2026-12-31</p>
  <div><button class="btn" id="verRefresh">↻ 刷新版本</button></div>
@@ -1532,6 +1550,9 @@ function renderCanvas(){_clampDirty=false;try{els().forEach(e=>ensureFont(e.font
   if(clampEl(el,n))_clampDirty=true;
   n.querySelectorAll('img').forEach(im=>{if(!im.complete)im.onload=()=>{if(clampEl(el,n))save()}});
   dragify(n,el);
+  n.querySelectorAll('[data-amplay]').forEach(b=>{
+   b.addEventListener('pointerdown',e=>e.stopPropagation());
+   b.addEventListener('click',e=>{e.stopPropagation();toggleAm(el,n)})});
   n.querySelectorAll('[data-mapmode]').forEach(b=>{
    b.addEventListener('pointerdown',e=>e.stopPropagation());
    b.addEventListener('click',e=>{e.stopPropagation();el.mapMode=b.dataset.mapmode;save();renderCanvas()})});
@@ -1549,6 +1570,7 @@ function linkHtml(el){
  const t=(el.text||'').trim();
  const yt=t.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{6,})/);
  if(yt)return `<a class="ytcard" href="${esc(t)}" target="_blank" rel="noopener" title="YouTube"><img src="https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg" alt="YouTube"><span class="ytplay"></span><span class="ytbadge"><i></i>YouTube</span></a>`;
+ if(isAppleMusicUrl(t))return appleMusicHtml(el,t);
  if(isMapsUrl(t))return mapsHtml(el,t);
  if(/\.(png|jpe?g|gif|webp|avif|svg|bmp)(\?|#|$)/i.test(t)||/googleusercontent\.com\//.test(t))
    return `<a href="${esc(t)}" target="_blank" rel="noopener"><img src="${esc(t)}" alt=""></a>`;
@@ -1558,6 +1580,64 @@ function linkHtml(el){
    return `<a class="linkchip" href="${esc(t)}" target="_blank" rel="noopener">🖼 Google 相册${el._gpFail?'（点开看）':' · 加载中…'}</a>`}
  let host=t;try{host=new URL(t).hostname.replace(/^www\./,'')}catch(e){}
  return `<a class="linkchip" href="${esc(t)}" target="_blank" rel="noopener">🔗 ${esc(host)}</a>`;
+}
+
+/* Apple Music 链接 -> 黑胶唱片：封面在唱片中心，点播放才旋转 + 页内播 30 秒预览；
+   歌名/歌手/封面/预览音频从 iTunes Lookup 拿（免 key），存回元素跨设备同步；
+   「在 Apple Music 打开」跳完整版。歌单没有预览时只显示唱片和跳转。 */
+function isAppleMusicUrl(t){return /(?:^|\/\/)(?:music\.apple\.com|itunes\.apple\.com)(?:[/?#]|$)/.test(t)}
+function appleMusicHtml(el,t){
+ const m=el.music||{};
+ if(!m.title&&!el._amFail)resolveAppleMusic(el);
+ const playing=window._amElId===el.id&&window._amAudio&&!window._amAudio.paused;
+ const pct=playing&&window._amAudio.duration?Math.min(100,window._amAudio.currentTime/window._amAudio.duration*100):0;
+ return `<div class="amcard">
+  <div class="vinyl${playing?' spin':''}">${m.art?`<img src="${esc(m.art)}" alt="">`:''}<span class="hole"></span></div>
+  <div class="amtitle">${esc(m.title||(el._amFail?'Apple Music':'正在找这首歌…'))}</div>
+  ${m.artist?`<div class="amartist">${esc(m.artist)}</div>`:''}
+  <div class="amrow"><button class="amplay" data-amplay ${m.preview?'':'disabled'} title="${m.preview?'播放 30 秒预览':'没有预览'}">${playing?'❚❚':'▶'}</button>
+  <div class="amprog"><i style="width:${pct}%"></i></div>
+  <div class="amtime">${m.preview?'0:30 预览':'无预览'}</div></div>
+  <a class="amopen" href="${esc(t)}" target="_blank" rel="noopener">♪ 在 Apple Music 打开 ↗</a></div>`}
+async function resolveAppleMusic(el){
+ if(el._amBusy||(el.music&&el.music.title))return;el._amBusy=true;
+ const t=el.text.trim();let id='',country='us';
+ try{const u=new URL(t);country=(u.pathname.split('/')[1]||'us').toLowerCase();
+  id=u.searchParams.get('i')||'';
+  if(!id){const mm=u.pathname.match(/\/(\d+)\/?$/);if(mm)id=mm[1]}}catch(e){}
+ const routes=['','https://corsproxy.link/?','https://corsproxy.site/?','https://api.allorigins.win/raw?url='];
+ if(id)for(const p of routes){
+  try{
+   const api=`https://itunes.apple.com/lookup?id=${id}&entity=song&country=${country}`;
+   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),12000);
+   let res;try{res=await fetch(p?p+encodeURIComponent(api):api,{signal:ctl.signal})}finally{clearTimeout(timer)}
+   if(!res.ok)continue;
+   const data=await res.json();
+   const song=(data.results||[]).find(r=>r.previewUrl)||(data.results||[])[0];
+   if(song&&(song.trackName||song.collectionName)){
+    el.music={title:song.trackName||song.collectionName,artist:song.artistName||'',
+     art:(song.artworkUrl100||'').replace('100x100','400x400'),preview:song.previewUrl||''};
+    delete el._amFail;el._amBusy=false;save();renderCanvas();return}
+  }catch(e){}}
+ el._amBusy=false;el._amFail=true;renderCanvas();
+}
+function toggleAm(el,n){
+ const m=el.music||{};if(!m.preview)return;
+ if(window._amElId===el.id&&window._amAudio){
+  if(window._amAudio.paused)window._amAudio.play();else window._amAudio.pause();
+  renderCanvas();return}
+ if(window._amAudio){window._amAudio.pause();clearInterval(window._amTimer)}
+ const a=new Audio(m.preview);window._amAudio=a;window._amElId=el.id;
+ const tick=()=>{const card=document.querySelector(`.el[data-id="${el.id}"]`);
+  if(!card||window._amAudio!==a)return;
+  const bar=card.querySelector('.amprog i'),tm=card.querySelector('.amtime');
+  if(bar&&a.duration)bar.style.width=Math.min(100,a.currentTime/a.duration*100)+'%';
+  if(tm&&a.duration){const left=Math.max(0,Math.ceil(a.duration-a.currentTime));
+   tm.textContent='0:'+String(left).padStart(2,'0')+' 预览'}};
+ a.addEventListener('play',()=>{renderCanvas();clearInterval(window._amTimer);window._amTimer=setInterval(tick,250)});
+ a.addEventListener('pause',()=>{clearInterval(window._amTimer);if(window._amElId===el.id)renderCanvas()});
+ a.addEventListener('ended',()=>{clearInterval(window._amTimer);window._amElId=null;renderCanvas()});
+ a.play().catch(()=>{window._amElId=null;renderCanvas()});
 }
 /* Google Maps 链接 -> 小卡片，三档切换：名称 / 地址 / 小地图。
    名称和坐标尽量从 URL 本身解析（/place/名字/@lat,lng、?q= 等）；
@@ -1671,7 +1751,7 @@ function addEl(p){if(!editMode)setMode(true);const el=Object.assign({id:'e'+Date
 $$('#bar [data-add]').forEach(b=>b.onclick=()=>{
  const t=b.dataset.add;
  if(t==='ink'){openInk(null);return}
- if(t==='link'){const u=prompt('粘贴链接（图片/Google相册/YouTube/Google地图/任意）');if(u)addEl({type:'link',text:u.trim()});return}
+ if(t==='link'){const u=prompt('粘贴链接（Apple Music/图片/Google相册/YouTube/Google地图/任意）');if(u)addEl({type:'link',text:u.trim()});return}
  if(t==='doc'){const name=prompt('文档名字','年的 reflection');if(name){const el=addEl({type:'doc',text:name});
    DB.docs[el.id]={id:el.id,title:name,folder:'',parentId:null,content:'',createdAt:Date.now(),updatedAt:Date.now(),canvas:canvasId()};save();openDoc(el,true)}return}
  if(t==='sticker'){const s=prompt('贴纸 emoji','⭐');if(s)addEl({type:'sticker',text:s,fs:42});return}
