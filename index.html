@@ -267,9 +267,11 @@ html[data-theme=dark] .mapseg button.on{background:#636366}
 html[data-theme=dark] .paper-cream,html[data-theme=dark] .paper-ribbed,html[data-theme=dark] .paper-kraft,html[data-theme=dark] .paper-crinkle,html[data-theme=dark] .paper-vellum,html[data-theme=dark] .paper-grid{filter:brightness(.82)}
 .vert{writing-mode:vertical-rl;letter-spacing:.15em}
 .el.sel{outline:1.5px dashed var(--blue);outline-offset:3px}
-/* 手机外屏（窄屏）：文字批注收成编号圆点，只显示哪里有批注，不占页面；
-   点圆点开编辑框正常输入，修改模式下圆点照样能拖、能钉（位置/锚点偏移不变），
-   展开内屏/iPad/电脑自动变回完整批注。导出时展开全文，不导出圆点。 */
+/* 手机外屏（窄屏）：所有元素（文字/手写画板/Google 相册与链接/文档/贴纸）
+   都收成编号圆点，只显示哪里有东西，不占页面；点圆点按类型打开
+   （手写开画板、文档开文档、其余开编辑框），修改模式下圆点照样能拖、能钉
+   （位置/锚点偏移不变），展开内屏/iPad/电脑自动变回完整样子。
+   导出时展开全文，不导出圆点。 */
 .elmark{width:30px;height:30px;min-width:30px;padding:0 4px;border-radius:999px;background:var(--acc1);color:#fff;border:2px solid var(--card);box-shadow:0 2px 8px rgba(0,0,0,.32);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;cursor:pointer}
 .el.marker.sel{outline:none}
 .el.marker.sel .elmark{box-shadow:0 0 0 2px var(--blue),0 2px 8px rgba(0,0,0,.32)}
@@ -1660,11 +1662,11 @@ const elTransform=(el,extra='')=>{const sc=elScale(el);
  return extra+`rotate(${el.rot||0}deg)`+((sc.x!==1||sc.y!==1)?` scale(${sc.x},${sc.y})`:'')};
 /* 页面保护：按元素实际占的宽高钳位置（整个元素留在页面里），字号/手写宽度/旋转也钳范围。
    渲染时也跑一遍，之前拖出页面或放太大的元素会被拉回来。返回是否改过。 */
-/* 窄屏批注标记：≤640px（Z Fold 外屏/手机）文字类批注收成编号圆点；
-   内屏展开/iPad/电脑显示全文。导出时不收，图里是完整批注。 */
-const MARK_TYPES=new Set(['note','text','sticky','vert']);
+/* 窄屏标记：≤640px（Z Fold 外屏/手机）所有元素都收成编号圆点——
+   文字批注、手写画板、Google 相册/链接、文档、贴纸一个不漏；
+   内屏展开/iPad/电脑显示完整样子。导出时不收，图里是完整内容。 */
 const narrowPhone=()=>matchMedia('(max-width:640px)').matches;
-const asMarker=el=>MARK_TYPES.has(el.type)&&narrowPhone()&&!document.body.classList.contains('exporting');
+const asMarker=el=>narrowPhone()&&!document.body.classList.contains('exporting');
 function clampEl(el,n){let changed=false;const set=(k,v)=>{if(el[k]!==v){el[k]=v;changed=true}};
  if(el.fs!=null)set('fs',clampNum(el.fs,11,64));
  if(el.rot!=null)set('rot',clampNum(el.rot,-45,45));
@@ -1679,7 +1681,7 @@ function clampEl(el,n){let changed=false;const set=(k,v)=>{if(el[k]!==v){el[k]=v
  const vx=clampNum(el.x||0,0,Math.max(0,100-wPct));
  const vy=clampNum(el.y||0,0,Math.max(0,100-hPct));
  if(n){if(!el.anchor){n.style.left=vx+'%';n.style.top=vy+'%'}
-  if(el.type==='ink')n.style.width=el.w+'%';
+  if(el.type==='ink'&&!n.dataset.marker)n.style.width=el.w+'%';
   /* 标记圆点不继承批注的旋转/拉伸，大小位置只认 x/y 和锚点偏移 */
   n.style.transform=n.dataset.marker?'none':elTransform(el);
   if(!n.dataset.marker&&(esc.x!==1||esc.y!==1))n.style.transformOrigin='0 0';
@@ -1816,13 +1818,17 @@ function renderCanvas(){migratePosV2();sizeCanvas();_clampDirty=false;try{els().
  els().forEach(el=>{
   const marker=asMarker(el);if(marker)markNo++;
   const n=document.createElement('div');n.className='el'+(el.id===selId?' sel':'')+(marker?' marker':'');
-  n.style.left=el.x+'%';n.style.top=el.y+'%';if(el.type==='ink')n.style.width=(el.w||26)+'%';
+  n.style.left=el.x+'%';n.style.top=el.y+'%';if(el.type==='ink'&&!marker)n.style.width=(el.w||26)+'%';
   n.style.transform=marker?'none':elTransform(el);
   if(!marker){const esc=elScale(el);if(esc.x!==1||esc.y!==1)n.style.transformOrigin='0 0'}
   n.dataset.id=el.id;if(marker)n.dataset.marker='1';
   let inner='';
   if(marker){const preview=(el.text||'').trim().split('\n')[0].slice(0,40);
-   inner=`<div class="elmark" title="批注 ${markNo}${preview?'：'+esc(preview):''}" aria-label="批注 ${markNo}，点开编辑">${markNo}</div>`}
+   const kind={ink:'手写',doc:'文档',link:'链接/照片',sticker:'贴纸',sticky:'便利贴',vert:'竖字'}[el.type]||'批注';
+   /* 相册图收成圆点后 linkHtml 不跑，后台照常把 lh3 解析存好，
+      这样手机上直接导出、或展开内屏时图已经在了 */
+   if(el.type==='link'&&/photos\.google\.com|photos\.app\.goo\.gl/.test(el.text||'')&&!el.imgUrl)resolvePhotos(el);
+   inner=`<div class="elmark" title="${kind} ${markNo}${preview&&el.type!=='ink'?'：'+esc(preview):''}" aria-label="${kind} ${markNo}，点开">${markNo}</div>`}
   else if(el.type==='sticky')inner=`<div class="body sticky ${el.font||'hand'}" style="font-size:${el.fs||17}px;background:${el.bg||'#fff6c7'}">${esc(el.text)}</div>`;
   else if(el.type==='ink')inner=`<div class="inkwrap paper-${el.paper||'cream'}"><img src="${el.img}" alt="手写"></div>`;
   else if(el.type==='doc')inner=`<div class="docchip">📄 ${esc(el.text)}</div>`;
@@ -1858,8 +1864,12 @@ function renderCanvas(){migratePosV2();sizeCanvas();_clampDirty=false;try{els().
     if(Date.now()-(window._suppressElClick||0)<400)return;
     if(e.target.closest('.eldel,.elpin,.handle,[data-amplay],[data-mapmode],[data-gpret]'))return;
     if(!editMode){/* 阅读：文档直接打开；链接走 <a> 默认跳转；其余不动不选。
-       窄屏批注圆点例外：点开就是编辑框，正常输入文字（不用先点「修改」） */
-      if(marker){e.preventDefault();e.stopPropagation();selId=el.id;openEdit(el);return}
+       窄屏圆点例外：点开按类型打开（不用先点「修改」）——
+       手写开画板、文档开文档、文字/链接/贴纸开编辑框 */
+      if(marker){e.preventDefault();e.stopPropagation();selId=el.id;
+        if(el.type==='doc')openDoc(el);
+        else if(el.type==='ink')openInk(el);
+        else openEdit(el);return}
       if(el.type==='doc')openDoc(el);return}
     e.preventDefault();e.stopPropagation();/* 修改时点链接不跳走，开编辑框 */
     selId=el.id;renderCanvas();
@@ -2830,7 +2840,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=12;
+const APP_VER=13;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
