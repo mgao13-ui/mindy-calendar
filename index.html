@@ -1835,7 +1835,7 @@ function openEvent(e){curEv=e;if(window._aiReady)closeAiPanel(true);closeSheets(
  $('#evToNote').style.display=e.note?'':'none';
  $('#evEditForm').classList.remove('open');applyEvMode();
  $('#evSheet').classList.add('open');$('#scrim').classList.add('open')}
-$('#evToNote').onclick=()=>{if(curEv&&curEv.note){addEl({type:'note',text:curEv.note,x:54,y:8,font:'hand',color:'#fff',fsp:100,anchor:{kind:'ev',title:curEv.title,date:curEv.date,start:curEv.start||'',fx:1,fy:0,dx:28,dy:0}});closeSheets()}};
+$('#evToNote').onclick=()=>{if(curEv&&curEv.note){addEl({type:'note',text:curEv.note,x:54,y:8,color:'#fff',fsp:100,anchor:{kind:'ev',title:curEv.title,date:curEv.date,start:curEv.start||'',fx:1,fy:0,dx:28,dy:0}});closeSheets()}};
 async function copyText(t,btn){let ok=false;
  try{await navigator.clipboard.writeText(t);ok=true}catch(e){
   const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';
@@ -1912,7 +1912,7 @@ function renderNotesPanel(){const p=$('#notesPanel');if(!p)return;
    <div class="npsrc">${esc(evWhen(e))}<br><b>${esc(e.title)}</b></div></div></div>`).join('')
   :`<div class="npempty">${label}的日程都没有备注。<br>备注写在 3x3 / Google 日历里，同步过来就会汇总到这里。</div>`;
  $$('#notesList [data-npnote]').forEach(btn=>btn.onclick=()=>{const e=list[+btn.dataset.npnote];
-  if(e){addEl({type:'note',text:e.note.trim(),x:56,y:6+(+btn.dataset.npnote%6)*4,font:'hand',color:'#fff',fsp:100});
+  if(e){addEl({type:'note',text:e.note.trim(),x:56,y:6+(+btn.dataset.npnote%6)*4,color:'#fff',fsp:100});
    const o=btn.textContent;btn.textContent='已贴到页面 ✓';setTimeout(()=>btn.textContent=o,1400)}});
  $$('#notesList [data-npcopy]').forEach(btn=>btn.onclick=()=>{const e=list[+btn.dataset.npcopy];
   if(e)copyText(e.note.trim(),btn)})}
@@ -2674,7 +2674,7 @@ $('#editPin').onclick=()=>{if(editing)startPin(editing)};
 $('#editUnpin').onclick=()=>{if(editing)unpin(editing)};
 $('#editDel').onclick=()=>{if(!editing)return;const el=editing;editing=null;closeSheets();deleteEl(el)};
 $$('#fonts button').forEach(b=>b.onclick=()=>{if(!editing)return;
- editing.font=b.dataset.f;editing.updatedAt=Date.now();
+ editing.font=b.dataset.f;editing.updatedAt=Date.now();fxRemember({font:b.dataset.f});
  ensureFont(b.dataset.f);syncEditControls();save();renderCanvas()});
 $$('#colors .sw[data-c]').forEach(s=>s.onclick=()=>{if(editing){editing.color=s.dataset.c;
  if(editing.type==='sticky')editing.bg=s.dataset.c;editing.updatedAt=Date.now();save();renderCanvas();
@@ -2730,7 +2730,7 @@ function fxTitleHtml(e,cls,withSlots){const m=fxMarkOf(e),t=e.title||'';
  const slots=withSlots===false?'':fxSlotsHtml(e);
  return `<span class="fxtwrap"><span class="${cls} fxtitle" title="编辑时点标题：改字 / 高光 / 圈起来">${inner}</span>${slots}</span>`}
 function fxSlotsHtml(e){const en=fxEvEntry(e);
- return FX_SLOTS.map(slot=>{const it=en[slot]||{};
+ return FX_SLOTS.map(slot=>{const it=en[slot]||{};if(it.text)ensureFont(it.font||'hand');
   const style=it.text?` style="${fsVarOf(it)};color:${it.color||'var(--tx)'}"`:'';
   return `<span class="fxbox fxslot fx-${slot} ${it.font===undefined?'hand':it.font}" data-slot="${slot}" tabindex="0" role="button" aria-label="${FX_SLOT_LABEL[slot]}" title="${FX_SLOT_LABEL[slot]}"${style}>${esc(it.text||'')}</span>`}).join('')}
 function fxMonthText(e){const en=fxEvEntry(e);
@@ -2793,7 +2793,7 @@ function fxFilesHtml(en){const files=en.files||[];if(!files.length)return'';
    <span style="min-width:0;flex:1"><span class="fname">${esc(f.name)}</span>
    <span class="fmeta" style="display:block">${esc(f.type||'文件')}${kb?' · '+kb:''}</span>${media}</span>
    <button class="fdel" data-fxfdel="${esc(f.id)}" title="删这个文件" aria-label="删文件">✕</button></div>`}).join('')+`</div>`}
-function fxRightHtml(){const en=fxRightEntry();ensureFont(en.font||'hand');
+function fxRightHtml(){const en=fxRightEntry(),L=fxLast(),rf=en.text?(en.font===undefined?'hand':en.font):(L.font!==undefined?L.font:(en.font===undefined?'hand':en.font));ensureFont(rf||'hand');
  const tools=[['h2','H2 标题'],['bold','B 加粗'],['italic','I 斜体'],['strike','S 删除线'],
   ['highlight','🖍 高光'],['link','🔗 链接'],['wiki','[[双链]]'],['ul','• 列表'],['task','☑ 待办'],
   ['quote','❝ 引用'],['callout','💡 提示块'],['file','📎 文件'],['inkseg','🖊 手写片段'],
@@ -2806,7 +2806,7 @@ function fxRightHtml(){const en=fxRightEntry();ensureFont(en.font||'hand');
    <button data-fxmode="inline" class="${pref!=='doc'?'on':''}">本页编辑</button>
    <button data-fxmode="doc" class="${pref==='doc'?'on':''}">⤢ 打开文档编辑</button></div>
   <div class="fxtool">${tools}</div>
-  <div class="fxbox fxright"><div class="fxdoc ${en.font===undefined?'hand':en.font}" contenteditable="${editMode?'true':'false'}"
+  <div class="fxbox fxright"><div class="fxdoc ${rf}" contenteditable="${editMode?'true':'false'}"
    data-ph="${pref==='doc'?'点这里打开文档编辑':'右边写 reflect：直接打字，或用上面工具排版/高光/双链/文件/手写片段'}"
    style="${fsVarOf(en)};${en.color?'color:'+esc(en.color):''}">${wholeInk}${doc}</div>
    ${fxFilesHtml(en)}<div class="fxbackwrap">${fxBacksHtml()}</div>${fxCountHtml(en.text)}</div>
@@ -2967,7 +2967,7 @@ function fxOpenSheet(){ensureAllFonts();closeSheets();
 function openFxEv(e,slot){if(!editMode)setMode(true);
  const en=fxEvEntry(e),it=en[slot]||{},L=fxLast(),fresh=!it.text;
  fxEditing={kind:'ev',ev:e,slot:slot||'right',
-  font:it.font===undefined?(fresh&&L.font!==undefined?L.font:'hand'):it.font,
+  font:fresh?(L.font!==undefined?L.font:'hand'):(it.font===undefined?'hand':it.font),
   fsp:fsPctOf(it),color:it.color||''};
  $('#fxSheetTitle').textContent='「'+e.title+'」的固定框';
  $('#fxPosWrap').style.display='';$('#fxTitleWrap').style.display='none';
@@ -2987,8 +2987,8 @@ function openFxRight(){if(view!=='day'&&view!=='week')return;
  const doc=$('.fxdoc');if(doc){doc.focus();
   const sel=getSelection(),r=document.createRange();
   r.selectNodeContents(doc);r.collapse(false);sel.removeAllRanges();sel.addRange(r)}}
-function openFxRightSettings(){const en=fxRightEntry();
- fxEditing={kind:'right',font:en.font===undefined?'hand':en.font,fsp:fsPctOf(en),color:en.color||''};
+function openFxRightSettings(){const en=fxRightEntry(),L=fxLast();
+ fxEditing={kind:'right',font:en.text?(en.font===undefined?'hand':en.font):(L.font!==undefined?L.font:(en.font===undefined?'hand':en.font)),fsp:fsPctOf(en),color:en.color||''};
  $('#fxSheetTitle').textContent='右边文档框';
  $('#fxPosWrap').style.display='none';$('#fxTitleWrap').style.display='none';
  $('#fxTextWrap').style.display='';$('#fxInkWrap').style.display='';
@@ -2996,13 +2996,13 @@ function openFxRightSettings(){const en=fxRightEntry();
  $('#fxText').value=en.text||'';fxOpenSheet()}
 $('#fxPos').onclick=e=>{const b=e.target.closest('[data-slot]');if(!b||!fxEditing||fxEditing.kind!=='ev')return;
  /* 切框前先把当前框文字暂存，切过去看那框已有的字 */
- const en=fxEvEntry(fxEditing.ev,true);
+ const en=fxEvEntry(fxEditing.ev,true);fxRemember({font:fxEditing.font});
  if($('#fxText').value.trim()||(en[fxEditing.slot]||{}).text)
   en[fxEditing.slot]={text:$('#fxText').value.trim(),font:fxEditing.font,fsp:fsPctOf(fxEditing),fs:Math.round(19*fsPctOf(fxEditing)/100),
    color:fxEditing.color,updatedAt:Date.now()};
  fxEditing.slot=b.dataset.slot;
  const it=en[fxEditing.slot]||{},L=fxLast(),fresh=!it.text;
- fxEditing.font=it.font===undefined?(fresh&&L.font!==undefined?L.font:'hand'):it.font;
+ fxEditing.font=fresh?(L.font!==undefined?L.font:'hand'):(it.font===undefined?'hand':it.font);
  fxEditing.fsp=fsPctOf(it);fxEditing.color=it.color||'';
  $('#fxText').value=it.text||'';save();fxSyncControls();$('#fxText').focus()};
 function fxCaptureSel(){if(!fxEditing||fxEditing.kind!=='title')return;
@@ -3016,7 +3016,7 @@ function fxSelHint(){const h=$('#fxSelHint');if(!h)return;
 $('#fxMarks').onclick=e=>{const b=e.target.closest('[data-mark]');if(!b||!fxEditing)return;
  fxCaptureSel();fxEditing.mark=b.dataset.mark||'';fxSyncControls()};
 $$('#fxFonts button').forEach(b=>b.onclick=()=>{if(!fxEditing)return;
- fxEditing.font=b.dataset.f;ensureFont(b.dataset.f);fxSyncControls()});
+ fxEditing.font=b.dataset.f;ensureFont(b.dataset.f);fxRemember({font:b.dataset.f});fxSyncControls()});
 $$('#fxColors .sw[data-c]').forEach(x=>x.onclick=()=>{if(fxEditing){fxEditing.color=x.dataset.c;fxSyncControls()}});
 $('#fxCustomColor').addEventListener('input',e=>{if(fxEditing){fxEditing.color=e.target.value;fxSyncControls()}});
 $('#fxFs').oninput=e=>{if(fxEditing){setFsPct(fxEditing,+e.target.value);fxSyncControls()}};
@@ -3049,7 +3049,7 @@ $('#fxSave').onclick=()=>{if(!fxEditing)return;const st=fxStore();
   st.marks[fxEvKey(e)]=mk}
  if(fxEditing.kind!=='title')fxRemember({font:fxEditing.font});
  fxEditing=null;save();closeSheets();render()};
-$('#fxClear').onclick=()=>{if(!fxEditing)return;const st=fxStore();
+$('#fxClear').onclick=()=>{if(!fxEditing)return;const st=fxStore();if(fxEditing.kind!=='title')fxRemember({font:fxEditing.font});
  if(fxEditing.kind==='ev'){const en=fxEvEntry(fxEditing.ev,true);
   en[fxEditing.slot]={text:'',font:fxEditing.font,fsp:fsPctOf(fxEditing),fs:Math.round(19*fsPctOf(fxEditing)/100),color:fxEditing.color,updatedAt:Date.now()}}
  else if(fxEditing.kind==='right'){const en=fxRightEntry(true);
@@ -3707,7 +3707,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=25;
+const APP_VER=26;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
@@ -4109,7 +4109,7 @@ function stickAiText(text,btn){
   decorateLinkPreviews($('#docBody'),window._docLinkCache=window._docLinkCache||{});
   save();renderDocMeta();
   btn.textContent='已追加到文档 ✓'}
- else{addEl({type:'note',text,x:56,y:10,font:'hand',color:'#fff',fsp:100});
+ else{addEl({type:'note',text,x:56,y:10,color:'#fff',fsp:100});
   btn.textContent='已贴到页面 ✓'}
  setTimeout(()=>btn.textContent='贴到当前页',1800)}
 async function sendAi(text){
