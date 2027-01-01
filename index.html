@@ -370,7 +370,11 @@ html[data-theme=dark] .switch span{background:#39393d}
  <div class="setH">同步 / AI</div>
  <label>GitHub 同步（和读书一样：数据存私有仓库 mgao13-ui/mindy-reader-app 的 data/calendar-data.json，填 token 才能拉取/保存；公开仓库只放代码和字体）</label>
  <input type="text" id="ghRepo" placeholder="mgao13-ui/mindy-reader-app">
- <input type="password" id="ghToken" placeholder="GitHub token（只存本机浏览器）">
+ <input type="password" id="ghToken" placeholder="GitHub token（只存本机浏览器）" autocomplete="off">
+ <div class="row" style="align-items:center;gap:8px;margin:2px 0 8px">
+  <span id="ghTokenState" style="font-size:12px;color:var(--mut)"></span>
+  <button class="btn gray" id="ghTokenClear" style="margin:0;padding:4px 12px;font-size:12px">清除本机 token</button></div>
+ <p class="hint">token 只存这台设备的浏览器，每台设备输一次就行；之后打开页面会自动拉取/同步，不用再填。</p>
  <label>Gemini API key（AI 面板用，只存本机）</label>
  <input type="password" id="aiKey" placeholder="AIza...">
  <div><button class="btn" id="setSave">保存并同步</button>
@@ -471,6 +475,14 @@ DB.canvases=DB.canvases||{};DB.docs=DB.docs||{};DB.events=DB.events||[];DB.setti
 DB.tagColors=DB.tagColors||{};DB.todos=DB.todos||[];
 /* 数据改存私有仓库（和读书一样，token 才能读写）；旧默认公开仓库自动迁移 */
 if(!DB.settings.repo||DB.settings.repo==='mgao13-ui/mindy-calendar')DB.settings.repo='mgao13-ui/mindy-reader-app';
+/* token/仓库单独存本机 key（每台设备输一次）：不进 GitHub 数据、不随 DB 覆盖丢失；
+   旧版存在 DB.settings 里的自动迁移过来 */
+DB.settings.token=localStorage.getItem('calGhToken')||DB.settings.token||'';
+DB.settings.repo=localStorage.getItem('calGhRepo')||DB.settings.repo;
+function persistGhLocal(){const t=DB.settings.token||'',r=DB.settings.repo||'';
+ if(t)localStorage.setItem('calGhToken',t);else localStorage.removeItem('calGhToken');
+ if(r)localStorage.setItem('calGhRepo',r);else localStorage.removeItem('calGhRepo')}
+persistGhLocal();
 /* 链接解析的临时标记不跨会话保留，失败过的下次打开再试 */
 Object.values(DB.canvases).forEach(list=>list.forEach(el=>{delete el._mapBusy;delete el._mapFail;delete el._gpBusy;delete el._gpFail}));
 /* 颜色优先级：她手动改的 > iCal 自带的 X-WR-CALCOLOR（每次同步跟随）> 按名字的默认色（截图取色，兜底）。
@@ -507,7 +519,7 @@ function ghPayloadObj(){return{canvases:DB.canvases,docs:DB.docs,docDeleted:DB.d
 const ghPayloadStr=()=>JSON.stringify(ghPayloadObj());
 ghLastPayload=ghPayloadStr();
 function setSaveState(t){const el=$('#saveState');if(el)el.textContent=t}
-function save(){localStorage.setItem('calDiary',JSON.stringify(DB));
+function save(){persistGhLocal();localStorage.setItem('calDiary',JSON.stringify(DB));
  if(ghPayloadStr()!==ghLastPayload){ghDirty=true;
   setSaveState(DB.settings.repo&&DB.settings.token?'● 已存本机 · 30秒内同步':'● 已存本机（未连 GitHub）')}
  else{ghDirty=false;setSaveState('✓ 已保存')}}
@@ -1522,12 +1534,29 @@ const firstEnabledUrl=()=>{const c=(DB.calendars||[]).find(c=>c.enabled!==false&
 function compatIcal(){DB.settings.ical=firstEnabledUrl()}
 $('#setBtn').onclick=()=>{closeSheets();const s=DB.settings;
  $('#ghRepo').value=(s.repo&&s.repo!=='mgao13-ui/mindy-calendar')?s.repo:'mgao13-ui/mindy-reader-app';
- $('#ghToken').value=s.token||'';$('#aiKey').value=s.aiKey||'';
+ $('#ghToken').value='';$('#aiKey').value=s.aiKey||'';renderGhTokenState();
  renderCalList();renderTagList();
  $('#setSheet').classList.add('open');$('#scrim').classList.add('open')};
-$('#setSave').onclick=async()=>{DB.settings={ical:firstEnabledUrl(),
- repo:$('#ghRepo').value.trim(),token:$('#ghToken').value.trim(),aiKey:$('#aiKey').value.trim()};
- save();closeSheets();await syncAll()};
+function renderGhTokenState(){const t=DB.settings.token||'',el=$('#ghTokenState'),inp=$('#ghToken');
+ if(el)el.textContent=t?('已保存 ••••'+t.slice(-4)+'（本机）'):'还没保存 token';
+ if(inp)inp.placeholder=t?('已保存 ••••'+t.slice(-4)+'，留空不改；填新的会替换'):'GitHub token（只存本机浏览器）';
+ const cb=$('#ghTokenClear');if(cb)cb.style.display=t?'':'none'}
+let ghTokenTimer=null;
+$('#ghToken').addEventListener('input',e=>{const v=e.target.value.trim();
+ clearTimeout(ghTokenTimer);if(!v)return;
+ /* 输入即存本机（防抖），关掉设置也不会丢，不用等点保存 */
+ ghTokenTimer=setTimeout(()=>{DB.settings.token=v;persistGhLocal();
+  localStorage.setItem('calDiary',JSON.stringify(DB));renderGhTokenState()},400)});
+$('#ghRepo').addEventListener('input',e=>{const v=e.target.value.trim();if(!v)return;
+ DB.settings.repo=v;persistGhLocal();localStorage.setItem('calDiary',JSON.stringify(DB))});
+$('#ghTokenClear').onclick=()=>{DB.settings.token='';$('#ghToken').value='';
+ persistGhLocal();localStorage.setItem('calDiary',JSON.stringify(DB));
+ renderGhTokenState();setSaveState('● 仅本机保存（token 已清除）')};
+$('#setSave').onclick=async()=>{const typed=$('#ghToken').value.trim();
+ DB.settings={ical:firstEnabledUrl(),
+ repo:$('#ghRepo').value.trim()||DB.settings.repo||'mgao13-ui/mindy-reader-app',
+ token:typed||DB.settings.token||'',aiKey:$('#aiKey').value.trim()};
+ save();renderGhTokenState();closeSheets();await syncAll()};
 /* 日历管理：名字 / 颜色 / iCal 地址 / 开关 / 删除，改动即存本机 */
 const GCOLORS=['#039be5','#33b679','#0b8043','#8e24aa','#e67c73','#d50000','#f4511e','#f6bf26','#0f9d58','#4285f4','#3f51b5','#795548','#616161','#a79b8e'];
 function renderCalList(){const wrap=$('#calList');wrap.innerHTML='';
@@ -1608,7 +1637,9 @@ addEventListener('drop',e=>{e.preventDefault();
  const fs=[...e.dataTransfer.files].filter(f=>/\.ics$/i.test(f.name));
  if(fs.length)importIcsFiles(fs)});
 $('#exportBtn').onclick=()=>{const a=document.createElement('a');
- a.href=URL.createObjectURL(new Blob([JSON.stringify(DB,null,2)],{type:'application/json'}));
+ const clean=JSON.parse(JSON.stringify(DB));clean.settings={repo:DB.settings.repo};
+ (clean.calendars||[]).forEach(c=>delete c.url);
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(clean,null,2)],{type:'application/json'}));
  a.download='calendar-data.json';a.click()};
 async function syncAll(){if(ghDirty)await ghPush();await syncIcal();await ghPull();render();renderCalList()}
 /* iCal 抓取：Google 不给网页 CORS 头，直连必被浏览器拦，所以依次试公共代理，
@@ -1722,7 +1753,7 @@ async function ghPull(){const j=await ghApi('GET');if(!j)return;ghSha=j.sha;
     Object.values(local).forEach(c=>{if(!DB.calendars.some(x=>x.id===c.id))DB.calendars.push(c)});
     DB.calendars.forEach(applyCalDefaultColor);
     compatIcal()}
-   localStorage.setItem('calDiary',JSON.stringify(DB));
+   persistGhLocal();localStorage.setItem('calDiary',JSON.stringify(DB));
    ghLastPayload=ghPayloadStr();ghDirty=false;setSaveState('✓ 已保存');
    $('#syncState').textContent='GitHub 数据已拉取'}}catch(e){}}
 async function ghPush(){const{repo,token}=DB.settings;if(!repo||!token||ghPushing)return;
@@ -1844,6 +1875,6 @@ $('#inkSave').onclick=()=>{const img=inkTrimmed();
 $('#inkDel').onclick=()=>{if(inkEl){DB.canvases[canvasId()]=els().filter(e=>e.id!==inkEl.id);
  save();renderCanvas()}closeInk()};
 
-setSaveState(DB.settings.repo&&DB.settings.token?'✓ 已保存':'● 仅本机保存');
-render();syncAll();
+setSaveState(DB.settings.repo&&DB.settings.token?'同步中…':'● 仅本机保存（设置里填一次 token）');
+render();syncAll(); /* 打开自动同步：有本机 token 就直接拉 GitHub，不用再填 */
 </script></body></html>
