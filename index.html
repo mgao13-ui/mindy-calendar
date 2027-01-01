@@ -108,6 +108,18 @@ body.splitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .foldbtn{display:inline-flex;align-items:center;gap:6px;border:.5px solid var(--line);background:var(--card2);color:var(--tx);border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:500;cursor:pointer;font-family:inherit;white-space:nowrap}
 .foldbtn.on{background:color-mix(in srgb,var(--acc2) 18%,transparent);border-color:color-mix(in srgb,var(--acc2) 45%,transparent)}
 
+
+.descpanel{position:sticky;top:8px;z-index:30;background:color-mix(in srgb,var(--card) 92%,transparent);border:.5px solid var(--line);border-radius:18px;padding:10px;margin:2px 2px 10px;backdrop-filter:blur(14px)}
+.descpanel .dphead{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;color:var(--tx);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;padding:2px}
+.descpanel .dplist{display:none;flex-direction:column;gap:8px;margin-top:10px;max-height:52vh;overflow:auto}
+.descpanel.open .dplist{display:flex}
+.dpitem{background:var(--bg);border:.5px solid var(--line);border-radius:14px;padding:9px 11px}
+.dpitem .dpt{font-size:13px;font-weight:600;color:var(--tx)}
+.dpitem .dpt small{color:var(--mut);font-weight:400;margin-left:6px}
+.dpitem .dpn{white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.55;color:var(--tx);margin:5px 0 8px}
+.dpitem .dpbtns{display:flex;gap:6px;flex-wrap:wrap}
+.dpitem .dpbtns button{border:.5px solid var(--line);background:var(--card2);color:var(--tx);border-radius:999px;padding:5px 11px;font-size:12.5px;cursor:pointer;font-family:inherit}
+.dpitem .dpbtns button:active{transform:scale(.97)}
 .evnote{white-space:pre-wrap;word-break:break-word;line-height:1.65;font-size:15px;background:var(--bg);border-radius:18px;padding:14px;margin:10px 0}
 .evmeta{color:var(--mut);font-size:14px;margin:4px 0}
 .reflect{position:relative;padding:10px 6px;color:var(--mut);font-size:15px}
@@ -1020,9 +1032,14 @@ function renderDay(){
   const width=`calc((100% - ${GUTTER+4}px) / ${it.ncol} - 3px)`;
   h+=evHtml(it,left,width,scale)});
  timed.filter(isPoint).forEach(e=>{h+=pointHtml(e,`${GUTTER+6}px`,`calc(100% - ${GUTTER+10}px)`,scale)});
- h+=`</div>${splitDivHtml()}<div class="reflect">${isToday(cur)?'Today':''}</div></div>`;
+ const descEvs=evs.filter(e=>(e.note||'').trim());
+ const descHtml=descEvs.length?`<div class="descpanel" id="descPanel"><button class="dphead" id="descToggle">📝 今日备注 · ${descEvs.length} 条<span style="margin-left:auto;color:var(--mut)" id="descArrow">›</span></button><div class="dplist">`+descEvs.map((e,i)=>`<div class="dpitem"><div class="dpt"><span class="addot" style="display:inline-block;background:${evColor(e)};margin-right:6px"></span>${esc(e.title)}<small>${e.start?esc(e.start)+(e.end&&!isPoint(e)?'–'+esc(e.end):''):'全天'}</small></div><div class="dpn">${esc(e.note.trim())}</div><div class="dpbtns"><button data-dpnote="${i}">转为批注</button><button data-dphand="${i}">转手写</button></div></div>`).join('')+'</div></div>':'';
+ h+=`</div>${splitDivHtml()}<div class="reflect">${descHtml}${isToday(cur)?'Today':''}</div></div>`;
  $('#view').innerHTML=h;
  bindEvents(timed);bindTodos();bindSplit();
+ const dpT=$('#descToggle');if(dpT)dpT.onclick=()=>{const p=$('#descPanel');p.classList.toggle('open');$('#descArrow').textContent=p.classList.contains('open')?'⌄':'›'};
+ $$('#view [data-dpnote]').forEach(b=>b.onclick=()=>{const e=descEvs[+b.dataset.dpnote];if(e)addEl({type:'note',text:e.note.trim(),x:56,y:12+(+b.dataset.dpnote)*9,font:'hand',color:'#fff',fs:17})});
+ $$('#view [data-dphand]').forEach(b=>b.onclick=()=>{const e=descEvs[+b.dataset.dphand];if(e)addEl({type:'text',text:e.note.trim(),x:56,y:12+(+b.dataset.dphand)*9,font:'hand',color:'#fff',fs:23})});
  const setFold=v=>{collapseEmpty=v;localStorage.setItem('calCollapseEmpty',v?'1':'0');render()};
  const ft=$('#foldToggle');if(ft)ft.onclick=()=>setFold(!collapseEmpty);
  $$('#view [data-foldband]').forEach(b=>b.onclick=()=>setFold(false));
