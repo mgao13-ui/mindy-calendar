@@ -122,6 +122,29 @@ html[data-theme=dark] .wkall .wktodo{background:#5f6368}
 .sticky{background:#fff6c7;color:#333;padding:10px 12px;border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.18);min-width:90px}
 .docchip{background:var(--card2);border-bottom:2px solid var(--acc4);border-radius:15px;padding:8px 13px;font-size:14px}
 .linkchip{background:color-mix(in srgb,var(--acc2) 15%,transparent);color:var(--blue);border-radius:15px;padding:7px 12px;font-size:13px;text-decoration:none;display:inline-block}
+/* YouTube：一眼认出是油管——封面中央红色播放钮 + 左下 YouTube 徽标 */
+.ytcard{position:relative;display:block;width:220px;max-width:100%;border-radius:18px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+.ytcard img{width:100%;max-width:none;aspect-ratio:16/9;object-fit:cover;border-radius:0}
+.ytplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:38px;border-radius:11px;background:#ff0033;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 12px rgba(0,0,0,.35)}
+.ytplay::after{content:'';border-left:15px solid #fff;border-top:9px solid transparent;border-bottom:9px solid transparent;margin-left:3px}
+.ytbadge{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.72);color:#fff;font-size:11px;font-weight:600;border-radius:999px;padding:3px 9px 3px 7px;display:inline-flex;align-items:center;gap:5px;letter-spacing:.02em}
+.ytbadge i{width:16px;height:11px;border-radius:3.5px;background:#ff0033;display:inline-flex;align-items:center;justify-content:center}
+.ytbadge i::after{content:'';border-left:5px solid #fff;border-top:3px solid transparent;border-bottom:3px solid transparent;margin-left:1px}
+/* Google Maps 小卡片：名称 / 地址 / 小地图 三档切换，不是大地图 */
+.mapcard{width:220px;max-width:100%;background:var(--card);border:.5px solid var(--line);border-radius:18px;box-shadow:0 4px 16px rgba(0,0,0,.13);overflow:hidden;color:var(--tx)}
+.maphead{display:flex;align-items:flex-start;gap:8px;padding:10px 12px 8px}
+.mappin{flex:none;width:26px;height:26px;border-radius:50%;background:#e8f0fe;display:flex;align-items:center;justify-content:center}
+html[data-theme=dark] .mappin{background:#2c3a55}
+.mapname{flex:1;min-width:0;font-size:14px;font-weight:600;line-height:1.35;word-break:break-word}
+.mapsub{font-size:11.5px;color:var(--mut);line-height:1.45;margin-top:2px;word-break:break-word}
+.mapopen{flex:none;color:var(--mut);text-decoration:none;font-size:15px;line-height:1;padding:3px 2px}
+.mapaddr{padding:0 12px 10px;font-size:13px;line-height:1.55;word-break:break-word}
+.mapaddr .coord{color:var(--mut);font-size:11.5px;margin-top:3px}
+.mapframe{display:block;width:100%;height:132px;border:0;pointer-events:none;background:var(--card2)}
+.mapseg{display:flex;gap:2px;background:var(--card2);border-radius:999px;padding:3px;margin:0 10px 10px}
+.mapseg button{flex:1;border:0;background:transparent;color:var(--tx);font-size:12px;font-weight:500;padding:5px 0;border-radius:999px;cursor:pointer;font-family:inherit}
+.mapseg button.on{background:var(--card);box-shadow:0 1px 6px rgba(0,0,0,.14);font-weight:600}
+html[data-theme=dark] .mapseg button.on{background:#636366}
 .el img{max-width:220px;border-radius:18px;display:block}
 .el .inkwrap{border-radius:18px;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,.14)}
 .el .inkwrap img{max-width:none;width:100%;border-radius:6px}
@@ -325,6 +348,8 @@ const PRIMARY_TAGS=['🎯目标','提升','提升/Duolingo','提升/韩语语法
 let DB=JSON.parse(localStorage.getItem('calDiary')||'null')||{canvases:{},docs:{},events:[],settings:{}};
 DB.canvases=DB.canvases||{};DB.docs=DB.docs||{};DB.events=DB.events||[];DB.settings=DB.settings||{};
 DB.tagColors=DB.tagColors||{};DB.todos=DB.todos||[];
+/* 链接解析的临时标记不跨会话保留，失败过的下次打开再试 */
+Object.values(DB.canvases).forEach(list=>list.forEach(el=>{delete el._mapBusy;delete el._mapFail;delete el._gpBusy;delete el._gpFail}));
 /* 日历列表：{id,name,color,url,enabled}，url 是秘密 iCal 地址，只存本机 */
 if(!Array.isArray(DB.calendars))
  DB.calendars=[{id:'cal1',name:'Google 日历',color:'#0a84ff',url:DB.settings.ical||'',enabled:true}];
@@ -664,6 +689,9 @@ function renderCanvas(){
   else inner=`<div class="body ${el.type==='vert'?'vert':''} ${el.font===undefined?'hand':el.font}" style="font-size:${el.fs||19}px;color:${el.color||'#fff'}">${esc(el.text)}</div>`;
   n.innerHTML=inner+'<div class="handle"></div>';
   c.appendChild(n);dragify(n,el);
+  n.querySelectorAll('[data-mapmode]').forEach(b=>{
+   b.addEventListener('pointerdown',e=>e.stopPropagation());
+   b.addEventListener('click',e=>{e.stopPropagation();el.mapMode=b.dataset.mapmode;save();renderCanvas()})});
   n.addEventListener('dblclick',()=>el.type==='doc'?openDoc(el):el.type==='ink'?openInk(el):openEdit(el));
   n.addEventListener('click',e=>{if(el.type==='doc'&&e.detail===1&&selId===el.id)openDoc(el);
     selId=el.id;renderCanvas()});
@@ -672,7 +700,8 @@ function renderCanvas(){
 function linkHtml(el){
  const t=(el.text||'').trim();
  const yt=t.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{6,})/);
- if(yt)return `<a href="${esc(t)}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg" alt="YouTube"></a>`;
+ if(yt)return `<a class="ytcard" href="${esc(t)}" target="_blank" rel="noopener" title="YouTube"><img src="https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg" alt="YouTube"><span class="ytplay"></span><span class="ytbadge"><i></i>YouTube</span></a>`;
+ if(isMapsUrl(t))return mapsHtml(el,t);
  if(/\.(png|jpe?g|gif|webp|avif|svg|bmp)(\?|#|$)/i.test(t)||/googleusercontent\.com\//.test(t))
    return `<a href="${esc(t)}" target="_blank" rel="noopener"><img src="${esc(t)}" alt=""></a>`;
  if(/photos\.google\.com|photos\.app\.goo\.gl/.test(t)){
@@ -681,6 +710,73 @@ function linkHtml(el){
    return `<a class="linkchip" href="${esc(t)}" target="_blank" rel="noopener">🖼 Google 相册${el._gpFail?'（点开看）':' · 加载中…'}</a>`}
  let host=t;try{host=new URL(t).hostname.replace(/^www\./,'')}catch(e){}
  return `<a class="linkchip" href="${esc(t)}" target="_blank" rel="noopener">🔗 ${esc(host)}</a>`;
+}
+/* Google Maps 链接 -> 小卡片，三档切换：名称 / 地址 / 小地图。
+   名称和坐标尽量从 URL 本身解析（/place/名字/@lat,lng、?q= 等）；
+   短链接（maps.app.goo.gl）URL 里没有信息，借代理抓页面 og 标题补。
+   小地图用 output=embed 免 key 嵌入，pointer-events 关掉免得拖动时被 iframe 吃掉。 */
+function isMapsUrl(t){
+ return /(?:^|\/\/)(?:www\.)?google\.[a-z.]+\/maps(?:[/?#]|$)/.test(t)
+  ||/(?:^|\/\/)maps\.google\.[a-z.]+(?:[/?#]|$)/.test(t)
+  ||/(?:^|\/\/)(?:maps\.app\.goo\.gl|goo\.gl\/maps)(?:[/?#]|$)/.test(t);}
+function parseMaps(t){
+ let name='',addr='',lat=null,lng=null;
+ try{const u=new URL(t),path=decodeURIComponent(u.pathname);
+  const place=path.match(/\/maps\/(?:place|search)\/([^/@]+)/);
+  if(place)name=place[1].replace(/\+/g,' ').trim();
+  const q=u.searchParams.get('q')||u.searchParams.get('query')||u.searchParams.get('daddr')||'';
+  if(q&&!/^-?[\d.]+,-?[\d.]+$/.test(q.trim())){if(!name)name=q.trim()}
+  const coord=q.trim().match(/^(-?[\d.]+),\s*(-?[\d.]+)$/)
+   ||t.match(/@(-?[\d.]+),(-?[\d.]+)/)
+   ||t.match(/!3d(-?[\d.]+)!4d(-?[\d.]+)/)
+   ||t.match(/[?&]ll=(-?[\d.]+),(-?[\d.]+)/);
+  if(coord){lat=+coord[1];lng=+coord[2]}
+ }catch(e){}
+ if(name&&name.includes(',')){const parts=name.split(',').map(s=>s.trim()).filter(Boolean);
+  if(parts.length>1&&/\d/.test(parts[parts.length-1])){addr=name;name=parts[0]}}
+ return{name,addr,lat,lng};}
+const MAP_PIN='<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="#ea4335" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>';
+function mapsHtml(el,t){
+ const p=parseMaps(t);
+ const name=el.mapName||p.name||'Google Maps 地点';
+ const addr=el.mapAddr||p.addr||'';
+ const lat=el.mapLat!=null?el.mapLat:p.lat,lng=el.mapLng!=null?el.mapLng:p.lng;
+ if(!p.name&&!el.mapName&&!el._mapFail)resolveMaps(el);
+ const mode=['name','addr','map'].includes(el.mapMode)?el.mapMode:'name';
+ const seg=`<div class="mapseg">${[['name','名称'],['addr','地址'],['map','小地图']]
+  .map(([m,lb])=>`<button data-mapmode="${m}" class="${mode===m?'on':''}">${lb}</button>`).join('')}</div>`;
+ const head=`<div class="maphead"><span class="mappin">${MAP_PIN}</span>
+  <div class="mapname">${esc(name)}${mode==='name'&&addr?`<div class="mapsub">${esc(addr)}</div>`:''}</div>
+  <a class="mapopen" href="${esc(t)}" target="_blank" rel="noopener" title="在 Google Maps 打开">↗</a></div>`;
+ if(mode==='addr'){
+  const body=addr||(lat!=null?'':(el._mapFail?'地址在 Google Maps 里，点 ↗ 打开看':'正在找地址…'));
+  return `<div class="mapcard">${head}<div class="mapaddr">${esc(body)}${lat!=null?`<div class="coord">${lat.toFixed(5)}, ${lng.toFixed(5)}</div>`:''}</div>${seg}</div>`}
+ if(mode==='map'){
+  const q=lat!=null?lat+','+lng:(addr||name);
+  return `<div class="mapcard">${head}<iframe class="mapframe" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${encodeURIComponent(q)}&z=15&output=embed" title="小地图"></iframe>${seg}</div>`}
+ return `<div class="mapcard">${head}${seg}</div>`;}
+async function resolveMaps(el){
+ if(el._mapBusy||el.mapName)return;el._mapBusy=true;
+ const routes=['https://corsproxy.link/?','https://corsproxy.site/?',
+  'https://api.allorigins.win/raw?url=','https://api.codetabs.com/v1/proxy/?quest='];
+ for(const p of routes){
+  try{
+   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),15000);
+   let res;try{res=await fetch(p+encodeURIComponent(el.text.trim()),{signal:ctl.signal})}
+   finally{clearTimeout(timer)}
+   if(!res.ok)continue;
+   const html=await res.text();
+   const og=(prop)=>{const m=html.match(new RegExp('property="og:'+prop+'" content="([^"]+)"'));return m?m[1]:''};
+   const title=(og('title')||'').replace(/\s*[-·|]\s*Google Maps.*$/i,'').trim();
+   const desc=(og('description')||'').trim();
+   const coord=html.match(/@(-?[\d.]+),(-?[\d.]+)/)||html.match(/center=(-?[\d.]+)%2C(-?[\d.]+)/i);
+   if(title&&!/^Google Maps$/i.test(title)){
+    el.mapName=title;
+    if(desc&&desc!==title&&desc.length<200)el.mapAddr=desc;
+    if(coord){el.mapLat=+coord[1];el.mapLng=+coord[2]}
+    delete el._mapFail;el._mapBusy=false;save();renderCanvas();return}
+  }catch(e){}}
+ el._mapBusy=false;el._mapFail=true;renderCanvas();
 }
 /* Google 相册分享链接本身不是图片：借和 iCal 同一条代理链抓分享页，
    从页面里提取 lh3.googleusercontent.com 的直链图，存回元素里以后直接显示。
@@ -727,7 +823,7 @@ function addEl(p){const el=Object.assign({id:'e'+Date.now(),x:55,y:30,rot:0,fs:1
 $$('#bar [data-add]').forEach(b=>b.onclick=()=>{
  const t=b.dataset.add;
  if(t==='ink'){openInk(null);return}
- if(t==='link'){const u=prompt('粘贴链接（图片/Google相册/YouTube/任意）');if(u)addEl({type:'link',text:u.trim()});return}
+ if(t==='link'){const u=prompt('粘贴链接（图片/Google相册/YouTube/Google地图/任意）');if(u)addEl({type:'link',text:u.trim()});return}
  if(t==='doc'){const name=prompt('文档名字','年的 reflection');if(name){const el=addEl({type:'doc',text:name});
    DB.docs[el.id]=DB.docs[el.id]||'';save();openDoc(el)}return}
  if(t==='sticker'){const s=prompt('贴纸 emoji','⭐');if(s)addEl({type:'sticker',text:s,fs:42});return}
