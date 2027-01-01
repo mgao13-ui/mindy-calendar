@@ -1,0 +1,31 @@
+{
+  "background_color": "#f4f3f1",
+  "description": "mindy 的日历日记",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "icon.png",
+      "type": "image/png"
+    }
+  ],
+  "lang": "zh",
+  "name": "日历日记",
+  "scope": ".",
+  "short_name": "日历日记",
+  "start_url": ".",
+  "theme_color": "#f2704d"
+}
