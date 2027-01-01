@@ -697,10 +697,19 @@ body.editing .fxbox{border-color:color-mix(in srgb,var(--acc2) 55%,transparent);
 .fxslot{position:absolute;z-index:28;width:240px;max-width:240px;min-height:22px;padding:1px 7px;
  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.45;pointer-events:auto}
 .fxslot:empty{display:none}
-body.editing .fxsel .fxslot:empty{display:block;width:auto;min-width:52px;color:var(--mut);
- font-size:12px!important;font-family:inherit!important;background:color-mix(in srgb,var(--card) 88%,transparent);
- border-style:dashed;box-shadow:0 2px 10px rgba(0,0,0,.14)}
-body.editing .fxsel .fxslot:empty::before{content:attr(data-ph)}
+/* 编辑模式：四周空框默认完全隐形但可直接点（不用先点日程选中），点哪框就在哪框写；
+   没有占位字，悬停/键盘聚焦时才淡淡露一下边框方便找 */
+body.editing .fxslot:empty{display:block;height:26px;min-height:26px;
+ border-color:transparent;background:transparent;box-shadow:none;cursor:text}
+body.editing .fx-up:empty,body.editing .fx-down:empty{width:170px;max-width:170px}
+body.editing .fx-left:empty{width:84px;max-width:84px}
+body.editing .fx-right:empty{width:170px;max-width:170px}
+body.editing .fxslot:empty:hover,body.editing .fxslot:empty:focus-visible{
+ border-color:color-mix(in srgb,var(--acc2) 45%,transparent);border-style:dashed;
+ background:color-mix(in srgb,var(--acc2) 6%,transparent);outline:none}
+body.editing .weekwrap .fxslot:empty{width:96px;max-width:96px}
+body.editing .weekwrap .fx-left:empty{width:56px;max-width:56px}
+body.editing .evpoint .fx-left:empty{left:-92px} /* 空框贴着时间点，别飘在远处 */
 .fx-up{left:0;bottom:calc(100% + 4px)}
 .fx-down{left:0;top:calc(100% + 4px)}
 .fx-left{right:calc(100% + 6px);top:0;width:180px;max-width:180px;text-align:right}
@@ -789,6 +798,19 @@ body.editing .fxdoc:empty::before{content:attr(data-ph);color:var(--mut);font-si
 .fxright img{max-width:100%;border-radius:14px}
 .fxright img[alt="手写片段"]{display:block;width:100%;margin:.6em 0;cursor:pointer;background:transparent}
 .fxright hr{border:0;border-top:3px dotted color-mix(in srgb,var(--acc2) 55%,transparent);width:44%;margin:1.8em auto}
+/* 文档内链接预览：和画布链接同一套卡片（YouTube 封面 / Apple Music 黑胶 /
+   Google 相册图 / Maps 小卡），正文里只存原链接，预览是显示时生成的 */
+.fxpreview{position:relative;display:block;margin:.7em 0;max-width:100%;cursor:default}
+.fxright .fxpreview .ytcard,#docBody .fxpreview .ytcard,
+.fxright .fxpreview .mapcard,#docBody .fxpreview .mapcard,
+.fxright .fxpreview .gpwait,#docBody .fxpreview .gpwait{width:min(320px,100%)}
+.fxright .fxpreview .gpimg,#docBody .fxpreview .gpimg{width:min(320px,100%)}
+.fxright .fxpreview>img,#docBody .fxpreview>img{width:min(320px,100%)}
+.fxpreview .fxprevdel{position:absolute;top:-9px;right:-4px;z-index:3;width:24px;height:24px;border:0;
+ border-radius:50%;background:var(--danger);color:#fff;font-size:12px;line-height:1;cursor:pointer;
+ display:none;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+body.editing .fxpreview .fxprevdel,#docpage.editing .fxpreview .fxprevdel{display:flex}
+body.exporting .fxprevdel{display:none!important}
 .fxfiles{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .fxfile{display:flex;gap:10px;align-items:center;background:var(--card2);border:.5px solid var(--line);
  border-radius:15px;padding:9px 12px;color:var(--tx);text-decoration:none;cursor:pointer;text-align:left;font:inherit;width:100%}
@@ -985,7 +1007,7 @@ html[data-theme=dark] .aimodeseg button.on{background:#636366;color:#fff}
 
 <div id="scrim" onclick="closeSheets()"></div>
 <div class="sheet" id="editSheet"><h2 id="editTitle">编辑</h2>
- <textarea id="editText" placeholder="写点什么…"></textarea>
+ <textarea id="editText"></textarea>
  <label>字体</label><div class="row" id="fonts">
   <button class="btn gray hand" data-f="hand">我的手写</button><button class="btn gray hand4" data-f="hand4">爱的自由诗</button>
   <button class="btn gray hand5" data-f="hand5">淡人</button><button class="btn gray hand2" data-f="hand2">未完待续</button>
@@ -1007,7 +1029,7 @@ html[data-theme=dark] .aimodeseg button.on{background:#636366;color:#fff}
   <label>标题 mark</label><div id="fxMarks">
    <button data-mark="">无</button><button data-mark="highlight">高光</button><button data-mark="circle">圈起来</button>
    <button data-mark="underline">下划线</button><button data-mark="box">框</button><button data-mark="strike">删除线</button></div></div>
- <div id="fxTextWrap"><textarea id="fxText" placeholder="写点什么…"></textarea>
+ <div id="fxTextWrap"><textarea id="fxText"></textarea>
   <label>字体</label><div class="row" id="fxFonts">
    <button class="btn gray hand" data-f="hand">我的手写</button><button class="btn gray hand4" data-f="hand4">爱的自由诗</button>
    <button class="btn gray hand5" data-f="hand5">淡人</button><button class="btn gray hand2" data-f="hand2">未完待续</button>
@@ -1575,10 +1597,8 @@ function bindEvents(scopeEvs){
   n.onclick=ev=>{const e=scopeEvs.find(x=>x.title===n.dataset.title&&x.date===n.dataset.date&&x.start===n.dataset.start);
    if(!e)return;
    if(editMode){const slot=ev.target.closest('.fxslot');
-    if(slot){ev.stopPropagation();openFxEv(e,slot.dataset.slot);return}
-    if(ev.target.closest('.fxtitle')){ev.stopPropagation();openFxTitle(e);return}
-    if(!n.classList.contains('fxsel')){$$('#view .fxsel').forEach(x=>x.classList.remove('fxsel'));
-     n.classList.add('fxsel');return} /* 编辑时先点日程出四框，再点一次开详情 */}
+    if(slot){ev.stopPropagation();openFxEv(e,slot.dataset.slot);return} /* 隐形框直接点，不用先选日程 */
+    if(ev.target.closest('.fxtitle')){ev.stopPropagation();openFxTitle(e);return} /* 点标题只改标题/mark */}
    openEvent(e._orig||e)};
  });
 }
@@ -1639,7 +1659,7 @@ function bindTodos(){const tt=$('#todoToggle');if(tt)tt.onclick=()=>{const row=t
   if(editMode){const slot=ev.target.closest('.fxslot');
    if(slot){ev.stopPropagation();openFxEv(like,slot.dataset.slot);return}
    if(ev.target.closest('.fxtitle')){ev.stopPropagation();openFxTitle(like);return}
-   if(!b.classList.contains('fxsel')){$$('#view .fxsel').forEach(x=>x.classList.remove('fxsel'));b.classList.add('fxsel');return}}
+   return}
   if(confirm('取消打勾「'+t.title+'」？')){t.done=false;save();render()}})}
 function renderDay(){
  const s=dstr(cur),evs=evOn(s),all=evs.filter(e=>!e.start),timed=evs.filter(e=>e.start);
@@ -1661,8 +1681,7 @@ function renderDay(){
  $$('#view .adchip[data-adtitle]').forEach(n=>n.onclick=ev=>{const e=all.find(x=>x.title===n.dataset.adtitle);if(!e)return;
   if(editMode){const slot=ev.target.closest('.fxslot');
    if(slot){ev.stopPropagation();openFxEv(e,slot.dataset.slot);return}
-   if(ev.target.closest('.fxtitle')){ev.stopPropagation();openFxTitle(e);return}
-   if(!n.classList.contains('fxsel')){$$('#view .fxsel').forEach(x=>x.classList.remove('fxsel'));n.classList.add('fxsel');return}}
+   if(ev.target.closest('.fxtitle')){ev.stopPropagation();openFxTitle(e);return}}
   openEvent(e._orig||e)});
  /* 打开停在顶部：all-day 整行先看全，不自动滚到第一个日程把 todo 滚出屏幕 */
  requestAnimationFrame(()=>{const v=$('#view');v.scrollTop=0;
@@ -1701,7 +1720,6 @@ function renderWeek(){
   if(editMode){const slot=ev.target.closest('.fxslot');
    if(slot){ev.stopPropagation();openFxEv(e,slot.dataset.slot);return}
    if(ev.target.closest('.fxtitle')){ev.stopPropagation();openFxTitle(e);return}
-   if(!n.classList.contains('fxsel')){$$('#view .fxsel').forEach(x=>x.classList.remove('fxsel'));n.classList.add('fxsel');return}
    if(e._localTodo)return}
   openEvent(e)});
  requestAnimationFrame(()=>{const v=$('#view');v.scrollTop=0;
@@ -1723,7 +1741,7 @@ function renderMonth(){
  $$('#view .mev').forEach(n=>n.onclick=ev=>{ev.stopPropagation();
   const e=scope.find(x=>x.title===n.dataset.title&&x.date===n.dataset.date&&(x.start||'')===n.dataset.start);
   if(!e)return;
-  if(editMode){openFxEv(e,'right');return}
+  if(editMode){if(ev.target.closest('.fxtitle'))openFxTitle(e);else openFxEv(e,'right');return}
   openEvent(e._orig||e)});
 }
 function renderYear(){
@@ -2119,6 +2137,84 @@ function linkHtml(el){
  return `<a class="linkchip" href="${esc(t)}" target="_blank" rel="noopener">🔗 ${esc(host)}</a>`;
 }
 
+/* ===== 文档内链接预览（右边文档 + 普通文档页）=====
+   正文 markdown 里只存原链接；显示时把 YouTube / Apple Music / Google 相册 /
+   Google Maps / 图片直链生成和画布同一套预览卡（linkHtml）。
+   解析结果（相册 lh3、黑胶封面/预览、地图名）存 cache[url]，右边文档的 cache
+   随 fixed.right 同步，普通文档页用内存 cache。保存时预览还原成原链接，不重复。 */
+function isPreviewUrl(t){t=String(t||'').trim();
+ return /(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|live\/|embed\/)|youtu\.be\/)[\w-]{6,}/.test(t)
+  ||isAppleMusicUrl(t)||isMapsUrl(t)
+  ||/photos\.google\.com|photos\.app\.goo\.gl/.test(t)
+  ||/\.(png|jpe?g|gif|webp|avif|svg|bmp)(\?|#|$)/i.test(t)
+  ||/googleusercontent\.com\//.test(t)}
+function linkAdapter(cache,url){
+ if(!cache[url]||typeof cache[url]!=='object')cache[url]={};
+ const a=cache[url];a.text=url;
+ if(!a.id){let h=5381;for(let i=0;i<url.length;i++)h=((h<<5)+h+url.charCodeAt(i))>>>0;
+  a.id='fx'+h.toString(36)+url.length}
+ const now=Date.now();
+ if(now-(a._seenAt||0)>20000){delete a._amBusy;delete a._gpBusy;delete a._mapBusy}
+ a._seenAt=now; /* 刚加载时清掉上次没跑完的忙标记，解析中别重复触发 */
+ (window._linkAdapters=window._linkAdapters||{})[a.id]=a;
+ a._onDone=()=>refreshLinkPreview(a);
+ return a}
+const fxPrevDel='<button class="fxprevdel" data-fxprevdel title="删掉这个链接" aria-label="删掉这个链接">✕</button>';
+function previewHtml(a,url,keep){
+ return `<div class="fxpreview" contenteditable="false" data-fxid="${a.id}" data-url="${esc(url)}" data-keep="${keep?1:0}">${linkHtml(a)}${keep?fxPrevDel:''}</div>`}
+function refreshLinkPreview(a){
+ document.querySelectorAll(`.fxpreview[data-fxid="${a.id}"]`).forEach(n=>{
+  n.innerHTML=linkHtml(a)+(n.dataset.keep==='1'?fxPrevDel:'')})}
+function decorateLinkPreviews(root,cache){
+ if(!root)return;
+ /* 已是链接的：链接文字就是 URL 本身 -> 预览顶替；自定义文字 -> 文字保留、预览跟在后面 */
+ [...root.querySelectorAll('a[href]')].forEach(a=>{
+  if(a.closest('.fxpreview')||a.classList.contains('wiki')||a.classList.contains('filelink'))return;
+  const url=(a.getAttribute('href')||'').trim();
+  if(!isPreviewUrl(url))return;
+  const ad=linkAdapter(cache,url),tmp=document.createElement('div');
+  if(a.textContent.trim()===url){tmp.innerHTML=previewHtml(ad,url,true);
+   a.replaceWith(tmp.firstElementChild)}
+  else{const nx=a.nextElementSibling;
+   if(nx&&nx.classList.contains('fxpreview')&&nx.dataset.url===url)return;
+   tmp.innerHTML=previewHtml(ad,url,false);a.after(tmp.firstElementChild)}});
+ /* 裸贴的 URL 文字：拆出来变预览，前后文字原样保留 */
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[];
+ while(walker.nextNode()){const n=walker.currentNode;
+  if(!/https?:\/\//.test(n.textContent))continue;
+  const par=n.parentElement;
+  if(!par||par.closest('a,code,pre,.fxpreview,script,style'))continue;
+  nodes.push(n)}
+ nodes.forEach(n=>{
+  const text=n.textContent,re=/https?:\/\/[^\s<>"'，。；：、）】」』]+/g;
+  let m,last=0,frag=null;
+  while((m=re.exec(text))){
+   let url=m[0].replace(/[.,;:!?]+$/,'');
+   if(url.endsWith(')')&&!url.includes('('))url=url.slice(0,-1);
+   if(!isPreviewUrl(url))continue;
+   frag=frag||document.createDocumentFragment();
+   const start=m.index,end=start+url.length;
+   if(start>last)frag.appendChild(document.createTextNode(text.slice(last,start)));
+   const tmp=document.createElement('div');
+   tmp.innerHTML=previewHtml(linkAdapter(cache,url),url,true);
+   frag.appendChild(tmp.firstElementChild);last=end}
+  if(frag){if(last<text.length)frag.appendChild(document.createTextNode(text.slice(last)));
+   n.replaceWith(frag)}})}
+/* 预览卡里的按钮（黑胶播放 / 地图三档 / 相册重试 / 删除），返回 true=已处理 */
+function handlePreviewClick(e,onDelete){
+ const wrap=e.target.closest('.fxpreview');if(!wrap)return false;
+ const a=(window._linkAdapters||{})[wrap.dataset.fxid];
+ if(e.target.closest('[data-fxprevdel]')){e.preventDefault();e.stopPropagation();
+  wrap.remove();if(onDelete)onDelete();return true}
+ if(!a)return false;
+ if(e.target.closest('[data-amplay]')){e.preventDefault();e.stopPropagation();toggleAm(a);return true}
+ const mm=e.target.closest('[data-mapmode]');
+ if(mm){e.preventDefault();e.stopPropagation();a.mapMode=mm.dataset.mapmode;save();
+  refreshLinkPreview(a);return true}
+ if(e.target.closest('[data-gpret]')){e.preventDefault();e.stopPropagation();
+  a._gpFail=false;a._gpFailAt=0;a._gpTries=0;resolvePhotos(a,true);refreshLinkPreview(a);return true}
+ return false}
+
 /* Apple Music 链接 -> 黑胶唱片：封面在唱片中心，点播放才旋转 + 页内播 30 秒预览；
    歌名/歌手/封面/预览音频从 iTunes Lookup 拿（免 key），存回元素跨设备同步；
    「在 Apple Music 打开」跳完整版。歌单没有预览时只显示唱片和跳转。 */
@@ -2154,27 +2250,28 @@ async function resolveAppleMusic(el){
    if(song&&(song.trackName||song.collectionName)){
     el.music={title:song.trackName||song.collectionName,artist:song.artistName||'',
      art:(song.artworkUrl100||'').replace('100x100','400x400'),preview:song.previewUrl||''};
-    delete el._amFail;el._amBusy=false;save();renderCanvas();return}
+    delete el._amFail;el._amBusy=false;save();renderCanvas();if(el._onDone)el._onDone();return}
   }catch(e){}}
- el._amBusy=false;el._amFail=true;renderCanvas();
+ el._amBusy=false;el._amFail=true;renderCanvas();if(el._onDone)el._onDone();
 }
 function toggleAm(el,n){
  const m=el.music||{};if(!m.preview)return;
+ const refresh=()=>{renderCanvas();if(el._onDone)el._onDone()};
  if(window._amElId===el.id&&window._amAudio){
   if(window._amAudio.paused)window._amAudio.play();else window._amAudio.pause();
-  renderCanvas();return}
+  refresh();return}
  if(window._amAudio){window._amAudio.pause();clearInterval(window._amTimer)}
  const a=new Audio(m.preview);window._amAudio=a;window._amElId=el.id;
- const tick=()=>{const card=document.querySelector(`.el[data-id="${el.id}"]`);
-  if(!card||window._amAudio!==a)return;
-  const bar=card.querySelector('.amprog i'),tm=card.querySelector('.amtime');
-  if(bar&&a.duration)bar.style.width=Math.min(100,a.currentTime/a.duration*100)+'%';
-  if(tm&&a.duration){const left=Math.max(0,Math.ceil(a.duration-a.currentTime));
-   tm.textContent='0:'+String(left).padStart(2,'0')+' 预览'}};
- a.addEventListener('play',()=>{renderCanvas();clearInterval(window._amTimer);window._amTimer=setInterval(tick,250)});
- a.addEventListener('pause',()=>{clearInterval(window._amTimer);if(window._amElId===el.id)renderCanvas()});
- a.addEventListener('ended',()=>{clearInterval(window._amTimer);window._amElId=null;renderCanvas()});
- a.play().catch(()=>{window._amElId=null;renderCanvas()});
+ const tick=()=>{if(window._amAudio!==a)return;
+  document.querySelectorAll(`.el[data-id="${el.id}"],.fxpreview[data-fxid="${el.id}"]`).forEach(card=>{
+   const bar=card.querySelector('.amprog i'),tm=card.querySelector('.amtime');
+   if(bar&&a.duration)bar.style.width=Math.min(100,a.currentTime/a.duration*100)+'%';
+   if(tm&&a.duration){const left=Math.max(0,Math.ceil(a.duration-a.currentTime));
+    tm.textContent='0:'+String(left).padStart(2,'0')+' 预览'}})};
+ a.addEventListener('play',()=>{refresh();clearInterval(window._amTimer);window._amTimer=setInterval(tick,250)});
+ a.addEventListener('pause',()=>{clearInterval(window._amTimer);if(window._amElId===el.id)refresh()});
+ a.addEventListener('ended',()=>{clearInterval(window._amTimer);window._amElId=null;refresh()});
+ a.play().catch(()=>{window._amElId=null;refresh()});
 }
 /* Google Maps 链接 -> 小卡片，三档切换：名称 / 地址 / 小地图。
    名称和坐标尽量从 URL 本身解析（/place/名字/@lat,lng、?q= 等）；
@@ -2239,9 +2336,9 @@ async function resolveMaps(el){
     el.mapName=title;
     if(desc&&desc!==title&&desc.length<200)el.mapAddr=desc;
     if(coord){el.mapLat=+coord[1];el.mapLng=+coord[2]}
-    delete el._mapFail;el._mapBusy=false;save();renderCanvas();return}
+    delete el._mapFail;el._mapBusy=false;save();renderCanvas();if(el._onDone)el._onDone();return}
   }catch(e){}}
- el._mapBusy=false;el._mapFail=true;renderCanvas();
+ el._mapBusy=false;el._mapFail=true;renderCanvas();if(el._onDone)el._onDone();
 }
 /* Google 相册分享链接本身不是图片：抓分享页提取 lh3.googleusercontent.com
    直链图存回元素，之后页面里直接显示图（点图跳回相册），不再只是 chip。
@@ -2301,13 +2398,21 @@ async function resolvePhotos(el,force){
   timers.forEach(clearTimeout);ctls.forEach(c=>{try{c.abort()}catch(e){}});
   el.imgUrl=img;el.updatedAt=Date.now();
   delete el._gpFail;delete el._gpFailAt;el._gpTries=0;el._gpBusy=false;
-  save();renderCanvas();return;
+  save();renderCanvas();if(el._onDone)el._onDone();return;
  }catch(e){}
  timers.forEach(clearTimeout);
  el._gpBusy=false;el._gpFail=true;el._gpFailAt=Date.now();renderCanvas();
+ if(el._onDone)el._onDone();
 }
 /* 存下的 lh3 直链过期/失效时图会裂：清掉重新解析（最多自动试 2 次，防死循环） */
 function gpImgFail(id){
+ const ad=(window._linkAdapters||{})[id];
+ if(ad){if(!ad.imgUrl)return;
+  delete ad.imgUrl;save();
+  ad._gpTries=(ad._gpTries||0)+1;
+  if(ad._gpTries<=2){ad._gpFail=false;ad._gpFailAt=0;resolvePhotos(ad,true)}
+  else{ad._gpFail=true;ad._gpFailAt=Date.now()}
+  refreshLinkPreview(ad);return}
  for(const list of Object.values(DB.canvases||{})){
   const el=list.find(e=>e.id===id);if(!el)continue;
   if(!el.imgUrl)return;
@@ -2474,7 +2579,7 @@ function fxTitleHtml(e,cls){const m=fxMarkOf(e);
 function fxSlotsHtml(e){const en=fxEvEntry(e);
  return FX_SLOTS.map(slot=>{const it=en[slot]||{};
   const style=it.text?` style="font-size:${it.fs||17}px;color:${it.color||'var(--tx)'}"`:'';
-  return `<span class="fxbox fxslot fx-${slot} ${it.font===undefined?'hand':it.font}" data-slot="${slot}" data-ph="${FX_SLOT_LABEL[slot]}"${style}>${esc(it.text||'')}</span>`}).join('')}
+  return `<span class="fxbox fxslot fx-${slot} ${it.font===undefined?'hand':it.font}" data-slot="${slot}" tabindex="0" role="button" aria-label="${FX_SLOT_LABEL[slot]}" title="${FX_SLOT_LABEL[slot]}"${style}>${esc(it.text||'')}</span>`}).join('')}
 function fxMonthText(e){const en=fxEvEntry(e);
  const t=FX_SLOTS.map(x=>(en[x]||{}).text).filter(Boolean).join(' · ');
  return t?` <span style="opacity:.85">✎ ${esc(t)}</span>`:''}
@@ -2487,6 +2592,8 @@ function wordCountOf(text){const t=stripMd(String(text||'')).trim();
  const words=(t.replace(/[㐀-鿿豈-﫿぀-ヿ가-힯]/g,' ').match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g)||[]).length;
  return cjk+words}
 const fxCountHtml=text=>`<div class="fxcount">共 ${wordCountOf(text)} 字</div>`;
+function fxLinkCache(){const en=fxRightEntry(true);en.links=en.links||{};return en.links}
+const FX_PREVIEW_RE=/youtube\.com|youtu\.be|music\.apple\.com|photos\.google\.com|photos\.app\.goo\.gl|google\.[a-z.]+\/maps|maps\.app\.goo\.gl|googleusercontent\.com|\.(png|jpe?g|gif|webp|avif)(\?|#|\s|$)/i;
 function wikiTargets(text){const out=[];const re=/\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g;let m;
  while((m=re.exec(String(text||'')))){const t=m[1].trim();if(t&&!out.includes(t))out.push(t)}return out}
 function fxCanvasLabel(k){const m=String(k).match(/^(day|week|month|year):(.+)$/);
@@ -2583,6 +2690,7 @@ async function fxAddFiles(fileList){const files=[...fileList];if(!files.length)r
  en.updatedAt=Date.now();save();render()}
 function bindFixed(){
  const doc=$('.fxdoc');bindFxBacks();
+ if(doc&&FX_PREVIEW_RE.test(doc.textContent))decorateLinkPreviews(doc,fxLinkCache());
  $$('[data-fxfile]').forEach(n=>n.onclick=e=>{
   if(e.target.closest('[data-fxfdel],audio,video'))return;
   const en=fxRightEntry(),f=(en.files||[]).find(x=>x.id===n.dataset.fxfile);if(!f)return;
@@ -2597,8 +2705,11 @@ function bindFixed(){
  doc.contentEditable=editMode?'true':'false';
  doc.addEventListener('input',()=>{clearTimeout(fxSaveTimer);
   fxSaveTimer=setTimeout(()=>{fxSaveRightDoc()},350)});
- doc.addEventListener('blur',()=>{fxSaveRightDoc();fxRefreshBacks()});
+ doc.addEventListener('blur',()=>{fxSaveRightDoc();
+  if(FX_PREVIEW_RE.test(doc.textContent))decorateLinkPreviews(doc,fxLinkCache());
+  fxRefreshBacks()});
  doc.addEventListener('click',e=>{
+  if(handlePreviewClick(e,()=>fxSaveRightDoc()))return;
   const wiki=e.target.closest('a.wiki');
   if(wiki&&!editMode){e.preventDefault();fxWikiJump(wiki.dataset.title);return}
   const seg=e.target.closest('img[alt="手写片段"]');
@@ -2607,7 +2718,10 @@ function bindFixed(){
   if(cb)setTimeout(fxSaveRightDoc,0)});
  doc.addEventListener('paste',e=>{
   const files=e.clipboardData&&e.clipboardData.files;
-  if(files&&files.length){e.preventDefault();fxAddFiles(files)}});
+  if(files&&files.length){e.preventDefault();fxAddFiles(files);return}
+  const txt=((e.clipboardData&&e.clipboardData.getData('text'))||'').trim();
+  if(txt&&!/\s/.test(txt)&&isPreviewUrl(txt)){e.preventDefault();
+   fxInsertHtml(previewHtml(linkAdapter(fxLinkCache(),txt),txt,true)+'<p></p>')}});
  doc.addEventListener('dragover',e=>e.preventDefault());
  doc.addEventListener('drop',e=>{const files=e.dataTransfer&&e.dataTransfer.files;
   if(files&&files.length){e.preventDefault();fxAddFiles(files)}});
@@ -2624,8 +2738,10 @@ function bindFixed(){
    if(c==='inkseg'){openInkSegment(null);return}
    if(c==='inkwhole'){openInk(null,true);return}
    if(c==='highlight'){fxWrapMark();return}
-   if(c==='link'){const u=prompt('链接地址');if(u)fxInsertHtml(
-     `<a href="${esc(u.trim())}" target="_blank" rel="noopener">${esc(u.trim())}</a>&nbsp;`);return}
+   if(c==='link'){const u=prompt('链接地址（YouTube/Apple Music/Google相册/地图会自动出预览）');
+    if(u){const url=u.trim();
+     if(isPreviewUrl(url))fxInsertHtml(previewHtml(linkAdapter(fxLinkCache(),url),url,true)+'<p></p>');
+     else fxInsertHtml(`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>&nbsp;`)}return}
    if(c==='wiki'){const titles=docListAll().map(d=>d.title).slice(0,12).join('、');
     const t=prompt('双链到哪篇文档？输入标题'+(titles?'\n已有：'+titles:'')+'\n也可以填日期 2026-12-31 链到那天');
     if(t)fxInsertHtml(`<a class="wiki" data-title="${esc(t.trim())}">${esc(t.trim())}</a>&nbsp;`);return}
@@ -2639,6 +2755,9 @@ function bindFixed(){
    else if(c==='quote')document.execCommand('formatBlock',false,'blockquote');
    else if(c==='callout'){fxInsertHtml('<div class="callout note"><div class="cot">提示</div><p>写点什么</p></div><p></p>');return}
    fxSaveRightDoc()}}}
+document.addEventListener('keydown',e=>{
+ if(editMode&&(e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('fxslot')){
+  e.preventDefault();e.target.click()}});
 document.addEventListener('selectionchange',()=>{
  const doc=$('.fxdoc');if(!doc||!editMode)return;const sel=getSelection();
  if(sel.rangeCount&&doc.contains(sel.anchorNode))fxSavedRange=sel.getRangeAt(0).cloneRange()});
@@ -2930,7 +3049,9 @@ function inlineMd(node){let s='';
  node.childNodes.forEach(n=>{
   if(n.nodeType===3){s+=n.textContent;return}
   if(n.nodeType!==1)return;const t=n.tagName.toLowerCase();
-  if(t==='br')s+='\n';
+  if(n.classList&&n.classList.contains('fxpreview'))
+   s+=(n.dataset.keep==='1'?(n.dataset.url||''):'');
+  else if(t==='br')s+='\n';
   else if(t==='strong'||t==='b')s+='**'+inlineMd(n)+'**';
   else if(t==='em'||t==='i')s+='*'+inlineMd(n)+'*';
   else if(t==='s'||t==='del'||t==='strike')s+='~~'+inlineMd(n)+'~~';
@@ -2952,7 +3073,9 @@ function inlineMd(node){let s='';
 function htmlToMd(root){const out=[];
  const walkBlocks=el=>{[...el.children].forEach(n=>{
   const t=n.tagName.toLowerCase();
-  if(t==='h1'||t==='h2'||t==='h3')out.push('#'.repeat(+t[1])+' '+inlineMd(n).trim());
+  if(n.classList&&n.classList.contains('fxpreview')){
+   if(n.dataset.keep==='1'&&n.dataset.url)out.push(n.dataset.url)}
+  else if(t==='h1'||t==='h2'||t==='h3')out.push('#'.repeat(+t[1])+' '+inlineMd(n).trim());
   else if(t==='p'||t==='div'&&!n.classList.contains('callout')){
    if(n.querySelector('p,div,ul,ol,table,pre,blockquote,h1,h2,h3'))walkBlocks(n);
    else{const s=inlineMd(n).trim();if(s)out.push(s)}}
@@ -3111,7 +3234,9 @@ function setDocMode(edit){docEditing=edit;if(!edit&&typeof tbClosePops==='functi
  $('#docpage').classList.toggle('editing',edit);
  $('#docModeBtn').textContent=edit?'阅读':'编辑';
  if(edit)$('#docBody').focus()}
-$('#docModeBtn').onclick=()=>{if(docEditing)flushDoc();setDocMode(!docEditing);renderDocMeta()};
+$('#docModeBtn').onclick=()=>{if(docEditing){flushDoc();
+  decorateLinkPreviews($('#docBody'),window._docLinkCache=window._docLinkCache||{})}
+ setDocMode(!docEditing);renderDocMeta()};
 /* 手动保存：不等30秒自动同步，立刻 flush + 推 GitHub，按钮上给反馈 */
 $('#docSaveBtn').onclick=async()=>{const b=$('#docSaveBtn');if(b.disabled)return;
  clearTimeout(docSaveTimer);clearTimeout(docDraftTimer);flushDoc();
@@ -3131,6 +3256,7 @@ function openDoc(elOrId,startEdit){normalizeDocs();
   if(draft&&draft.ts>d.updatedAt){content=draft.content;title=draft.title||title}}catch(e){}
  $('#docTitleInput').value=title;
  $('#docBody').innerHTML=mdToHtml(content);
+ decorateLinkPreviews($('#docBody'),window._docLinkCache=window._docLinkCache||{});
  $('#docpage').classList.add('open');$('#docpage').scrollTop=0;
  setDocMode(!!startEdit||!content.trim());
  renderDocMeta()}
@@ -3140,6 +3266,7 @@ $('#docBack').onclick=()=>{flushDoc();$('#docpage').classList.remove('open');
 $$('#docpage [data-export]').forEach(b=>b.onclick=()=>{flushDoc();
  const d=currentDoc();if(d)exportDoc(d,b.dataset.export)});
 $('#docBody').addEventListener('click',e=>{
+ if(handlePreviewClick(e,()=>scheduleDocSave()))return;
  const wiki=e.target.closest('a.wiki');
  if(wiki){e.preventDefault();const t=wiki.dataset.title;let d=docByTitle(t);
   if(!d){if(!confirm('还没有「'+t+'」，新建一篇？'))return;
@@ -3366,7 +3493,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=15;
+const APP_VER=16;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
@@ -3764,7 +3891,9 @@ function stickAiText(text,btn){
  if($('#docpage').classList.contains('open')&&currentDoc()){
   flushDoc();const d=currentDoc();
   d.content=(d.content?d.content.replace(/\s+$/,'')+'\n\n':'')+text;d.updatedAt=Date.now();
-  $('#docBody').innerHTML=mdToHtml(d.content);save();renderDocMeta();
+  $('#docBody').innerHTML=mdToHtml(d.content);
+  decorateLinkPreviews($('#docBody'),window._docLinkCache=window._docLinkCache||{});
+  save();renderDocMeta();
   btn.textContent='已追加到文档 ✓'}
  else{addEl({type:'note',text,x:56,y:10,font:'hand',color:'#fff',fs:18});
   btn.textContent='已贴到页面 ✓'}
