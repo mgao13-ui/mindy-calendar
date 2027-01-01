@@ -1,6 +1,19 @@
 {
   "canvases": {
-    "day:2026-12-31": []
+    "day:2026-12-31": [
+      {
+        "id": "e1798783248758",
+        "x": 55,
+        "y": 30,
+        "rot": 0,
+        "fs": 19,
+        "font": "hand",
+        "color": "#333",
+        "type": "sticky",
+        "text": "便利贴",
+        "bg": "#fff6c7"
+      }
+    ]
   },
   "docs": {},
   "tagColors": {},
@@ -10,38 +23,44 @@
       "id": "cal1",
       "name": "Google 日历",
       "color": "#0a84ff",
+      "colorManual": false,
       "enabled": true
     },
     {
       "id": "cal1798782007017",
       "name": "🌱 성장",
       "color": "#30d158",
+      "colorManual": false,
       "enabled": true
     },
     {
       "id": "cal1798782539980",
       "name": "🌿 일상",
       "color": "#ff9f0a",
+      "colorManual": false,
       "enabled": true
     },
     {
       "id": "cal1798782557452",
       "name": "🎬 여가",
       "color": "#ff6482",
+      "colorManual": false,
       "enabled": true
     },
     {
       "id": "cal1798782571802",
       "name": "🗃️ 커리어",
       "color": "#bf5af2",
+      "colorManual": false,
       "enabled": true
     },
     {
       "id": "cal1798782598180",
       "name": "🧑‍🧑‍🧒 함께 ",
       "color": "#ffd60a",
+      "colorManual": false,
       "enabled": true
     }
   ],
-  "updated": "2027-01-01T05:52:17.663Z"
+  "updated": "2027-01-01T06:00:54.247Z"
 }
