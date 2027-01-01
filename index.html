@@ -18,13 +18,21 @@ html[data-theme=dark] .seg button.on{background:#636366}
 .navbtn{background:none;border:0;color:var(--blue);font-size:26px;cursor:pointer;padding:2px 6px;line-height:1}
 #stage{position:relative;margin:10px 14px 14px;flex:1;min-height:0;display:flex}
 .view{position:relative;flex:1;min-width:0;background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:14px 12px 84px;overflow:auto}
-.todostrip{margin:2px 4px 12px;padding:10px 12px;background:var(--bg);border-radius:14px}
-.todohead{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;color:var(--mut);letter-spacing:.04em}
-.todoadd{border:0;background:var(--card2);color:var(--blue);width:24px;height:24px;border-radius:50%;font-size:15px;cursor:pointer}
-.todochips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
-.todochip{border:0;background:rgba(48,209,88,.16);color:#1d7a3a;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:500;cursor:pointer}
-html[data-theme=dark] .todochip{color:#5ee07f}
-.todoempty{font-size:13px;color:var(--mut)}
+/* all-day 行照 Google Calendar：左侧 gutter 标签，右侧事件条上下叠放，
+   已打勾 todo 同样是一条条的 chip，只是前面带 ✓，不是绿色胶囊块 */
+.alldayrow{display:grid;grid-template-columns:54% 46%;border-bottom:.5px solid var(--line);padding:2px 0 8px;margin-bottom:2px}
+.alldayinner{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:start}
+.alldaylabel{text-align:right;padding:4px 6px 0 0;font-size:10px;color:var(--mut);line-height:1.5}
+.todoadd{border:0;background:none;color:var(--blue);font-size:15px;line-height:1;cursor:pointer;padding:1px 2px}
+.alldaychips{display:flex;flex-direction:column;gap:2px;padding-right:4px;min-width:0}
+.adchip{display:block;width:100%;text-align:left;border:0;border-radius:6px;padding:3px 8px;font-size:12px;line-height:1.45;font-weight:500;color:#fff;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:inherit}
+.adchip .ck{font-weight:700;margin-right:5px}
+.todochip{background:#80868b}
+html[data-theme=dark] .todochip{background:#5f6368}
+h1 .datenum.today{color:var(--red)}
+h1 .titlecircle{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--red);color:#fff;font-size:24px;font-weight:600;vertical-align:-6px}
+h1 .lunar{font-size:14px;color:var(--mut);font-weight:400;margin-left:4px;white-space:nowrap}
+.wkhead .lunar{display:block;font-size:10px;color:var(--mut);margin-top:1px}
 .daywrap{display:grid;grid-template-columns:54% 46%;gap:0}
 .tl{position:relative;border-right:.5px solid var(--line)}
 .tlscroll{overflow-x:auto}
@@ -49,8 +57,7 @@ html[data-theme=dark] .todochip{color:#5ee07f}
 .evpoint .plabel small{color:var(--mut);font-weight:400;font-size:10.5px;margin-left:5px}
 .nowline{position:absolute;left:48px;right:0;height:2px;background:var(--red);z-index:25;pointer-events:none}
 .nowline::before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--red)}
-.allday{margin:4px 0 10px 48px;font-size:12px;color:var(--mut)}
-.allday span{display:inline-block;border-radius:8px;padding:4px 9px;margin:2px 4px 2px 0;color:#fff;cursor:pointer;font-weight:500}
+
 .evnote{white-space:pre-wrap;word-break:break-word;line-height:1.65;font-size:15px;background:var(--bg);border-radius:12px;padding:13px;margin:10px 0}
 .evmeta{color:var(--mut);font-size:14px;margin:4px 0}
 .reflect{position:relative;padding:10px 6px;color:var(--mut);font-size:15px}
@@ -59,7 +66,10 @@ html[data-theme=dark] .todochip{color:#5ee07f}
 .wkhead .dnum{display:block;font-size:20px;color:var(--tx);margin:2px auto;font-weight:500}
 .wkall{display:grid;grid-template-columns:48px repeat(7,minmax(0,1fr));min-width:min(780px,100%);border-bottom:.5px solid var(--line);padding-bottom:5px}
 .wkall>div{padding:0 3px;min-height:6px}
-.wkall .chip{display:block;border-radius:8px;padding:3px 7px;margin:2px 0;font-size:11px;color:#fff;cursor:pointer;word-break:break-word;font-weight:500}
+.wkall .chip{display:block;border-radius:6px;padding:2px 6px;margin:2px 0;font-size:11px;line-height:1.45;color:#fff;cursor:pointer;word-break:break-word;font-weight:500}
+.wkall .chip .ck{font-weight:700;margin-right:3px}
+.wkall .wktodo{background:#80868b}
+html[data-theme=dark] .wkall .wktodo{background:#5f6368}
 .mowrap{display:flex;flex-direction:column;height:100%;min-height:520px}
 .mohd{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;color:var(--mut);padding:2px 0 8px;font-weight:600}
 .mo{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:1px;background:var(--line);border-radius:14px;overflow:hidden}
@@ -229,30 +239,23 @@ const DEFAULT_TAG_COLORS={
  '自己做的饭':'#ff7a45','随橙响🍊':'#ff9500','Reflection✨':'#d0a2f7',
  '一起出门':'#66d4cf','初八':'#66d4cf','习惯养成':'#30d158','工作':'#98989f'};
 const PRIMARY_TAGS=['🎯目标','韩语🇰🇷','听说训练','提升/Duolingo','提升/读书','个人生活','self care','吃吃喝喝🥘','自己做的饭','随橙响🍊','Reflection✨','一起出门','工作'];
-const SEED_TAGS={'咖啡+1':['个人生活'],'Rover M&S | 32m':['工作'],'回程去取奶茶 | 3m':['吃吃喝喝🥘'],
- '口语基线测试':['韩语🇰🇷','听说训练'],'听力基线测试':['韩语🇰🇷','听说训练'],
- '做+吃年夜饭 | 3h32m':['自己做的饭','吃吃喝喝🥘','个人生活']};
 let DB=JSON.parse(localStorage.getItem('calDiary')||'null')||{canvases:{},docs:{},events:[],settings:{}};
 DB.canvases=DB.canvases||{};DB.docs=DB.docs||{};DB.events=DB.events||[];DB.settings=DB.settings||{};
-DB.tagColors=DB.tagColors||{};DB.todos=DB.todos||[{date:'2026-12-31',title:'口语基线测试',done:true},{date:'2026-12-31',title:'听力基线测试',done:true},{date:'2026-12-31',title:'做年夜饭',done:true},{date:'2026-12-31',title:'Duolingo 第40部分',done:true}];
+DB.tagColors=DB.tagColors||{};DB.todos=DB.todos||[];
 /* 日历列表：{id,name,color,url,enabled}，url 是秘密 iCal 地址，只存本机 */
 if(!Array.isArray(DB.calendars))
  DB.calendars=[{id:'cal1',name:'Google 日历',color:'#0a84ff',url:DB.settings.ical||'',enabled:true}];
 DB.calendars.forEach((c,i)=>{c.id=c.id||'cal'+(i+1);c.name=c.name||'日历';c.color=c.color||'#0a84ff';
  if(c.enabled===undefined)c.enabled=true;c.url=c.url||''});
-DB.events=DB.events.length?DB.events:[
- {date:'2026-12-31',start:'11:59',end:'12:00',title:'咖啡+1',note:'没错，早起就是一杯咖啡',c:1,tags:['个人生活']},
- {date:'2026-12-31',start:'12:36',end:'13:09',title:'Rover M&S | 32m',note:'两小只今天出门和ann在一起我真心疼了…',c:0,tags:['工作']},
- {date:'2026-12-31',start:'13:10',end:'13:13',title:'回程去取奶茶 | 3m',note:'桂花柿子奶盖，不说了，大V6喝，我X的最爱',c:2,tags:['吃吃喝喝🥘']},
- {date:'2026-12-31',start:'14:01',end:'14:10',title:'口语基线测试',note:'TOPIK 2上段 / A2+，零中英完成1分钟+',c:2,tags:['韩语🇰🇷','听说训练']},
- {date:'2026-12-31',start:'14:14',end:'14:31',title:'听力基线测试',note:'整体无字幕听懂率 50%，比我想的好很多哎！',c:2,tags:['韩语🇰🇷','听说训练']},
- {date:'2026-12-31',start:'15:00',end:'18:32',title:'做+吃年夜饭 | 3h32m',note:'该说不说，初八吃的饭能成功呢^^',c:1,tags:['自己做的饭','吃吃喝喝🥘','个人生活']},
- {date:'2026-12-31',start:'15:40',end:'16:14',title:'第39-40部分 | 34m',note:'总R，谁能学过你啊→',c:0}];
-/* 老数据里已有的种子日程补上标签，颜色立刻跟上 */
-DB.events.forEach(e=>{if(!e.tags&&SEED_TAGS[e.title])e.tags=SEED_TAGS[e.title]});
-if(!DB.canvases['day:2026-12-31'])DB.canvases['day:2026-12-31']=[
- {id:'s1',type:'note',text:'你好，2027',x:62,y:2,font:'hand',color:'#ffd60a',fs:26,rot:-2},
- {id:'s2',type:'note',text:'今天是2026年的最后一天，今年过得又快又慢，有过哭泣，也有过欢笑，有过失去也有过成长。\n\n大概这就是人生吧，好在的是家人朋友还有我的初八陪着我，健健康康，这就够了。',x:56,y:9,font:'hand',color:'#fff',fs:19,rot:0}];
+/* 清掉早期种子演示数据：空着开始，她导入自己的日历时不会重复。
+   只删没有 calId/uid 的种子日程和种子 todo/批注，真实导入的不动 */
+(function(){const SEED_EV=['咖啡+1','Rover M&S | 32m','回程去取奶茶 | 3m','口语基线测试','听力基线测试','做+吃年夜饭 | 3h32m','第39-40部分 | 34m'];
+ DB.events=DB.events.filter(e=>!(e.date==='2026-12-31'&&!e.calId&&!e.uid&&SEED_EV.includes(e.title)));
+ const SEED_TODO=['口语基线测试','听力基线测试','做年夜饭','Duolingo 第40部分'];
+ DB.todos=DB.todos.filter(t=>!(t.date==='2026-12-31'&&SEED_TODO.includes(t.title)));
+ Object.values(DB.canvases).forEach(list=>{for(let i=list.length-1;i>=0;i--)
+  if(list[i].id==='s1'||list[i].id==='s2')list.splice(i,1)});
+ localStorage.setItem('calDiary',JSON.stringify(DB))})();
 
 // 备注不再默认变批注：清掉之前点日程自动生成的备注批注，reflect 保留
 Object.values(DB.canvases).forEach(list=>{for(let i=list.length-1;i>=0;i--){const el=list[i];
@@ -294,10 +297,30 @@ function hexRgba(hex,a){const m=/^#?([0-9a-f]{6})$/i.exec(hex||'');if(!m)return 
  const n=parseInt(m[1],16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
 const evStyle=e=>{const c=evColor(e);return `background:${hexRgba(c,.26)};border-left:3px solid ${c}`};
 
+/* 农历：用浏览器自带中文历，廿三这种写法照 Google 日历 */
+function lunarLabel(d){
+ try{
+  const parts=new Intl.DateTimeFormat('zh-CN-u-ca-chinese',{month:'numeric',day:'numeric'}).formatToParts(new Date(d.getFullYear(),d.getMonth(),d.getDate(),12));
+  const mo=+parts.find(p=>p.type==='month').value,da=+parts.find(p=>p.type==='day').value;
+  const mn=['','正月','二月','三月','四月','五月','六月','七月','八月','九月','十月','冬月','腊月'][mo]||'';
+  const dn=['','初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'][da]||'';
+  return mn+dn;
+ }catch(e){return ''}
+}
 function render(){
  $$('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
  const M=['January','February','March','April','May','June','July','August','September','October','November','December'];
- $('#title').innerHTML=view==='year'?`${cur.getFullYear()}`:`${M[cur.getMonth()]} <span>${cur.getFullYear()}</span>`;
+ const WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+ if(view==='day'){ /* 顶部把当天日期标清楚：星期几、几月几号，今天的话日期数字标红 */
+  $('#title').innerHTML=`${WD[cur.getDay()]}, ${M[cur.getMonth()]} ${isToday(cur)?`<span class="titlecircle">${cur.getDate()}</span>`:`<span class="datenum">${cur.getDate()}</span>`}<span class="lunar">${lunarLabel(cur)}</span> <span>${cur.getFullYear()}</span>`;
+ }else if(view==='week'){
+  const m=new Date(cur);m.setDate(cur.getDate()-((cur.getDay()+6)%7));
+  const e=new Date(m);e.setDate(m.getDate()+6);
+  const sm=M[m.getMonth()].slice(0,3),se=M[e.getMonth()].slice(0,3);
+  $('#title').innerHTML=`${sm} ${m.getDate()} – ${m.getMonth()===e.getMonth()?'':se+' '}${e.getDate()} <span>${e.getFullYear()}</span>`;
+ }else{
+  $('#title').innerHTML=view==='year'?`${cur.getFullYear()}`:`${M[cur.getMonth()]} <span>${cur.getFullYear()}</span>`;
+ }
  ({day:renderDay,week:renderWeek,month:renderMonth,year:renderYear})[view]();
  renderCanvas();
 }
@@ -355,17 +378,20 @@ function nowLineHtml(dates){
  return `<div class="nowline" style="top:${top}px"></div>`;
 }
 
-function todoStrip(dateStr){const list=(DB.todos||[]).filter(t=>t.date===dateStr);
- const done=list.filter(t=>t.done);
- return `<div class="todostrip"><div class="todohead"><span>✓ 已完成</span><button class="todoadd" data-todoadd="${dateStr}">＋</button></div>
- <div class="todochips">${done.length?done.map(t=>`<button class="todochip" data-todotitle="${esc(t.title)}" data-tododate="${dateStr}">✓ ${esc(t.title)}</button>`).join(''):'<span class="todoempty">今天还没有打勾的 todo</span>'}</div></div>`}
+/* all-day 行：全天日程和已打勾 todo 都是全宽叠放的条，todo 前面带 ✓ */
+function todoStrip(dateStr,allEvs){
+ const done=(DB.todos||[]).filter(t=>t.date===dateStr&&t.done);
+ const chips=(allEvs||[]).map(e=>`<button class="adchip" data-adtitle="${esc(e.title)}" style="background:${evColor(e)}">${esc(e.title)}</button>`).join('')
+  +done.map(t=>`<button class="adchip todochip" data-todotitle="${esc(t.title)}" data-tododate="${dateStr}"><span class="ck">✓</span>${esc(t.title)}</button>`).join('');
+ if(!chips)return `<div class="alldayrow"><div class="alldayinner"><div class="alldaylabel">all-day<br><button class="todoadd" data-todoadd="${dateStr}" title="加一个已完成的 todo">＋</button></div><div class="alldaychips"></div></div><div></div></div>`;
+ return `<div class="alldayrow"><div class="alldayinner"><div class="alldaylabel">all-day<br><button class="todoadd" data-todoadd="${dateStr}" title="加一个已完成的 todo">＋</button></div>
+ <div class="alldaychips">${chips}</div></div><div></div></div>`}
 function bindTodos(){$$('#view [data-todoadd]').forEach(b=>b.onclick=()=>{const t=prompt('加一个已完成的 todo');if(t){DB.todos.push({date:b.dataset.todoadd,title:t.trim(),done:true});save();render()}});
  $$('#view .todochip').forEach(b=>b.onclick=()=>{const t=DB.todos.find(x=>x.date===b.dataset.tododate&&x.title===b.dataset.todotitle);if(t&&confirm('取消打勾「'+t.title+'」？')){t.done=false;save();render()}})}
 function renderDay(){
  const s=dstr(cur),evs=evOn(s),all=evs.filter(e=>!e.start),timed=evs.filter(e=>e.start);
  const total=24*HOUR_PX;
- let h=todoStrip(s);
- if(all.length)h+=`<div class="allday">all-day ${all.map(e=>`<span data-title="${esc(e.title)}" style="background:${evColor(e)}">${esc(e.title)}</span>`).join('')}</div>`;
+ let h=todoStrip(s,all);
  h+=`<div class="daywrap"><div class="tl tlgrid" style="height:${total}px">${hourLines()}
   <div class="daycol" style="left:${GUTTER}px;right:0"></div>${nowLineHtml([s])}`;
  layoutOverlap(timed).forEach(it=>{
@@ -376,7 +402,7 @@ function renderDay(){
  h+=`</div><div class="reflect">${isToday(cur)?'Today':''}</div></div>`;
  $('#view').innerHTML=h;
  bindEvents(timed);bindTodos();
- $$('#view .allday span').forEach(n=>n.onclick=()=>{const e=all.find(x=>x.title===n.dataset.title);if(e)openEvent(e)});
+ $$('#view .adchip[data-adtitle]').forEach(n=>n.onclick=()=>{const e=all.find(x=>x.title===n.dataset.adtitle);if(e)openEvent(e)});
  // scroll to first event (or 7 AM) like Google Calendar opening position
  const first=timed.length?Math.max(0,minsOf(timed[0].start)-60):7*60;
  requestAnimationFrame(()=>{const y=$('#view').getBoundingClientRect().top+window.scrollY+first/60*HOUR_PX-140;
@@ -386,11 +412,12 @@ function renderWeek(){
  const m=new Date(cur);m.setDate(cur.getDate()-((cur.getDay()+6)%7));
  const days=[...Array(7)].map((_,i)=>{const d=new Date(m);d.setDate(m.getDate()+i);return d});
  const W=['日','一','二','三','四','五','六'],total=24*HOUR_PX;
- let h=todoStrip(dstr(cur))+'<div class="tlscroll"><div class="wkhead"><div></div>';
- days.forEach(d=>{h+=`<div data-d="${dstr(d)}">${W[d.getDay()]}<span class="dnum ${isToday(d)?'todaynum':''}">${d.getDate()}</span></div>`});
- h+='</div><div class="wkall"><div style="text-align:right;color:var(--mut);font-size:10px;padding-right:6px">all-day</div>';
+ let h='<div class="tlscroll"><div class="wkhead"><div></div>';
+ days.forEach(d=>{h+=`<div data-d="${dstr(d)}">${W[d.getDay()]}<span class="dnum ${isToday(d)?'todaynum':''}">${d.getDate()}</span><span class="lunar">${lunarLabel(d)}</span></div>`});
+ h+=`</div><div class="wkall"><div style="text-align:right;color:var(--mut);font-size:10px;padding-right:6px">all-day<br><button class="todoadd" data-todoadd="${dstr(cur)}" title="加一个已完成的 todo">＋</button></div>`;
  days.forEach(d=>{const s=dstr(d);
-  h+='<div>'+evOn(s).filter(e=>!e.start).map(e=>`<span class="chip" data-title="${esc(e.title)}" data-date="${s}" style="background:${evColor(e)}">${esc(e.title)}</span>`).join('')+'</div>'});
+  h+='<div>'+evOn(s).filter(e=>!e.start).map(e=>`<span class="chip" data-title="${esc(e.title)}" data-date="${s}" style="background:${evColor(e)}">${esc(e.title)}</span>`).join('')
+   +(DB.todos||[]).filter(t=>t.date===s&&t.done).map(t=>`<span class="chip wktodo todochip" data-todotitle="${esc(t.title)}" data-tododate="${s}"><span class="ck">✓</span>${esc(t.title)}</span>`).join('')+'</div>'});
  h+=`</div><div class="tlgrid" style="height:${total}px;min-width:min(780px,100%)">${hourLines()}${nowLineHtml(days.map(dstr))}`;
  days.forEach((d,i)=>{
   h+=`<div class="daycol" style="left:calc(${GUTTER}px + (100% - ${GUTTER}px) * ${i} / 7);width:calc((100% - ${GUTTER}px) / 7)"></div>`});
