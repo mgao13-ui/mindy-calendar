@@ -1,18 +1,32 @@
 <!doctype html><html lang="zh"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>日历日记</title><script>var _t=localStorage.getItem("calTheme")||"auto";document.documentElement.dataset.theme=_t==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t</script>
+<title>日历日记</title><script>var _t=localStorage.getItem("calTheme")||"auto";document.documentElement.dataset.theme=_t==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;document.documentElement.dataset.skin=localStorage.getItem("calSkin")||"orange"</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Zhi+Mang+Xing&family=Long+Cang&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--bg:#f2f2f7;--card:#fff;--card2:#e9e9ee;--tx:#1c1c1e;--mut:#8a8a8e;--red:#ff3b30;--blue:#007aff;--line:#d9d9de;--hour:#e3e3e8;--head:rgba(242,242,247,.82);--bar:rgba(255,255,255,.86);--shadow:0 8px 30px rgba(0,0,0,.10)}
-html[data-theme=dark]{--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--tx:#fff;--mut:#98989f;--red:#ff453a;--blue:#0a84ff;--line:#38383a;--hour:#242426;--head:rgba(0,0,0,.82);--bar:rgba(44,44,46,.88);--shadow:0 8px 30px rgba(0,0,0,.5)}
+:root{--bg:#f4f3f1;--card:#fff;--card2:#eceae6;--tx:#23211f;--mut:#8a8782;--acc1:#f2704d;--acc2:#e8873a;--acc3:#2a9d8f;--acc4:#f2c14e;--red:var(--acc1);--blue:var(--acc2);--danger:#e5484d;--line:#e2ded8;--hour:#eae6df;--head:rgba(244,243,241,.82);--bar:rgba(255,255,255,.86);--shadow:0 8px 30px rgba(0,0,0,.10)}
+html[data-theme=dark]{--bg:#111110;--card:#1e1d1b;--card2:#2c2b28;--tx:#fff;--mut:#a09d97;--danger:#ff6b6b;--line:#3a3835;--hour:#282724;--head:rgba(17,17,16,.82);--bar:rgba(44,43,40,.88);--shadow:0 8px 30px rgba(0,0,0,.5)}
+
+/* 主题：每套 4 个高光色 acc1 今天/主高光 acc2 按钮链接 acc3 次高光 acc4 点缀 */
+html[data-skin=orange]{--acc1:#f2704d;--acc2:#e8873a;--acc3:#2a9d8f;--acc4:#f2c14e}
+html[data-skin=grape]{--acc1:#8b7cf6;--acc2:#7a5fd0;--acc3:#ff8fab;--acc4:#6ec6e8}
+html[data-skin=mint]{--acc1:#1fa396;--acc2:#2b8a7e;--acc3:#57cc99;--acc4:#ffb37e}
+html[data-skin=berry]{--acc1:#e4577a;--acc2:#c94f78;--acc3:#f6bd60;--acc4:#84a98c}
+html[data-skin=sea]{--acc1:#4a90d9;--acc2:#3a7cc4;--acc3:#38b2ac;--acc4:#f6bd60}
+html[data-skin=lemon]{--acc1:#e8a13a;--acc2:#d98a2b;--acc3:#7fb069;--acc4:#5ec8d8}
+html[data-theme=dark][data-skin=orange]{--acc1:#ff8a66;--acc2:#ffa04d;--acc3:#3ec6b8;--acc4:#ffd166}
+html[data-theme=dark][data-skin=grape]{--acc1:#a99bff;--acc2:#b79cff;--acc3:#ffa4bc;--acc4:#8fd4f2}
+html[data-theme=dark][data-skin=mint]{--acc1:#2fd4c4;--acc2:#4cc9b8;--acc3:#7fe0b2;--acc4:#ffc79a}
+html[data-theme=dark][data-skin=berry]{--acc1:#ff7d9c;--acc2:#ff8fab;--acc3:#ffd166;--acc4:#a3c9a8}
+html[data-theme=dark][data-skin=sea]{--acc1:#6fb1f0;--acc2:#7db8f5;--acc3:#4fd1c5;--acc4:#ffd166}
+html[data-theme=dark][data-skin=lemon]{--acc1:#ffb84d;--acc2:#ffb84d;--acc3:#9ccc7a;--acc4:#7fd8e8}
 html,body{height:100%}body{display:flex;flex-direction:column;margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"SF Pro Text","SF Pro","PingFang SC",sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
 header{position:sticky;top:0;z-index:50;background:var(--head);backdrop-filter:blur(20px) saturate(1.6);padding:14px 18px 10px;border-bottom:.5px solid var(--line)}
 .row{display:flex;align-items:center;gap:10px}.grow{flex:1}
 h1{font-size:30px;margin:0;font-weight:700;letter-spacing:-.02em}h1 span{color:var(--mut);font-weight:400}
-.seg{display:flex;background:var(--card2);border-radius:10px;padding:2px}
-.seg button{border:0;background:transparent;color:var(--tx);padding:6px 16px;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;transition:.2s}
-.seg button.on{background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.14);font-weight:600}
+.seg{display:flex;background:var(--card2);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--tx);padding:6px 16px;border-radius:999px;font-size:14px;font-weight:500;cursor:pointer;transition:.2s}
+.seg button.on{background:var(--card);box-shadow:0 2px 10px color-mix(in srgb,var(--acc4) 45%,transparent);font-weight:600}
 html[data-theme=dark] .seg button.on{background:#636366}
 .iconbtn{display:inline-flex;align-items:center;justify-content:center;flex:none;background:var(--card2);color:var(--tx);border:0;width:36px;height:36px;padding:0;border-radius:50%;cursor:pointer;line-height:0}
 .iconbtn svg,.navgroup .navbtn svg{display:block;width:20px;height:20px;flex:none}
@@ -23,7 +37,7 @@ html[data-theme=dark] .seg button.on{background:#636366}
 .navgroup{display:flex;align-items:center;gap:0;flex:none;height:44px}
 .navgroup .navbtn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:44px;padding:0;line-height:0}
 #stage{position:relative;margin:10px 14px 14px;flex:1;min-height:0;display:flex}
-.view{position:relative;flex:1;min-width:0;background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:14px 12px 84px;overflow:auto}
+.view{position:relative;flex:1;min-width:0;background:var(--card);border-radius:28px;box-shadow:var(--shadow);padding:14px 12px 84px;overflow:auto}
 /* all-day 行照 Google Calendar：左侧 gutter 标签，右侧事件条上下叠放，
    已打勾 todo 同样是一条条的 chip，只是前面带 ✓，不是绿色胶囊块 */
 .alldayrow{display:grid;grid-template-columns:54% 46%;border-bottom:.5px solid var(--line);padding:2px 0 8px;margin-bottom:2px}
@@ -31,7 +45,7 @@ html[data-theme=dark] .seg button.on{background:#636366}
 .alldaylabel{text-align:right;padding:4px 6px 0 0;font-size:10px;color:var(--mut);line-height:1.5}
 .todoadd{border:0;background:none;color:var(--blue);font-size:15px;line-height:1;cursor:pointer;padding:1px 2px}
 .alldaychips{display:flex;flex-direction:column;gap:2px;padding-right:4px;min-width:0}
-.adchip{display:block;width:100%;text-align:left;border:0;border-radius:6px;padding:3px 8px;font-size:12px;line-height:1.45;font-weight:500;color:#fff;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:inherit}
+.adchip{display:block;width:100%;text-align:left;border:0;border-radius:11px;padding:4px 10px;font-size:12px;line-height:1.45;font-weight:500;color:#fff;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:inherit}
 .adchip .ck{font-weight:700;margin-right:5px}
 .todochip{background:#80868b}
 html[data-theme=dark] .todochip{background:#5f6368}
@@ -46,10 +60,10 @@ h1 .lunar{font-size:14px;color:var(--mut);font-weight:400;white-space:nowrap;lin
 .hourline{position:absolute;left:0;right:0;border-top:.5px solid var(--hour);pointer-events:none}
 .hourline b{position:absolute;left:0;top:-7px;width:42px;text-align:right;padding-right:6px;font-size:10px;color:var(--mut);font-weight:400}
 .daycol{position:absolute;top:0;bottom:0;border-left:.5px solid var(--hour)}
-.ev{position:absolute;border-radius:10px;padding:6px 9px;font-size:12.5px;line-height:1.35;color:var(--tx);cursor:pointer;overflow:hidden;word-break:break-word;overflow-wrap:anywhere}
+.ev{position:absolute;border-radius:15px;padding:6px 10px;font-size:12.5px;line-height:1.35;color:var(--tx);cursor:pointer;overflow:hidden;word-break:break-word;overflow-wrap:anywhere}
 .ev .t{font-weight:600;display:block}
 .ev small{display:block;color:var(--mut);font-size:10.5px;margin-top:1px}
-.ev.thin{padding:1px 8px;border-radius:6px;font-size:11.5px;line-height:1.25}
+.ev.thin{padding:1px 8px;border-radius:9px;font-size:11.5px;line-height:1.25}
 .ev.thin .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ev.thin small{display:none}
 .ev.tiny{padding:0;border-radius:3px}
@@ -61,10 +75,10 @@ h1 .lunar{font-size:14px;color:var(--mut);font-weight:400;white-space:nowrap;lin
 .evpoint .stem{position:absolute;left:5px;top:0;width:14px;border-top:2px solid;transform:translateY(-50%);opacity:.75}
 .evpoint .plabel{position:absolute;left:22px;top:0;transform:translateY(-50%);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 24px);font-size:12.5px;font-weight:600;color:var(--tx);text-shadow:0 0 4px var(--card),0 0 4px var(--card)}
 .evpoint .plabel small{color:var(--mut);font-weight:400;font-size:10.5px;margin-left:5px}
-.nowline{position:absolute;left:48px;right:0;height:2px;background:var(--red);z-index:25;pointer-events:none}
-.nowline::before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--red)}
+.nowline{position:absolute;left:48px;right:0;height:2px;background:var(--acc3);z-index:25;pointer-events:none}
+.nowline::before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--acc3)}
 
-.evnote{white-space:pre-wrap;word-break:break-word;line-height:1.65;font-size:15px;background:var(--bg);border-radius:12px;padding:13px;margin:10px 0}
+.evnote{white-space:pre-wrap;word-break:break-word;line-height:1.65;font-size:15px;background:var(--bg);border-radius:18px;padding:14px;margin:10px 0}
 .evmeta{color:var(--mut);font-size:14px;margin:4px 0}
 .reflect{position:relative;padding:10px 6px;color:var(--mut);font-size:15px}
 .wkhead{display:grid;grid-template-columns:48px repeat(7,minmax(0,1fr));min-width:min(780px,100%)}
@@ -72,16 +86,16 @@ h1 .lunar{font-size:14px;color:var(--mut);font-weight:400;white-space:nowrap;lin
 .wkhead .dnum{display:block;font-size:20px;color:var(--tx);margin:2px auto;font-weight:500}
 .wkall{display:grid;grid-template-columns:48px repeat(7,minmax(0,1fr));min-width:min(780px,100%);border-bottom:.5px solid var(--line);padding-bottom:5px}
 .wkall>div{padding:0 3px;min-height:6px}
-.wkall .chip{display:block;border-radius:6px;padding:2px 6px;margin:2px 0;font-size:11px;line-height:1.45;color:#fff;cursor:pointer;word-break:break-word;font-weight:500}
+.wkall .chip{display:block;border-radius:10px;padding:3px 8px;margin:2px 0;font-size:11px;line-height:1.45;color:#fff;cursor:pointer;word-break:break-word;font-weight:500}
 .wkall .chip .ck{font-weight:700;margin-right:3px}
 .wkall .wktodo{background:#80868b}
 html[data-theme=dark] .wkall .wktodo{background:#5f6368}
 .mowrap{display:flex;flex-direction:column;height:100%;min-height:520px}
 .mohd{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;color:var(--mut);padding:2px 0 8px;font-weight:600}
-.mo{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:1px;background:var(--line);border-radius:14px;overflow:hidden}
-.mo>div{background:var(--card);min-height:0;padding:6px;font-size:13px;cursor:pointer;overflow:hidden}
+.mo{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:7px;background:transparent;border-radius:22px}
+.mo>div{background:var(--bg);border:.5px solid var(--line);border-radius:18px;min-height:0;padding:7px;font-size:13px;cursor:pointer;overflow:hidden}
 .mo .dim{color:var(--mut);opacity:.55}
-.mo .mev{display:block;border-radius:6px;padding:2px 6px;margin-top:3px;font-size:11px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;font-weight:500}
+.mo .mev{display:block;border-radius:9px;padding:2px 7px;margin-top:3px;font-size:11px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;font-weight:500}
 .mo .mmore{font-size:11px;color:var(--mut);margin-top:3px;padding-left:6px}
 .mo .dots{display:none}
 .todaynum{background:var(--red);color:#fff!important;border-radius:50%;width:28px;height:28px;display:inline-flex!important;align-items:center;justify-content:center;font-weight:600}
@@ -100,15 +114,15 @@ html[data-theme=dark] .wkall .wktodo{background:#5f6368}
 .hand{font-family:"MindyHand","Ma Shan Zheng","Zhi Mang Xing",cursive}
 .hand4{font-family:"Ma Shan Zheng",cursive}.hand5{font-family:"Zhi Mang Xing",cursive}
 .hand2{font-family:"Long Cang",cursive}.hand3{font-family:"NanumPenLocal","Nanum Pen Script",cursive}
-.sticky{background:#fff6c7;color:#333;padding:10px 12px;border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.18);min-width:90px}
-.docchip{background:var(--card2);border-bottom:1.5px solid var(--blue);border-radius:9px;padding:7px 12px;font-size:14px}
-.linkchip{background:rgba(0,122,255,.13);color:var(--blue);border-radius:9px;padding:6px 10px;font-size:13px;text-decoration:none;display:inline-block}
-.el img{max-width:220px;border-radius:12px;display:block}
-.el .inkwrap{border-radius:10px;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,.14)}
+.sticky{background:#fff6c7;color:#333;padding:10px 12px;border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.18);min-width:90px}
+.docchip{background:var(--card2);border-bottom:2px solid var(--acc4);border-radius:15px;padding:8px 13px;font-size:14px}
+.linkchip{background:color-mix(in srgb,var(--acc2) 15%,transparent);color:var(--blue);border-radius:15px;padding:7px 12px;font-size:13px;text-decoration:none;display:inline-block}
+.el img{max-width:220px;border-radius:18px;display:block}
+.el .inkwrap{border-radius:18px;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,.14)}
 .el .inkwrap img{max-width:none;width:100%;border-radius:6px}
 #inkModal{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center}
 #inkModal.open{display:flex}
-#inkCard{background:var(--card);color:var(--tx);width:min(920px,96vw);max-height:94vh;overflow:auto;border-radius:20px;padding:16px;box-shadow:var(--shadow)}
+#inkCard{background:var(--card);color:var(--tx);width:min(920px,96vw);max-height:94vh;overflow:auto;border-radius:28px;padding:16px;box-shadow:var(--shadow)}
 #inkCard.full{width:96vw;height:92vh;max-height:92vh}
 .inktools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .inktools .grp{display:flex;gap:6px;align-items:center;background:var(--bg);border-radius:999px;padding:5px 8px}
@@ -116,7 +130,7 @@ html[data-theme=dark] .wkall .wktodo{background:#5f6368}
 .inkdot.on{border-color:var(--blue);transform:scale(1.12)}
 .inkbtn{background:var(--card2);color:var(--tx);border:0;border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer}
 .inkbtn.on{background:var(--blue);color:#fff}
-#inkWrap{border-radius:14px;overflow:hidden;border:.5px solid var(--line)}
+#inkWrap{border-radius:20px;overflow:hidden;border:.5px solid var(--line)}
 #inkCv{display:block;width:100%;height:340px;touch-action:none;cursor:crosshair}
 #inkCard.full #inkCv{height:calc(92vh - 190px)}
 .paper-cream{background:linear-gradient(160deg,#fffaf0,#f7ecd7)}
@@ -136,13 +150,13 @@ html[data-theme=dark] .paper-cream,html[data-theme=dark] .paper-ribbed,html[data
 #bar button:active{background:var(--card2)}
 #scrim{position:fixed;inset:0;background:rgba(0,0,0,.32);backdrop-filter:blur(2px);z-index:65;opacity:0;pointer-events:none;transition:opacity .28s}
 #scrim.open{opacity:1;pointer-events:auto}
-.sheet{position:fixed;top:0;right:0;bottom:0;z-index:70;width:min(430px,94vw);background:var(--card);color:var(--tx);border-radius:22px 0 0 22px;padding:22px 20px calc(22px + env(safe-area-inset-bottom));overflow:auto;box-shadow:-16px 0 44px rgba(0,0,0,.22);transform:translateX(106%);transition:transform .34s cubic-bezier(.32,.72,.24,1);visibility:hidden}
+.sheet{position:fixed;top:0;right:0;bottom:0;z-index:70;width:min(430px,94vw);background:var(--card);color:var(--tx);border-radius:30px 0 0 30px;padding:22px 20px calc(22px + env(safe-area-inset-bottom));overflow:auto;box-shadow:-16px 0 44px rgba(0,0,0,.22);transform:translateX(106%);transition:transform .34s cubic-bezier(.32,.72,.24,1);visibility:hidden}
 .sheet.open{transform:translateX(0);visibility:visible}
 .sheet h2{margin:0 0 14px;font-size:21px;letter-spacing:-.01em}
-.sheet input[type=text],.sheet input[type=url],.sheet input[type=password],.sheet textarea{width:100%;background:var(--bg);border:0;border-radius:12px;color:var(--tx);padding:12px;font-size:15px;margin:5px 0;outline:none}
+.sheet input[type=text],.sheet input[type=url],.sheet input[type=password],.sheet textarea{width:100%;background:var(--bg);border:0;border-radius:16px;color:var(--tx);padding:12px;font-size:15px;margin:5px 0;outline:none}
 .sheet textarea{min-height:110px;font-family:"MindyHand","Ma Shan Zheng",cursive;font-size:19px}
-.btn{background:var(--blue);color:#fff;border:0;border-radius:12px;padding:11px 18px;font-size:15px;font-weight:600;cursor:pointer;margin:6px 6px 0 0}
-.btn.gray{background:var(--card2);color:var(--tx)}.btn.red{background:var(--red)}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:16px;padding:11px 18px;font-size:15px;font-weight:600;cursor:pointer;margin:6px 6px 0 0}
+.btn.gray{background:var(--card2);color:var(--tx)}.btn.red{background:var(--danger)}
 .swatches{display:flex;gap:9px;margin:9px 0}.sw{width:29px;height:29px;border-radius:50%;cursor:pointer;border:2px solid var(--line)}
 .sw.on{border-color:var(--blue)}
 label{font-size:13px;color:var(--mut)}
@@ -151,37 +165,42 @@ label{font-size:13px;color:var(--mut)}
 #docpage textarea{width:100%;min-height:70vh;background:none;border:0;color:var(--tx);font-family:"MindyHand","Ma Shan Zheng",cursive;font-size:21px;line-height:1.7;outline:none}
 .setH{font-size:16px;font-weight:600;margin:24px 0 4px}
 .hint{color:var(--mut);font-size:12.5px;line-height:1.6;margin:4px 0 8px}
-.calrow{background:var(--bg);border-radius:14px;padding:11px;margin:8px 0}
+.calrow{background:var(--bg);border-radius:20px;padding:12px;margin:8px 0}
 .calrow .top{display:flex;align-items:center;gap:10px}
 .calrow input[type=text]{flex:1;width:auto;margin:0;background:var(--card)}
 .calrow input[type=url]{margin:8px 0 0;background:var(--card);font-size:13px}
 input[type=color]{width:36px;height:36px;flex:none;border:0;border-radius:50%;padding:0;background:none;cursor:pointer}
 input[type=color]::-webkit-color-swatch-wrapper{padding:0}
 input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
-.delbtn{background:none;border:0;color:var(--red);font-size:14px;cursor:pointer;flex:none;padding:4px}
+.delbtn{background:none;border:0;color:var(--danger);font-size:14px;cursor:pointer;flex:none;padding:4px}
 .switch{position:relative;flex:none;width:48px;height:29px}
 .switch input{opacity:0;width:0;height:0;position:absolute}
 .switch span{position:absolute;inset:0;background:#d8d8dc;border-radius:999px;transition:.2s;cursor:pointer}
 html[data-theme=dark] .switch span{background:#39393d}
 .switch span::after{content:'';position:absolute;left:2px;top:2px;width:25px;height:25px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:.2s}
-.switch input:checked+span{background:#34c759}
+.switch input:checked+span{background:var(--acc3)}
 .switch input:checked+span::after{transform:translateX(19px)}
 .tagrow{display:flex;align-items:center;gap:10px;padding:6px 2px;border-bottom:.5px solid var(--line)}
 .tagrow input[type=color]{width:30px;height:30px}
 .gpal{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 8px}.gpal button{width:22px;height:22px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
 .tagrow .tn{flex:1;font-size:15px;word-break:break-word}
-.resetbtn{background:var(--card2);color:var(--tx);border:0;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;flex:none}
+.resetbtn{background:var(--card2);color:var(--tx);border:0;border-radius:999px;padding:5px 10px;font-size:12px;cursor:pointer;flex:none}
+.skins{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 2px}
+.skincard{background:var(--bg);border:2px solid transparent;border-radius:18px;padding:12px 10px;cursor:pointer;text-align:left;font-family:inherit;color:var(--tx)}
+.skincard.on{border-color:var(--acc2)}
+.skincard .nm{font-size:14px;font-weight:600;margin-bottom:8px}
+.skincard .dots{display:flex;gap:5px}.skincard .dots i{width:18px;height:18px;border-radius:50%;display:block}
 @media(max-width:1100px){.yr{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}}
 @media(max-width:820px){.yr{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));min-height:760px}
  .daywrap{grid-template-columns:56% 44%}.mo .mev{font-size:10px;padding:1px 4px}}
 @media(max-width:640px){.daywrap{grid-template-columns:58% 42%}h1{font-size:24px}.seg button{padding:6px 10px}
- #stage{margin:8px 8px 8px}.view{padding:10px 7px 84px;border-radius:16px}
+ #stage{margin:8px 8px 8px}.view{padding:10px 7px 84px;border-radius:24px}
  header{padding:10px 12px 8px}.yr{gap:14px 16px;min-height:680px}.mowrap{min-height:480px}
  .mo>div{padding:4px 3px}.mo .mev{font-size:9.5px}}
 </style></head><body>
 <header>
  <div class="row titlerow"><h1 id="title"></h1><span class="navgroup"><button class="navbtn" id="prev" aria-label="上一页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 5 8 12 14.5 19"/></svg></button><button class="navbtn" id="next" aria-label="下一页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9.5 5 16 12 9.5 19"/></svg></button></span><span class="grow"></span>
- <button class="iconbtn" id="todayBtn" title="回到今天" aria-label="回到今天" style="width:auto;border-radius:18px;padding:0 12px;gap:6px;font-size:14px;font-weight:600;line-height:1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="2.2" fill="var(--red)" stroke="none"/></svg>今天</button>
+ <button class="iconbtn" id="todayBtn" title="回到今天" aria-label="回到今天" style="width:auto;border-radius:999px;padding:0 14px;gap:6px;font-size:14px;font-weight:600;line-height:1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="2.2" fill="var(--red)" stroke="none"/></svg>今天</button>
  <button class="iconbtn" id="syncBtn" title="同步" aria-label="同步"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-13.7 5.7L4 15.5"/><polyline points="4 20 4 15.5 8.5 15.5"/><path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5"/><polyline points="20 4 20 8.5 15.5 8.5"/></svg></button><button class="iconbtn" id="themeBtn" title="浅色/深色" aria-label="浅色/深色"></button><button class="iconbtn" id="setBtn" title="设置" aria-label="设置"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button></div>
  <div class="row" style="margin-top:8px"><div class="seg" id="seg">
   <button data-v="day">Day</button><button data-v="week">Week</button><button data-v="month">Month</button><button data-v="year">Year</button>
@@ -212,6 +231,9 @@ html[data-theme=dark] .switch span{background:#39393d}
 <div class="sheet" id="setSheet"><h2>设置</h2>
  <div class="setH">外观</div>
  <div class="seg" id="themeSeg" style="display:inline-flex"><button data-t="auto">跟随系统</button><button data-t="light">浅色</button><button data-t="dark">深色</button></div>
+ <div class="setH">主题</div>
+ <p class="hint">每套主题 4 个高光色：今天标记、按钮链接、当前时间线、点缀。点一套立刻换，只改高光，不动日历和标签的颜色。</p>
+ <div class="skins" id="skinGrid"></div>
  <div class="setH">日历</div>
  <p class="hint">每个日历填它的秘密 iCal 地址（Google 日历设置 → 集成日历 → 秘密地址）。同步时会自动读 Google 日历的颜色（iCal 里带颜色时）；没带就点色块、或下面一排 Google 常用色里选一个对上的。自己选过颜色后，同步不再覆盖。开关关掉就不显示、不同步。iCal 地址只存本机浏览器，不进 GitHub。同步先试直连；Google 不让网页直连时，会依次借公共代理（codetabs / allorigins 等）转一下——代理能看到这个秘密地址和日历内容，这是网页版绕不过去的；介意的话就别填，或用完在 Google 里重置秘密地址。</p>
  <div id="calList"></div>
@@ -220,7 +242,7 @@ html[data-theme=dark] .switch span{background:#39393d}
  <button class="btn gray" id="icsImport">导入 .ics 文件</button>
  <input type="file" id="icsFile" accept=".ics,text/calendar" multiple style="display:none"></div>
  <p class="hint">代理也通不了时：在 Google 日历设置里导出 .ics，点上面导入，或把文件直接拖到页面上。</p>
- <p class="hint" id="calErr" style="color:var(--red)"></p>
+ <p class="hint" id="calErr" style="color:var(--danger)"></p>
  <div class="setH">标签颜色</div>
  <p class="hint">和 3x3 一样按标签上色：日程标题/备注里写 #标签，颜色跟第一个标签走；没写标签的日程用它所属日历的颜色。点色块就能改，改完立刻生效；「恢复」回到默认色。</p>
  <div id="tagList"></div>
@@ -679,6 +701,18 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(the
 $('#themeBtn').onclick=()=>{const order=['auto','light','dark'];
  localStorage.setItem('calTheme',order[(order.indexOf(themeMode())+1)%3]);applyTheme()};
 $('#themeSeg').onclick=e=>{if(e.target.dataset.t){localStorage.setItem('calTheme',e.target.dataset.t);applyTheme()}};
+const SKINS=[['orange','橘子汽水',['#f2704d','#e8873a','#2a9d8f','#f2c14e']],
+ ['grape','葡萄汽水',['#8b7cf6','#7a5fd0','#ff8fab','#6ec6e8']],
+ ['mint','薄荷苏打',['#1fa396','#2b8a7e','#57cc99','#ffb37e']],
+ ['berry','树莓奶油',['#e4577a','#c94f78','#f6bd60','#84a98c']],
+ ['sea','海盐蓝',['#4a90d9','#3a7cc4','#38b2ac','#f6bd60']],
+ ['lemon','柠檬汽水',['#e8a13a','#d98a2b','#7fb069','#5ec8d8']]];
+function applySkin(){const cur=localStorage.getItem('calSkin')||'orange';
+ document.documentElement.dataset.skin=cur;
+ $('#skinGrid').innerHTML=SKINS.map(([id,nm,cols])=>
+  `<button class="skincard${id===cur?' on':''}" data-skin="${id}"><div class="nm">${nm}</div><div class="dots">${cols.map(c=>`<i style="background:${c}"></i>`).join('')}</div></button>`).join('')}
+applySkin();
+$('#skinGrid').onclick=e=>{const b=e.target.closest('[data-skin]');if(b){localStorage.setItem('calSkin',b.dataset.skin);applySkin()}};
 /* doc */
 let docId=null;
 function openDoc(el){docId=el.id;$('#docTitle').textContent=el.text;
