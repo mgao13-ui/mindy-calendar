@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--bg:#f4f3f1;--card:#fff;--card2:#eceae6;--tx:#23211f;--mut:#8a8782;--acc1:#f2704d;--acc2:#e8873a;--acc3:#2a9d8f;--acc4:#f2c14e;--red:var(--acc1);--blue:var(--acc2);--danger:#e5484d;--line:#e2ded8;--hour:#eae6df;--head:rgba(244,243,241,.82);--bar:rgba(255,255,255,.86);--shadow:0 8px 30px rgba(0,0,0,.10)}
+:root{--bg:#f4f3f1;--card:#fff;--card2:#eceae6;--tx:#23211f;--mut:#8a8782;--acc1:#f2704d;--acc2:#e8873a;--acc3:#2a9d8f;--acc4:#f2c14e;--red:var(--acc1);--blue:var(--acc2);--danger:#e5484d;--line:#e2ded8;--hour:#eae6df;--head:rgba(244,243,241,.82);--bar:rgba(255,255,255,.86);--shadow:0 8px 30px rgba(0,0,0,.10);--split:56%;--splitL:1;--splitR:1}
 html[data-theme=dark]{--bg:#111110;--card:#1e1d1b;--card2:#2c2b28;--tx:#fff;--mut:#a09d97;--danger:#ff6b6b;--line:#3a3835;--hour:#282724;--head:rgba(17,17,16,.82);--bar:rgba(44,43,40,.88);--shadow:0 8px 30px rgba(0,0,0,.5)}
 
 /* 主题：每套 4 个高光色 acc1 今天/主高光 acc2 按钮链接 acc3 次高光 acc4 点缀 */
@@ -89,7 +89,7 @@ html[data-theme=dark] .seg button.on{background:#636366}
 h1 .datenum.today{color:var(--red)}
 h1 .titlecircle{display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--red);color:#fff;font-size:24px;font-weight:600;line-height:1}
 h1 .lunar{font-size:14px;color:var(--mut);font-weight:400;white-space:nowrap;line-height:1}
-.wkhead .lunar{display:block;font-size:10px;color:var(--mut);margin-top:1px}
+.wkhead .lunar{display:block;font-size:calc(10px*var(--splitL));color:var(--mut);margin-top:1px}
 .daywrap,.weekwrap{display:grid;grid-template-columns:calc(var(--split,54%) - 12px) 24px calc(100% - var(--split,54%) - 12px);gap:0;align-items:stretch}
 .weekwrap>.tlscroll{min-width:0}
 .splitdiv{position:relative;cursor:col-resize;touch-action:none;user-select:none;-webkit-user-select:none;z-index:30;outline:none;pointer-events:auto}
@@ -104,12 +104,12 @@ body.splitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .tlscroll{overflow-x:auto}
 .tlgrid{position:relative}
 .hourline{position:absolute;left:0;right:0;border-top:.5px solid var(--hour);pointer-events:none}
-.hourline b{position:absolute;left:0;top:-7px;width:42px;text-align:right;padding-right:6px;font-size:10px;color:var(--mut);font-weight:400}
+.hourline b{position:absolute;left:0;top:-7px;width:42px;text-align:right;padding-right:6px;font-size:calc(10px*var(--splitL));color:var(--mut);font-weight:400}
 .daycol{position:absolute;top:0;bottom:0;border-left:.5px solid var(--hour)}
-.ev{position:absolute;border-radius:15px;padding:6px 10px;font-size:12.5px;line-height:1.35;color:var(--tx);cursor:pointer;overflow:hidden;word-break:break-word;overflow-wrap:anywhere}
+.ev{position:absolute;border-radius:calc(15px*var(--splitL));padding:calc(6px*var(--splitL)) calc(10px*var(--splitL));font-size:calc(12.5px*var(--splitL));line-height:1.35;color:var(--tx);cursor:pointer;overflow:hidden;word-break:break-word;overflow-wrap:anywhere}
 .ev .t{font-weight:600;display:block;color:var(--evc,var(--tx))}
-.ev small{display:block;color:var(--mut);font-size:10.5px;margin-top:1px}
-.ev.thin{padding:1px 8px;border-radius:9px;font-size:11.5px;line-height:1.25}
+.ev small{display:block;color:var(--mut);font-size:calc(10.5px*var(--splitL));margin-top:1px}
+.ev.thin{padding:calc(1px*var(--splitL)) calc(8px*var(--splitL));border-radius:calc(9px*var(--splitL));font-size:calc(11.5px*var(--splitL));line-height:1.25}
 .ev.thin .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ev.thin small{display:none}
 .ev.tiny{padding:0;border-radius:3px}
@@ -120,15 +120,15 @@ body.splitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .tick{position:absolute;left:43px;width:5px;border-top:.5px solid var(--hour);opacity:.55;pointer-events:none}
 .tick.major{left:39px;width:9px;opacity:.9}
 .evpoint{position:absolute;height:0;cursor:pointer;z-index:26}
-.evpoint .dot{position:absolute;left:0;top:0;width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid var(--card);box-shadow:0 1px 4px rgba(0,0,0,.25)}
-.evpoint .stem{position:absolute;left:5px;top:0;width:14px;border-top:2px solid;transform:translateY(-50%);opacity:.75}
-.evpoint .plabel{position:absolute;left:20px;top:0;transform:translateY(-50%);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 22px);font-size:12.5px;font-weight:600;color:var(--tx);background:color-mix(in srgb,var(--card) 78%,transparent);border-radius:999px;padding:1px 7px 1px 5px}
-.evpoint .plabel small{color:var(--mut);font-weight:400;font-size:10.5px;margin-left:5px}
+.evpoint .dot{position:absolute;left:0;top:0;width:calc(10px*var(--splitL));height:calc(10px*var(--splitL));border-radius:50%;transform:translate(-50%,-50%);border:2px solid var(--card);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.evpoint .stem{position:absolute;left:calc(5px*var(--splitL));top:0;width:calc(14px*var(--splitL));border-top:2px solid;transform:translateY(-50%);opacity:.75}
+.evpoint .plabel{position:absolute;left:calc(20px*var(--splitL));top:0;transform:translateY(-50%);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 22px*var(--splitL));font-size:calc(12.5px*var(--splitL));font-weight:600;color:var(--tx);background:color-mix(in srgb,var(--card) 78%,transparent);border-radius:999px;padding:calc(1px*var(--splitL)) calc(7px*var(--splitL)) calc(1px*var(--splitL)) calc(5px*var(--splitL))}
+.evpoint .plabel small{color:var(--mut);font-weight:400;font-size:calc(10.5px*var(--splitL));margin-left:5px}
 .nowline{position:absolute;left:48px;right:0;height:2px;background:var(--acc3);z-index:25;pointer-events:none}
 .nowline::before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--acc3)}
-.foldband{position:absolute;left:48px;right:0;display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--mut);font-size:10.5px;cursor:pointer;z-index:1;padding:0;font-family:inherit}
+.foldband{position:absolute;left:48px;right:0;display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--mut);font-size:calc(10.5px*var(--splitL));cursor:pointer;z-index:1;padding:0;font-family:inherit}
 .foldband::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:.5px solid var(--line)}
-.foldband span{position:relative;background:var(--card);border:.5px solid var(--line);border-radius:999px;padding:2px 10px;line-height:1.5;letter-spacing:.01em;white-space:nowrap}
+.foldband span{position:relative;background:var(--card);border:.5px solid var(--line);border-radius:999px;padding:calc(2px*var(--splitL)) calc(10px*var(--splitL));line-height:1.5;letter-spacing:.01em;white-space:nowrap}
 .foldband:hover{color:var(--tx)}
 .foldband:hover span{border-color:color-mix(in srgb,var(--mut) 45%,transparent)}
 .foldwrap{display:flex;justify-content:flex-end;align-items:flex-start;padding:2px 2px 0}
@@ -149,17 +149,17 @@ body.splitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .dpitem .dpbtns button:active{transform:scale(.97)}
 .evnote{white-space:pre-wrap;word-break:break-word;line-height:1.65;font-size:15px;background:var(--bg);border-radius:18px;padding:14px;margin:10px 0}
 .evmeta{color:var(--mut);font-size:14px;margin:4px 0}
-.reflect{position:relative;padding:10px 6px;color:var(--mut);font-size:15px}
+.reflect{position:relative;padding:10px 6px;color:var(--mut);font-size:calc(15px*var(--splitR))}
 .wkhead{display:grid;grid-template-columns:48px repeat(7,minmax(0,1fr));min-width:min(780px,100%)}
-.wkhead div{text-align:center;padding:4px 0 8px;cursor:pointer;font-size:12px;color:var(--mut)}
-.wkhead .dnum{display:block;font-size:20px;color:var(--tx);margin:2px auto;font-weight:500}
+.wkhead div{text-align:center;padding:4px 0 8px;cursor:pointer;font-size:calc(12px*var(--splitL));color:var(--mut)}
+.wkhead .dnum{display:block;font-size:calc(20px*var(--splitL));color:var(--tx);margin:2px auto;font-weight:500}
 .wkall{display:grid;grid-template-columns:48px repeat(7,minmax(0,1fr));min-width:min(780px,100%);border-bottom:.5px solid var(--line);padding-bottom:5px}
 .wkall>div{padding:0 3px;min-height:6px}
-.wkall .chip{display:flex;align-items:center;gap:6px;border-radius:7px;padding:2px 4px;margin:1px 0;font-size:12px;line-height:1.4;color:var(--tx);cursor:pointer;font-weight:500;min-width:0}
+.wkall .chip{display:flex;align-items:center;gap:6px;border-radius:7px;padding:2px 4px;margin:1px 0;font-size:calc(12px*var(--splitL));line-height:1.4;color:var(--tx);cursor:pointer;font-weight:500;min-width:0}
 .wkall .chip:hover{background:color-mix(in srgb,var(--mut) 9%,transparent)}
-.wkall .chip .addot{flex:none;width:11px;height:11px;border-radius:50%;box-sizing:border-box}
+.wkall .chip .addot{flex:none;width:calc(11px*var(--splitL));height:calc(11px*var(--splitL));border-radius:50%;box-sizing:border-box}
 .wkall .chip .adtitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.wkall .chip .ck{flex:none;width:11px;height:11px;border-radius:50%;box-sizing:border-box;border:1.5px solid transparent;color:transparent;font-size:0;background:linear-gradient(var(--card),var(--card)) padding-box,var(--ckgrad,linear-gradient(90deg,#b8bcc0,#b8bcc0)) border-box}
+.wkall .chip .ck{flex:none;width:calc(11px*var(--splitL));height:calc(11px*var(--splitL));border-radius:50%;box-sizing:border-box;border:1.5px solid transparent;color:transparent;font-size:0;background:linear-gradient(var(--card),var(--card)) padding-box,var(--ckgrad,linear-gradient(90deg,#b8bcc0,#b8bcc0)) border-box}
 .mowrap{display:flex;flex-direction:column;height:100%;min-height:520px}
 .mohd{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;color:var(--mut);padding:2px 0 8px;font-weight:600}
 .mo{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:7px;background:transparent;border-radius:22px}
@@ -530,12 +530,12 @@ html[data-theme=dark] .switch span{background:#39393d}
  #stage{margin:6px 6px 6px}
  .view{padding:8px 4px 28px;border-radius:22px}
  /* 日时间轴可读：时间槽收窄，事件字放大，默认时间轴占 64% */
- .hourline b{width:34px;font-size:10.5px;padding-right:5px}
+ .hourline b{width:34px;font-size:calc(10.5px*var(--splitL));padding-right:5px}
  .tick{left:35px}.tick.major{left:31px}
  .nowline,.foldband{left:40px}
- .ev{font-size:13.5px;padding:6px 9px;border-radius:13px}
- .ev small{font-size:11px}
- .evpoint .plabel{font-size:13.5px}
+ .ev{font-size:calc(13.5px*var(--splitL));padding:calc(6px*var(--splitL)) calc(9px*var(--splitL));border-radius:calc(13px*var(--splitL))}
+ .ev small{font-size:calc(11px*var(--splitL))}
+ .evpoint .plabel{font-size:calc(13.5px*var(--splitL))}
  .alldayinner{grid-template-columns:44px minmax(0,1fr)}
  .alldaylabel{font-size:11px;padding-right:7px}
  .adchip{font-size:14.5px;min-height:38px}
@@ -545,8 +545,8 @@ html[data-theme=dark] .switch span{background:#39393d}
  .weekwrap{grid-template-columns:minmax(0,1fr)}
  .weekwrap .splitdiv,.weekwrap .reflect{display:none}
  .wkhead,.wkall,.weekwrap .tlgrid{min-width:660px!important}
- .wkhead .dnum{font-size:19px}
- .wkall .chip{font-size:12.5px;min-height:30px}
+ .wkhead .dnum{font-size:calc(19px*var(--splitL))}
+ .wkall .chip{font-size:calc(12.5px*var(--splitL));min-height:30px}
  /* 月：只显示日期 + 彩点，点某天进日视图 */
  .mowrap{min-height:0;height:100%}
  .mo{gap:4px}
@@ -600,13 +600,13 @@ html[data-theme=dark] .switch span{background:#39393d}
  #todayBtn{padding:0 10px!important}
  #bottomNav button{font-size:10.5px}
  #bottomNav button .ic{font-size:19px}
- .ev{font-size:13px}
+ .ev{font-size:calc(13px*var(--splitL))}
 }
 @media(min-width:641px) and (max-width:1100px){ /* Z Fold 内屏 / iPad 竖屏 */
  header{padding:calc(10px + env(safe-area-inset-top)) 16px 8px}
  #stage{margin:8px 10px calc(10px + env(safe-area-inset-bottom))}
  .view{padding:12px 10px 84px}
- .ev{font-size:13px}
+ .ev{font-size:calc(13px*var(--splitL))}
  .docgrid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
 }
 /* ===== 全宽全高硬规则（修 Z Fold 内屏舞台只占左半）=====
@@ -1233,9 +1233,13 @@ function lunarLabel(d){
  }catch(e){return ''}
 }
 
-/* 左右分栏比例：中间线可拖，时间轴和右侧画布区等比例缩放。
-   按视图（day/week）× 屏幕档（phone/tablet/desktop）分别记在本机，
-   手机默认时间轴占多一点，桌面给右侧留多一点；双击分隔线恢复默认。 */
+/* 左右分栏：中间线可拖，左右内容等比例缩放、相对位置不变（她的原话）。
+   以默认分栏为基准坐标：左栏缩放 = 当前左宽/默认左宽，右栏缩放 = 当前右宽/默认右宽。
+   左边日程的字号/内边距/圆点跟 --splitL 走（纵向时间位置不动，和批注保持对齐）；
+   右边自己写的批注/手写/照片整体 transform 缩放 --splitR，横坐标按它在右栏里的
+   相对位置换算（displayXOf），所以拉线时只是等比例变大变小，不再左边自适应、
+   右边原地不动变怪。存的 el.x 永远是基准分栏下的坐标，拖动落点再换算回来存。
+   双击分隔线恢复默认（两边缩放都回 1）。 */
 const SPLIT_DEFAULTS={day:56,week:72};
 const splitBucket=()=>innerWidth<=640?'phone':innerWidth<=1100?'tablet':'desktop';
 /* 分栏比例只按视图、随数据同步：每台设备/横竖屏分隔线在同一百分比，
@@ -1247,14 +1251,34 @@ if(!Object.keys(DB.splitRatios).length){try{
  ['day','week'].forEach(v=>{const r=old[v+'-'+splitBucket()]||old[v+'-desktop']||old[v+'-tablet']||old[v+'-phone'];
   if(r)DB.splitRatios[v]=r});
  if(Object.keys(DB.splitRatios).length)DB.splitTs=1}catch(e){}}
+const splitRef=()=>SPLIT_DEFAULTS[view]||null;
+const splitRatio=()=>{const ref=splitRef();return ref?((DB.splitRatios||{})[view]||ref):null};
+function paneScales(r){const ref=splitRef();
+ if(ref==null)return{ref:null,ratio:null,l:1,right:1};
+ const ratio=r==null?splitRatio():r;
+ return{ref,ratio,l:ratio/ref,right:(100-ratio)/(100-ref)}}
+/* 元素归哪栏：钉在日程右侧（dx>=0）的算右栏内容；其余按基准坐标在分隔线哪边 */
+function paneScaleForEl(el){const p=paneScales();if(p.ref==null||!el)return 1;
+ if(el.anchor&&el.anchor.kind==='ev')return (el.anchor.dx||0)>=0?p.right:p.l;
+ return (el.x||0)<p.ref?p.l:p.right}
+/* 基准坐标 x -> 当前分栏下的显示 x%（栏内相对位置不变，分隔线处连续） */
+function displayXOf(el){const p=paneScales(),x=(el&&el.x)||0;if(p.ref==null)return x;
+ return x<p.ref?x*p.l:p.ratio+(x-p.ref)*p.right}
+/* 显示 x% -> 基准坐标（拖动/解除钉住落点存回时用） */
+function storedXFromDisplay(dx){const p=paneScales();if(p.ref==null)return dx;
+ return dx<p.ratio?dx/p.l:p.ref+(dx-p.ratio)/p.right}
+function setSplitVars(r){const p=paneScales(r),st=document.documentElement.style;
+ if(p.ref!=null)st.setProperty('--split',p.ratio+'%');
+ st.setProperty('--splitL',p.l);st.setProperty('--splitR',p.right);return p}
 function applySplit(){
- if(view!=='day'&&view!=='week')return;
- const r=(DB.splitRatios||{})[view]||SPLIT_DEFAULTS[view]||54;
- document.documentElement.style.setProperty('--split',r+'%');
+ if(view!=='day'&&view!=='week'){const st=document.documentElement.style;
+  st.setProperty('--splitL',1);st.setProperty('--splitR',1);return}
+ setSplitVars();
+ try{refreshPaneScale()}catch(e){}
 }
 function saveSplit(r){DB.splitRatios=DB.splitRatios||{};
  DB.splitRatios[view]=Math.round(r*10)/10;DB.splitTs=Date.now();save()}
-const splitDivHtml=()=>`<div class="splitdiv" data-splitdiv role="separator" aria-orientation="vertical" aria-label="拖动调整左右宽度，双击恢复默认" tabindex="0" title="拖动调整左右宽度"><span class="grip"></span></div>`;
+const splitDivHtml=()=>`<div class="splitdiv" data-splitdiv role="separator" aria-orientation="vertical" aria-label="拖动调整左右宽度，左右内容等比例缩放，双击恢复默认" tabindex="0" title="拖动：左右内容等比例缩放，位置不变"><span class="grip"></span></div>`;
 function bindSplit(){
  applySplit();
  const div=$('#view [data-splitdiv]');if(!div)return;
@@ -1264,7 +1288,7 @@ function bindSplit(){
   return Math.max(minL,Math.min(maxL,r))};
  const setFromX=x=>{const rect=wrap.getBoundingClientRect();
   const r=clampRatio((x-rect.left)/rect.width*100);
-  document.documentElement.style.setProperty('--split',r+'%');return r};
+  setSplitVars(r);refreshPaneScale();return r};
  const startDrag=(x0)=>{
   document.body.classList.add('splitting');let r=setFromX(x0);
   const move=ev=>{const x=ev.touches?ev.touches[0].clientX:ev.clientX;r=setFromX(x);if(ev.cancelable)ev.preventDefault()};
@@ -1285,7 +1309,7 @@ function bindSplit(){
   if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();
   const curR=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--split'))||54;
   const r=clampRatio(curR+(e.key==='ArrowRight'?2:-2));
-  document.documentElement.style.setProperty('--split',r+'%');saveSplit(r)});
+  setSplitVars(r);refreshPaneScale();saveSplit(r)});
 }
 let _splitBucket=splitBucket();
 addEventListener('resize',()=>{const b=splitBucket();
@@ -1658,8 +1682,8 @@ const clampNum=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 /* 元素宽高可独立拉伸（像读书 comment：横拖只改宽、竖拖只改高）：
    sx/sy 分别存，旧数据只有统一 scale 时两边都用它 */
 const elScale=el=>({x:el.sx||el.scale||1,y:el.sy||el.scale||1});
-const elTransform=(el,extra='')=>{const sc=elScale(el);
- return extra+`rotate(${el.rot||0}deg)`+((sc.x!==1||sc.y!==1)?` scale(${sc.x},${sc.y})`:'')};
+const elTransform=(el,extra='')=>{const sc=elScale(el),k=paneScaleForEl(el);
+ return extra+`rotate(${el.rot||0}deg) scale(${sc.x*k},${sc.y*k})`};
 /* 页面保护：按元素实际占的宽高钳位置（整个元素留在页面里），字号/手写宽度/旋转也钳范围。
    渲染时也跑一遍，之前拖出页面或放太大的元素会被拉回来。返回是否改过。 */
 /* 窄屏标记：≤640px（Z Fold 外屏/手机）所有元素都收成编号圆点——
@@ -1673,18 +1697,19 @@ function clampEl(el,n){let changed=false;const set=(k,v)=>{if(el[k]!==v){el[k]=v
  if(el.type==='ink')set('w',clampNum(el.w||26,8,92));
  if(el.sx!=null)set('sx',clampNum(el.sx,.1,4));
  if(el.sy!=null)set('sy',clampNum(el.sy,.1,4));
- const box=contentBox(),esc=elScale(el);
+ const box=contentBox(),esc=elScale(el),pk=paneScaleForEl(el);
  let wPct=8,hPct=4;
- if(n){const mk=!!n.dataset.marker;wPct=n.offsetWidth*(mk?1:esc.x)/box.w*100;hPct=n.offsetHeight*(mk?1:esc.y)/box.h*100}
+ if(n){const mk=!!n.dataset.marker;wPct=n.offsetWidth*(mk?1:esc.x*pk)/box.w*100;hPct=n.offsetHeight*(mk?1:esc.y*pk)/box.h*100}
  if(el.type==='ink'&&el.w>100-el.x&&100-el.x>=8)set('w',100-el.x);
- /* x/y 只做视觉钳位不写回：元素像素大小各设备不同，写回会把位置改漂移并同步出去 */
- const vx=clampNum(el.x||0,0,Math.max(0,100-wPct));
+ /* x/y 只做视觉钳位不写回：元素像素大小各设备不同，写回会把位置改漂移并同步出去。
+    横坐标先换算到当前分栏的显示位置再钳，栏内相对位置不变 */
+ const vx=clampNum(displayXOf(el),0,Math.max(0,100-wPct));
  const vy=clampNum(el.y||0,0,Math.max(0,100-hPct));
  if(n){if(!el.anchor){n.style.left=vx+'%';n.style.top=vy+'%'}
   if(el.type==='ink'&&!n.dataset.marker)n.style.width=el.w+'%';
-  /* 标记圆点不继承批注的旋转/拉伸，大小位置只认 x/y 和锚点偏移 */
+  /* 标记圆点不继承批注的旋转/拉伸/分栏缩放，大小只认圆点本身，位置跟栏走 */
   n.style.transform=n.dataset.marker?'none':elTransform(el);
-  if(!n.dataset.marker&&(esc.x!==1||esc.y!==1))n.style.transformOrigin='0 0';
+  n.style.transformOrigin=(!n.dataset.marker&&(esc.x!==1||esc.y!==1||pk!==1))?'0 0':'';
   const b=n.querySelector('.body');if(b&&el.fs)b.style.fontSize=el.fs+'px'}
  return changed}
 const FONT_CSS={hand:'fonts/mindy.css',hand4:'fonts/aide.css',hand5:'fonts/danren.css',hand2:'fonts/weiwan.css'};
@@ -1752,10 +1777,13 @@ function positionAnchors(){
   const n=document.querySelector('#canvas .el[data-id="'+CSS.escape(el.id)+'"]');if(!n)return;
   const t=anchorTargetNode(el.anchor);if(!t)return; /* 找不到目标就留百分比位置 */
   const P=contentPointOf(t,el.anchor.fx||0,el.anchor.fy||0);
-  let left=P.x+(el.anchor.dx||0),top=P.y+(el.anchor.dy||0);
+  /* 横向偏移跟所在栏等比例缩放（拉线时批注离钉点的相对距离不变）；
+     纵向偏移不动，批注始终和钉住的那行日程对齐 */
+  const pk=paneScaleForEl(el),esc=elScale(el),mk=!!n.dataset.marker;
+  let left=P.x+(el.anchor.dx||0)*pk,top=P.y+(el.anchor.dy||0);
   /* 只做视觉钳位不写回 dx/dy：窄屏上批注贴边显示，宽屏仍回原偏移 */
-  left=clampNum(left,0,Math.max(0,box.w-n.offsetWidth));
-  top=clampNum(top,0,Math.max(0,box.h-n.offsetHeight));
+  left=clampNum(left,0,Math.max(0,box.w-n.offsetWidth*(mk?1:esc.x*pk)));
+  top=clampNum(top,0,Math.max(0,box.h-n.offsetHeight*(mk?1:esc.y*pk)));
   n.style.left=left+'px';n.style.top=top+'px';
   if(svg&&editMode){
    const NS='http://www.w3.org/2000/svg';
@@ -1775,7 +1803,13 @@ function startPin(el){if(!el)return;if(!editMode)setMode(true);
  document.body.classList.add('pinning');$('#pinBanner').classList.add('open');renderCanvas()}
 function endPin(){pinningId=null;document.body.classList.remove('pinning');
  $('#pinBanner').classList.remove('open')}
-function unpin(el){if(!el||!el.anchor)return;delete el.anchor;el.updatedAt=Date.now();
+function unpin(el){if(!el||!el.anchor)return;
+ /* 解除钉住不跳位：把当前显示位置换算回基准坐标存下，再删锚点 */
+ const n=document.querySelector('#canvas .el[data-id="'+CSS.escape(el.id)+'"]');
+ if(n){const box=contentBox(),pt=contentPointOf(n,0,0);
+  el.x=Math.round(storedXFromDisplay(pt.x/box.w*100)*10)/10;
+  el.y=Math.round(pt.y/box.h*100*10)/10}
+ delete el.anchor;el.updatedAt=Date.now();
  save();renderCanvas();syncPinControls()}
 $('#pinCancel').onclick=()=>{endPin();renderCanvas()};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&pinningId){endPin();renderCanvas()}});
@@ -1791,16 +1825,21 @@ $('#stage').addEventListener('click',e=>{
  const r=target.getBoundingClientRect();
  const fx=clampNum((e.clientX-r.left)/Math.max(1,r.width),0,1);
  const fy=clampNum((e.clientY-r.top)/Math.max(1,r.height),0,1);
- /* 批注左上角相对钉点的偏移（像素）：钉的那一刻批注不跳位，之后跟着钉点走 */
+ /* 批注左上角相对钉点的偏移（像素）：钉的那一刻批注不跳位，之后跟着钉点走。
+    dx 存基准分栏下的像素，显示时乘所在栏缩放，拉线时相对距离不变 */
  let dx=24,dy=0;
  if(selfNode){const sr=selfNode.getBoundingClientRect();
-  dx=Math.round(sr.left-(r.left+fx*r.width));dy=Math.round(sr.top-(r.top+fy*r.height))}
+  dx=Math.round(sr.left-(r.left+fx*r.width));dy=Math.round(sr.top-(r.top+fy*r.height));
+  const box=contentBox(),pt=contentPointOf(selfNode,0,0);
+  el.x=Math.round(storedXFromDisplay(pt.x/box.w*100)*10)/10;
+  el.y=Math.round(pt.y/box.h*100*10)/10}
  if(target.classList.contains('el'))
   el.anchor={kind:'el',id:target.dataset.id,fx:+fx.toFixed(3),fy:+fy.toFixed(3),dx,dy};
  else
   el.anchor={kind:'ev',title:target.dataset.title||target.dataset.adtitle||target.dataset.todotitle||'',
    date:target.dataset.date||target.dataset.tododate||'',start:target.dataset.start||'',
    fx:+fx.toFixed(3),fy:+fy.toFixed(3),dx,dy};
+ el.anchor.dx=Math.round(dx/paneScaleForEl(el));
  el.updatedAt=Date.now();selId=el.id;save();renderCanvas();syncPinControls();
 },true);
 /* 分栏拖动/窗口变化/内层横滚后钉点位置变了，重新对齐 */
@@ -1818,9 +1857,9 @@ function renderCanvas(){migratePosV2();sizeCanvas();_clampDirty=false;try{els().
  els().forEach(el=>{
   const marker=asMarker(el);if(marker)markNo++;
   const n=document.createElement('div');n.className='el'+(el.id===selId?' sel':'')+(marker?' marker':'');
-  n.style.left=el.x+'%';n.style.top=el.y+'%';if(el.type==='ink'&&!marker)n.style.width=(el.w||26)+'%';
+  n.style.left=displayXOf(el)+'%';n.style.top=el.y+'%';if(el.type==='ink'&&!marker)n.style.width=(el.w||26)+'%';
   n.style.transform=marker?'none':elTransform(el);
-  if(!marker){const esc=elScale(el);if(esc.x!==1||esc.y!==1)n.style.transformOrigin='0 0'}
+  if(!marker){const esc=elScale(el);if(esc.x!==1||esc.y!==1||paneScaleForEl(el)!==1)n.style.transformOrigin='0 0'}
   n.dataset.id=el.id;if(marker)n.dataset.marker='1';
   let inner='';
   if(marker){const preview=(el.text||'').trim().split('\n')[0].slice(0,40);
@@ -2101,6 +2140,16 @@ function gpImgFail(id){
   if(el._gpTries<=2){el._gpFail=false;el._gpFailAt=0;resolvePhotos(el,true)}
   else{el._gpFail=true;el._gpFailAt=Date.now()}
   renderCanvas();return}}
+/* 分隔线拖动中实时刷新画布：每个元素按所在栏缩放、横坐标换算到新分栏，
+   只写 left/transform 不重渲染，拉线跟手；钉住的元素由 positionAnchors 对齐 */
+function refreshPaneScale(){try{
+ const byId={};$$('#canvas .el').forEach(n=>byId[n.dataset.id]=n);
+ els().forEach(el=>{const n=byId[el.id];if(!n)return;
+  if(!el.anchor)n.style.left=displayXOf(el)+'%';
+  n.style.transform=n.dataset.marker?'none':elTransform(el);
+  const esc=elScale(el);
+  n.style.transformOrigin=(!n.dataset.marker&&(esc.x!==1||esc.y!==1||paneScaleForEl(el)!==1))?'0 0':''});
+ if(els().some(e=>e.anchor))positionAnchors()}catch(e){}}
 /* 拖动/缩放照读书 app 的 comment 实现（bindDragAndResize）：
    - pointerdown 一次性量好起始值（字号/宽度/位置/边界），之后每帧只写 transform
      （translate3d / scale，走合成器，不触发布局重排），rAF 合并 pointermove；
@@ -2118,9 +2167,9 @@ function dragify(n,el){
   const ofs=el.fs||19,ow=el.w||26,osc=elScale(el),osx=osc.x,osy=osc.y;
   const box=contentBox();/* 只量一次，move 里不再读布局 */
   const startW=Math.max(1,n.offsetWidth),startH=Math.max(1,n.offsetHeight),startLeft=n.offsetLeft,startTop=n.offsetTop;
-  const mk=!!n.dataset.marker;
-  const minDx=-startLeft,maxDx=Math.max(minDx,box.w-startLeft-startW*(mk?1:osx));
-  const minDy=-startTop,maxDy=Math.max(minDy,box.h-startTop-startH*(mk?1:osy));
+  const mk=!!n.dataset.marker,pk=paneScaleForEl(el);
+  const minDx=-startLeft,maxDx=Math.max(minDx,box.w-startLeft-startW*(mk?1:osx*pk));
+  const minDy=-startTop,maxDy=Math.max(minDy,box.h-startTop-startH*(mk?1:osy*pk));
   let moved=false,raf=0,lastX=sx,lastY=sy,dxPx=0,dyPx=0,nsx=osx,nsy=osy;
   try{n.setPointerCapture(e.pointerId)}catch(_){}
   const apply=()=>{raf=0;
@@ -2131,10 +2180,11 @@ function dragify(n,el){
     const ddx=lastX-sx,ddy=lastY-sy,ldx=ddx*cos+ddy*sin,ldy=-ddx*sin+ddy*cos;
     const xRange=el.type==='ink'?[8/ow,92/ow]:(el.type==='doc'||el.type==='link')?[.4,2.5]:[11/ofs,64/ofs];
     const yRange=el.type==='ink'?[.15,4]:(el.type==='doc'||el.type==='link')?[.4,2.5]:[11/ofs,64/ofs];
-    if(resize.includes('x'))nsx=clampNum(osx+ldx/startW,xRange[0],Math.min(xRange[1],Math.max(xRange[0],(box.w-startLeft)/startW)));
-    if(resize.includes('y'))nsy=clampNum(osy+ldy/startH,yRange[0],Math.min(yRange[1],Math.max(yRange[0],(box.h-startTop)/startH)));
+    /* 手指位移是显示像素，存的 sx/sy 是基准缩放：除以分栏缩放换算，柄跟手指 1:1 */
+    if(resize.includes('x'))nsx=clampNum(osx+ldx/(startW*pk),xRange[0],Math.min(xRange[1],Math.max(xRange[0],(box.w-startLeft)/(startW*pk))));
+    if(resize.includes('y'))nsy=clampNum(osy+ldy/(startH*pk),yRange[0],Math.min(yRange[1],Math.max(yRange[0],(box.h-startTop)/(startH*pk))));
     n.style.transformOrigin='0 0';
-    n.style.transform=`rotate(${el.rot||0}deg) scale(${nsx},${nsy})`;
+    n.style.transform=`rotate(${el.rot||0}deg) scale(${nsx*pk},${nsy*pk})`;
    }else{
     dxPx=clampNum(lastX-sx,minDx,maxDx);dyPx=clampNum(lastY-sy,minDy,maxDy);
     n.style.transform=n.dataset.marker?`translate3d(${dxPx}px,${dyPx}px,0)`
@@ -2154,9 +2204,10 @@ function dragify(n,el){
    if(resize){
     el.sx=Math.round(nsx*1000)/1000;el.sy=Math.round(nsy*1000)/1000;delete el.scale;
    }else{
-    el.x=Math.round((ox+dxPx/box.w*100)*10)/10;
+    /* 落点是显示坐标，换算回基准坐标存；跨过分隔线就归另一栏缩放 */
+    el.x=Math.round(storedXFromDisplay(displayXOf(el)+dxPx/box.w*100)*10)/10;
     el.y=Math.round((oy+dyPx/box.h*100)*10)/10;
-    if(el.anchor){el.anchor.dx=Math.round(odx+dxPx);el.anchor.dy=Math.round(ody+dyPx)}
+    if(el.anchor){el.anchor.dx=Math.round(odx+dxPx/pk);el.anchor.dy=Math.round(ody+dyPx)}
    }
    el.updatedAt=Date.now();save();renderCanvas()};
   n.addEventListener('pointermove',mv);n.addEventListener('pointerup',up);
@@ -2840,7 +2891,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=13;
+const APP_VER=14;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
