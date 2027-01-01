@@ -169,6 +169,9 @@ body.splitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .hand2{font-family:"WeiWanDaiXu","PingFang SC",cursive}.hand3{font-family:"Nanum Pen Script",cursive}
 .sticky{background:#fff6c7;color:#333;padding:10px 12px;border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.18);min-width:90px}
 .docchip{background:var(--card2);border-bottom:2px solid var(--acc4);border-radius:15px;padding:8px 13px;font-size:14px}
+.gpwait{width:220px;max-width:100%;aspect-ratio:4/3;border-radius:18px;background:color-mix(in srgb,var(--acc2) 14%,var(--card));border:.5px solid var(--line);color:var(--mut);display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;font-size:13px;text-decoration:none;padding:12px;text-align:center}
+.gpwait .gpret{border:0;border-radius:999px;padding:5px 12px;background:var(--card);color:var(--blue);font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit}
+.gpimg{width:220px;max-width:100%;border-radius:18px;box-shadow:0 4px 16px rgba(0,0,0,.16)}
 .linkchip{background:color-mix(in srgb,var(--acc2) 15%,transparent);color:var(--blue);border-radius:15px;padding:7px 12px;font-size:13px;text-decoration:none;display:inline-block}
 /* YouTube：一眼认出是油管——封面中央红色播放钮 + 左下 YouTube 徽标 */
 .ytcard{position:relative;display:block;width:220px;max-width:100%;border-radius:18px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.18)}
@@ -1037,7 +1040,7 @@ function persistGhLocal(){const t=DB.settings.token||'';
  if(r)localStorage.setItem('calGhRepo',r);else localStorage.removeItem('calGhRepo')}
 persistGhLocal();
 /* 链接解析的临时标记不跨会话保留，失败过的下次打开再试 */
-Object.values(DB.canvases).forEach(list=>list.forEach(el=>{delete el._mapBusy;delete el._mapFail;delete el._gpBusy;delete el._gpFail}));
+Object.values(DB.canvases).forEach(list=>list.forEach(el=>{delete el._mapBusy;delete el._mapFail;delete el._gpBusy;delete el._gpFail;delete el._gpFailAt;delete el._gpTries}));
 /* 颜色优先级：她手动改的 > iCal 自带的 X-WR-CALCOLOR（每次同步跟随）> 按名字的默认色（截图取色，兜底）。
    Google 的秘密 iCal 一般不带 CALCOLOR，所以 Google 日历目前多半走兜底色；
    真正跟随 Google 改色要等 Google 登录（Calendar API 的 backgroundColor） */
@@ -1739,11 +1742,15 @@ function renderCanvas(){migratePosV2();sizeCanvas();_clampDirty=false;try{els().
   n.querySelectorAll('[data-mapmode]').forEach(b=>{
    b.addEventListener('pointerdown',e=>e.stopPropagation());
    b.addEventListener('click',e=>{e.stopPropagation();el.mapMode=b.dataset.mapmode;el.updatedAt=Date.now();save();renderCanvas()})});
+  n.querySelectorAll('[data-gpret]').forEach(b=>{
+   b.addEventListener('pointerdown',e=>e.stopPropagation());
+   b.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();
+    el._gpFail=false;el._gpFailAt=0;el._gpTries=0;resolvePhotos(el,true);renderCanvas()})});
   /* 单击直接打开（不用双击）：文字/批注/便利贴/链接/贴纸开编辑框（里面能改能删），
      文档开文档、手写开画板。拖动过的那一下不算点击（dragify 设抑制标记）。 */
   n.addEventListener('click',e=>{
     if(Date.now()-(window._suppressElClick||0)<400)return;
-    if(e.target.closest('.eldel,.elpin,.handle,[data-amplay],[data-mapmode]'))return;
+    if(e.target.closest('.eldel,.elpin,.handle,[data-amplay],[data-mapmode],[data-gpret]'))return;
     if(!editMode){/* 阅读：文档直接打开；链接走 <a> 默认跳转；其余不动不选 */
       if(el.type==='doc')openDoc(el);return}
     e.preventDefault();e.stopPropagation();/* 修改时点链接不跳走，开编辑框 */
@@ -1767,11 +1774,12 @@ function linkHtml(el){
  if(isAppleMusicUrl(t))return appleMusicHtml(el,t);
  if(isMapsUrl(t))return mapsHtml(el,t);
  if(/\.(png|jpe?g|gif|webp|avif|svg|bmp)(\?|#|$)/i.test(t)||/googleusercontent\.com\//.test(t))
-   return `<a href="${esc(t)}" target="_blank" rel="noopener"><img src="${esc(t)}" alt=""></a>`;
+   return `<a href="${esc(t)}" target="_blank" rel="noopener"><img src="${esc(t)}" alt="" referrerpolicy="no-referrer"></a>`;
  if(/photos\.google\.com|photos\.app\.goo\.gl/.test(t)){
-   if(el.imgUrl)return `<a href="${esc(t)}" target="_blank" rel="noopener"><img src="${esc(el.imgUrl)}" alt="Google 相册"></a>`;
+   if(el.imgUrl)return `<a href="${esc(t)}" target="_blank" rel="noopener" title="在 Google 相册打开"><img class="gpimg" src="${esc(el.imgUrl)}" alt="Google 相册" referrerpolicy="no-referrer" onerror="gpImgFail('${el.id}')"></a>`;
    resolvePhotos(el);
-   return `<a class="linkchip" href="${esc(t)}" target="_blank" rel="noopener">🖼 Google 相册${el._gpFail?'（点开看）':' · 加载中…'}</a>`}
+   if(el._gpFail)return `<div class="gpwait"><span>🖼 Google 相册</span><span>图还没拉出来</span><button class="gpret" data-gpret>再试一次</button><a href="${esc(t)}" target="_blank" rel="noopener" style="color:var(--blue);font-size:12.5px">点开相册看 ↗</a></div>`;
+   return `<div class="gpwait"><span>🖼 Google 相册</span><span>正在把图拉出来…</span></div>`}
  let host=t;try{host=new URL(t).hostname.replace(/^www\./,'')}catch(e){}
  return `<a class="linkchip" href="${esc(t)}" target="_blank" rel="noopener">🔗 ${esc(host)}</a>`;
 }
@@ -1900,27 +1908,79 @@ async function resolveMaps(el){
   }catch(e){}}
  el._mapBusy=false;el._mapFail=true;renderCanvas();
 }
-/* Google 相册分享链接本身不是图片：借和 iCal 同一条代理链抓分享页，
-   从页面里提取 lh3.googleusercontent.com 的直链图，存回元素里以后直接显示。
-   相册链接只取第一张；解析不到就保留可点开的 chip。 */
-async function resolvePhotos(el){
- if(el._gpBusy||el.imgUrl)return;el._gpBusy=true;
- const routes=['https://corsproxy.link/?','https://corsproxy.site/?',
-  'https://api.allorigins.win/raw?url=','https://api.codetabs.com/v1/proxy/?quest='];
- for(const p of routes){
-  try{
-   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),15000);
-   let res;try{res=await fetch(p+encodeURIComponent(el.text.trim()),{signal:ctl.signal})}
-   finally{clearTimeout(timer)}
-   if(!res.ok)continue;
-   const html=(await res.text()).replace(/\\u003d/g,'=').replace(/\\u0026/g,'&').replace(/\\\//g,'/');
-   const m=html.match(/https:\/\/lh3\.googleusercontent\.com\/pw\/[A-Za-z0-9\-_=]+/)
-        ||html.match(/property="og:image" content="([^"]+)"/);
-   if(m){el.imgUrl=m[1]||m[0];el.imgUrl=el.imgUrl.split('=')[0]+'=w1200';
-    delete el._gpFail;el._gpBusy=false;save();renderCanvas();return}
-  }catch(e){}}
- el._gpBusy=false;el._gpFail=true;renderCanvas();
+/* Google 相册分享链接本身不是图片：抓分享页提取 lh3.googleusercontent.com
+   直链图存回元素，之后页面里直接显示图（点图跳回相册），不再只是 chip。
+   旧版四条代理串行试（codetabs/allorigins 早就通不了）、短链接只拿到 JS 壳，
+   全失败就永远停在「点开看」，而且失败后每次 render 又立刻重抓。
+   现在：已实测通的代理 + hexocode + r.jina.ai（会渲染 JS 的短链接）并行竞速，
+   谁先拿到 lh3 谁赢、其余掐掉；短链接页面里有 share 长链就再抓一跳；
+   失败留冷却时间不连环重抓，卡片上有「再试一次」。 */
+function gpExtract(html){
+ const h=String(html||'')
+  .replace(/\\u002[fF]/g,'/').replace(/\\u003[dD]/g,'=').replace(/\\u0026/g,'&')
+  .replace(/\\\//g,'/').replace(/&amp;/g,'&').replace(/&quot;/g,'"');
+ const norm=u=>{u=String(u||'').trim().split(/[?#]/)[0];
+  if(!/^https:\/\/lh3\.googleusercontent\.com\//.test(u))return '';
+  return u.replace(/=[^/]*$/,'')+'=w1200'};
+ /* og:image / twitter:image 是这张/这个相册的代表图，两种属性顺序都认 */
+ for(const re of [/property="og:image"[^>]*content="([^"]+)"/,/content="([^"]+)"[^>]*property="og:image"/,
+                  /name="twitter:image"[^>]*content="([^"]+)"/,/content="([^"]+)"[^>]*name="twitter:image"/]){
+  const m=h.match(re);if(m){const u=norm(m[1]);if(u)return u}}
+ /* 页面数据里的照片直链只认 /pw/（/a/ 是头像，别抓错） */
+ const pw=h.match(/https:\/\/lh3\.googleusercontent\.com\/pw\/[A-Za-z0-9\-_]+(?:=[A-Za-z0-9\-]+)?/);
+ if(pw)return norm(pw[0]);
+ return ''}
+function gpShareHop(html,selfUrl){
+ const h=String(html||'').replace(/\\u002[fF]/g,'/').replace(/\\\//g,'/').replace(/&amp;/g,'&');
+ const m=h.match(/https:\/\/photos\.google\.com\/(?:share|photo)\/[A-Za-z0-9\-_]+(?:\?[^"'\\ <]*)?/);
+ return(m&&m[0]!==selfUrl)?m[0]:''}
+const GP_ROUTES=[
+ {make:u=>'https://corsproxy.link/?'+encodeURIComponent(u)},
+ {make:u=>'https://corsproxy.site/?'+encodeURIComponent(u)},
+ {make:u=>'https://allorigins.hexocode.com/get?url='+encodeURIComponent(u),
+  unwrap:t=>{try{return JSON.parse(t).contents||''}catch(e){return ''}}},
+ {make:u=>'https://r.jina.ai/'+u},
+ {make:u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)},
+ {make:u=>'https://api.codetabs.com/v1/proxy/?quest='+encodeURIComponent(u)}];
+async function gpFetch(route,url,signal){
+ const res=await fetch(route.make(url),{signal,cache:'no-store'});
+ if(!res.ok)throw new Error('HTTP '+res.status);
+ let txt=await res.text();if(route.unwrap)txt=route.unwrap(txt);
+ return txt}
+async function resolvePhotos(el,force){
+ if(el._gpBusy||el.imgUrl)return;
+ if(!force&&el._gpFail&&Date.now()-(el._gpFailAt||0)<45000)return;/* 冷却中不连环重抓 */
+ el._gpBusy=true;el._gpFail=false;
+ const url=(el.text||'').trim();
+ const ctls=GP_ROUTES.map(()=>new AbortController());
+ const timers=ctls.map(c=>setTimeout(()=>c.abort(),18000));
+ const attempt=async(route,ctl)=>{
+  let html=await gpFetch(route,url,ctl.signal);
+  let img=gpExtract(html);
+  if(!img){const hop=gpShareHop(html,url);
+   if(hop){html=await gpFetch(route,hop,ctl.signal);img=gpExtract(html)}}
+  if(!img)throw new Error('no lh3');
+  return img};
+ try{
+  const img=await Promise.any(GP_ROUTES.map((r,i)=>attempt(r,ctls[i])));
+  timers.forEach(clearTimeout);ctls.forEach(c=>{try{c.abort()}catch(e){}});
+  el.imgUrl=img;el.updatedAt=Date.now();
+  delete el._gpFail;delete el._gpFailAt;el._gpTries=0;el._gpBusy=false;
+  save();renderCanvas();return;
+ }catch(e){}
+ timers.forEach(clearTimeout);
+ el._gpBusy=false;el._gpFail=true;el._gpFailAt=Date.now();renderCanvas();
 }
+/* 存下的 lh3 直链过期/失效时图会裂：清掉重新解析（最多自动试 2 次，防死循环） */
+function gpImgFail(id){
+ for(const list of Object.values(DB.canvases||{})){
+  const el=list.find(e=>e.id===id);if(!el)continue;
+  if(!el.imgUrl)return;
+  delete el.imgUrl;el.updatedAt=Date.now();save();
+  el._gpTries=(el._gpTries||0)+1;
+  if(el._gpTries<=2){el._gpFail=false;el._gpFailAt=0;resolvePhotos(el,true)}
+  else{el._gpFail=true;el._gpFailAt=Date.now()}
+  renderCanvas();return}}
 /* 拖动/缩放照读书 app 的 comment 实现（bindDragAndResize）：
    - pointerdown 一次性量好起始值（字号/宽度/位置/边界），之后每帧只写 transform
      （translate3d / scale，走合成器，不触发布局重排），rAF 合并 pointermove；
@@ -2649,7 +2709,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=4;
+const APP_VER=5;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
