@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--bg:#f4f3f1;--card:#fff;--card2:#eceae6;--tx:#23211f;--mut:#8a8782;--acc1:#f2704d;--acc2:#e8873a;--acc3:#2a9d8f;--acc4:#f2c14e;--red:var(--acc1);--blue:var(--acc2);--danger:#e5484d;--line:#e2ded8;--hour:#eae6df;--head:rgba(244,243,241,.82);--bar:rgba(255,255,255,.86);--shadow:0 8px 30px rgba(0,0,0,.10);--split:56%;--splitL:1;--splitR:1;--evBase:12.5px;--evFs:calc(var(--evBase)*var(--splitL))}
+:root{--bg:#f4f3f1;--card:#fff;--card2:#eceae6;--tx:#23211f;--mut:#8a8782;--acc1:#f2704d;--acc2:#e8873a;--acc3:#2a9d8f;--acc4:#f2c14e;--red:var(--acc1);--blue:var(--acc2);--danger:#e5484d;--line:#e2ded8;--hour:#eae6df;--head:rgba(244,243,241,.82);--bar:rgba(255,255,255,.86);--shadow:0 8px 30px rgba(0,0,0,.10);--split:56%;--splitN:56;--splitRef:56%;--splitRefN:56;--splitL:1;--splitR:1;--evBase:12.5px;--evFs:var(--evBase)}
 html[data-theme=dark]{--bg:#111110;--card:#1e1d1b;--card2:#2c2b28;--tx:#fff;--mut:#a09d97;--danger:#ff6b6b;--line:#3a3835;--hour:#282724;--head:rgba(17,17,16,.82);--bar:rgba(44,43,40,.88);--shadow:0 8px 30px rgba(0,0,0,.5)}
 
 /* 主题：每套 4 个高光色 acc1 今天/主高光 acc2 按钮链接 acc3 次高光 acc4 点缀 */
@@ -90,9 +90,23 @@ h1 .datenum.today{color:var(--red)}
 h1 .titlecircle{display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--red);color:#fff;font-size:24px;font-weight:600;line-height:1}
 h1 .lunar{font-size:14px;color:var(--mut);font-weight:400;white-space:nowrap;line-height:1}
 .wkhead .lunar{display:block;font-size:calc(10px*var(--splitL));color:var(--mut);margin-top:1px}
-.daywrap,.weekwrap{display:grid;grid-template-columns:calc(var(--split,54%) - 12px) 24px calc(100% - var(--split,54%) - 12px);gap:0;align-items:stretch}
-.weekwrap>.tlscroll{min-width:0}
-.splitdiv{position:relative;cursor:col-resize;touch-action:none;user-select:none;-webkit-user-select:none;z-index:30;outline:none;pointer-events:auto}
+/* V21 分隔线遮盖式：左右内容都是默认分栏下的正常 size，拉线不缩放、不重排，
+   只是像盖了个东西：左边露出更多/被遮住，右边文档从左边开始被遮住/露出。
+   默认分栏（日56/周72）时两边都是完整正常大小；线可完全拉到左右边再拉回来。 */
+.daywrap,.weekwrap{position:relative}
+.leftpane{position:relative;width:var(--split);overflow:hidden}
+.daywrap .leftpane>.tl{width:var(--leftInner,100%);overflow:visible}
+.weekwrap>.tlscroll{position:relative;width:var(--split);overflow:hidden;min-width:0}
+.weekwrap>.tlscroll>*{width:var(--leftInner,100%)}
+.weekwrap .wkhead,.weekwrap .wkall,.weekwrap .tlgrid{min-width:0}
+.daywrap>.reflect,.weekwrap>.reflect{position:absolute;top:0;bottom:0;left:var(--split);right:0;overflow:hidden;background:var(--card);padding:0}
+.daywrap>.reflect>.fxwrap,.weekwrap>.reflect>.fxwrap{width:var(--rightInner,100%);margin-left:auto;height:100%}
+.splitdiv{position:absolute;top:0;bottom:0;left:calc(var(--split) - 12px);width:24px;cursor:col-resize;touch-action:none;user-select:none;-webkit-user-select:none;z-index:35;outline:none;pointer-events:auto}
+.splitreset{display:none;position:sticky;top:10px;left:50%;transform:translateX(-50%);z-index:36;border:.5px solid var(--line);background:var(--bar);backdrop-filter:blur(14px);color:var(--tx);border-radius:999px;padding:6px 11px;font:inherit;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;box-shadow:var(--shadow)}
+.splitdiv.notdefault .splitreset{display:block}
+.splitdiv.edgeL .splitreset{transform:translateX(14px)}
+.splitdiv.edgeR .splitreset{transform:translateX(calc(-100% - 14px))}
+body.exporting .splitreset{display:none!important}
 .splitdiv::after{content:'';position:absolute;inset:0 -6px;z-index:1}
 body.splitting #canvas,body.splitting #canvas .el{pointer-events:none!important}
 .splitdiv::before{content:'';position:absolute;left:50%;top:0;bottom:0;border-left:.5px solid var(--line);transform:translateX(-.25px)}
@@ -149,7 +163,7 @@ body.splitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .dpitem .dpbtns button:active{transform:scale(.97)}
 .evnote{white-space:pre-wrap;word-break:break-word;line-height:1.65;font-size:15px;background:var(--bg);border-radius:18px;padding:14px;margin:10px 0}
 .evmeta{color:var(--mut);font-size:14px;margin:4px 0}
-.reflect{position:relative;padding:10px 6px;color:var(--mut);font-size:calc(15px*var(--splitR))}
+.reflect{padding:10px 6px;color:var(--mut);font-size:15px}
 .wkhead{display:grid;grid-template-columns:48px repeat(7,minmax(0,1fr));min-width:min(780px,100%)}
 .wkhead div{text-align:center;padding:4px 0 8px;cursor:pointer;font-size:calc(12px*var(--splitL));color:var(--mut)}
 .wkhead .dnum{display:block;font-size:calc(20px*var(--splitL));color:var(--tx);margin:2px auto;font-weight:500}
@@ -533,7 +547,8 @@ html[data-theme=dark] .switch span{background:#39393d}
  .todoadd{font-size:18px;padding:6px 8px}
  .foldbtn{font-size:12px}
  /* 周：横向滑动看七天，每列够宽，不挤成一团；右侧 reflect 区收起 */
- .weekwrap{grid-template-columns:minmax(0,1fr)}
+ .weekwrap>.tlscroll{width:100%;overflow-x:auto}
+ .weekwrap>.tlscroll>*{width:auto}
  .weekwrap .splitdiv,.weekwrap .reflect{display:none}
  .wkhead,.wkall,.weekwrap .tlgrid{min-width:660px!important}
  .wkhead .dnum{font-size:calc(19px*var(--splitL))}
@@ -712,7 +727,7 @@ body.editing .evpoint .fx-left:empty{left:-92px} /* 空框贴着时间点，别�
 .adchip .fx-up{bottom:calc(100% + 3px)}.adchip .fx-down{top:calc(100% + 3px)}
 .weekwrap .fxslot{width:130px;max-width:130px}
 .weekwrap .fx-left{width:100px;max-width:100px}
-.daywrap>.tl{overflow:hidden} /* 右框到中间线为止裁掉，拉线 reveal */
+/* 右框到中间线为止被遮住，拉线 reveal 更多左边页面（内容不缩放） */
 .ev{overflow:visible}
 .evmain{overflow:hidden;height:100%;border-radius:inherit}
 .tline{display:flex;align-items:baseline;gap:6px;min-width:0}
@@ -1415,13 +1430,12 @@ function lunarLabel(d){
  }catch(e){return ''}
 }
 
-/* 左右分栏：中间线可拖，左右内容等比例缩放、相对位置不变（她的原话）。
-   以默认分栏为基准坐标：左栏缩放 = 当前左宽/默认左宽，右栏缩放 = 当前右宽/默认右宽。
-   左边日程的字号/内边距/圆点跟 --splitL 走（纵向时间位置不动，和批注保持对齐）；
-   右边自己写的批注/手写/照片整体 transform 缩放 --splitR，横坐标按它在右栏里的
-   相对位置换算（displayXOf），所以拉线时只是等比例变大变小，不再左边自适应、
-   右边原地不动变怪。存的 el.x 永远是基准分栏下的坐标，拖动落点再换算回来存。
-   双击分隔线恢复默认（两边缩放都回 1）。 */
+/* 左右分栏 V21 遮盖式：左右内容永远是默认分栏下的正常 size，拉线不缩放、不重排。
+   左边时间轴内层宽 = 默认左宽，容器宽 = 当前线位置：线往右拉露出更多左边页面
+   （日程右框等），往左拉左边被遮住。右边文档宽 = 默认右宽、贴右缘，
+   容器从线到右缘：线往右拉文档从左边开始被遮住，往左拉露出完整文档+左边空位。
+   线可完全拉到 0 / 100 再拉回来；不在默认位置时线顶出现「↺ 默认」按钮，
+   点它（或双击线）回默认。元素坐标存整页 %、不随线移动，只被线遮盖/露出。 */
 const SPLIT_DEFAULTS={day:56,week:72};
 const splitBucket=()=>innerWidth<=640?'phone':innerWidth<=1100?'tablet':'desktop';
 /* 分栏比例只按视图、随数据同步：每台设备/横竖屏分隔线在同一百分比，
@@ -1438,20 +1452,26 @@ const splitRatio=()=>{const ref=splitRef();return ref?((DB.splitRatios||{})[view
 function paneScales(r){const ref=splitRef();
  if(ref==null)return{ref:null,ratio:null,l:1,right:1};
  const ratio=r==null?splitRatio():r;
- return{ref,ratio,l:ratio/ref,right:(100-ratio)/(100-ref)}}
+ return{ref,ratio,l:1,right:1}} /* 遮盖式：永不缩放 */
 /* 元素归哪栏：钉在日程右侧（dx>=0）的算右栏内容；其余按基准坐标在分隔线哪边 */
 function paneScaleForEl(el){const p=paneScales();if(p.ref==null||!el)return 1;
  if(el.anchor&&el.anchor.kind==='ev')return (el.anchor.dx||0)>=0?p.right:p.l;
  return (el.x||0)<p.ref?p.l:p.right}
 /* 基准坐标 x -> 当前分栏下的显示 x%（栏内相对位置不变，分隔线处连续） */
-function displayXOf(el){const p=paneScales(),x=(el&&el.x)||0;if(p.ref==null)return x;
- return x<p.ref?x*p.l:p.ratio+(x-p.ref)*p.right}
+function displayXOf(el){return (el&&el.x)||0} /* 位置不随线动，只被遮盖 */
 /* 显示 x% -> 基准坐标（拖动/解除钉住落点存回时用） */
-function storedXFromDisplay(dx){const p=paneScales();if(p.ref==null)return dx;
- return dx<p.ratio?dx/p.l:p.ref+(dx-p.ratio)/p.right}
+function storedXFromDisplay(dx){return dx}
 function setSplitVars(r){const p=paneScales(r),st=document.documentElement.style;
- if(p.ref!=null)st.setProperty('--split',p.ratio+'%');
- st.setProperty('--splitL',p.l);st.setProperty('--splitR',p.right);return p}
+ if(p.ref!=null){st.setProperty('--split',p.ratio+'%');st.setProperty('--splitN',p.ratio);
+  st.setProperty('--splitRef',p.ref+'%');st.setProperty('--splitRefN',p.ref);
+  /* 内层固定默认宽：容器变宽/变窄只遮盖露出，内层 % 换算回默认像素宽 */
+  st.setProperty('--leftInner',(p.ratio>0?p.ref/p.ratio*100:100)+'%');
+  st.setProperty('--rightInner',(p.ratio<100?(100-p.ref)/(100-p.ratio)*100:100)+'%')}
+ st.setProperty('--splitL',1);st.setProperty('--splitR',1);
+ const div=document.querySelector('#view [data-splitdiv]');
+ if(div&&p.ref!=null){div.classList.toggle('notdefault',Math.abs(p.ratio-p.ref)>.05);
+  div.classList.toggle('edgeL',p.ratio<10);div.classList.toggle('edgeR',p.ratio>90)}
+ return p}
 function applySplit(){
  if(view!=='day'&&view!=='week'){const st=document.documentElement.style;
   st.setProperty('--splitL',1);st.setProperty('--splitR',1);return}
@@ -1460,14 +1480,12 @@ function applySplit(){
 }
 function saveSplit(r){DB.splitRatios=DB.splitRatios||{};
  DB.splitRatios[view]=Math.round(r*10)/10;DB.splitTs=Date.now();save()}
-const splitDivHtml=()=>`<div class="splitdiv" data-splitdiv role="separator" aria-orientation="vertical" aria-label="拖动调整左右宽度，左右内容等比例缩放，双击恢复默认" tabindex="0" title="拖动：左右内容等比例缩放，位置不变"><span class="grip"></span></div>`;
+const splitDivHtml=()=>`<div class="splitdiv" data-splitdiv role="separator" aria-orientation="vertical" aria-label="拖动分隔线遮盖或露出左右内容，可拉到最边，双击恢复默认" tabindex="0" title="拖动：遮盖/露出左右内容，大小不变；可拉到最边"><button class="splitreset" data-splitreset type="button" title="回到默认分栏">↺ 默认</button><span class="grip"></span></div>`;
 function bindSplit(){
  applySplit();
  const div=$('#view [data-splitdiv]');if(!div)return;
  const wrap=div.parentElement;
- const clampRatio=r=>{const w=wrap.getBoundingClientRect().width||1;
-  const minL=Math.min(46,Math.max(30,170/w*100)),maxL=Math.max(minL,Math.min(86,100-96/w*100));
-  return Math.max(minL,Math.min(maxL,r))};
+ const clampRatio=r=>Math.max(0,Math.min(100,r)); /* 可完全拉到边再拉回来 */
  const setFromX=x=>{const rect=wrap.getBoundingClientRect();
   const r=clampRatio((x-rect.left)/rect.width*100);
   setSplitVars(r);refreshPaneScale();return r};
@@ -1485,8 +1503,14 @@ function bindSplit(){
  div.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();startDrag(e.clientX)});
  div.addEventListener('mousedown',e=>{e.preventDefault();e.stopPropagation()});
  div.addEventListener('touchstart',e=>{e.stopPropagation()},{passive:true});
- div.addEventListener('dblclick',()=>{if(DB.splitRatios)delete DB.splitRatios[view];
-  DB.splitTs=Date.now();save();applySplit()});
+ const resetSplit=()=>{if(DB.splitRatios)delete DB.splitRatios[view];
+  DB.splitTs=Date.now();save();applySplit()};
+ div.addEventListener('dblclick',resetSplit);
+ const rb=div.querySelector('[data-splitreset]');
+ if(rb){rb.addEventListener('pointerdown',e=>e.stopPropagation());
+  rb.addEventListener('mousedown',e=>e.stopPropagation());
+  rb.addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
+  rb.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();resetSplit()})}
  div.addEventListener('keydown',e=>{
   if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();
   const curR=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--split'))||54;
@@ -1681,14 +1705,14 @@ function renderDay(){
  const s=dstr(cur),evs=evOn(s),all=evs.filter(e=>!e.start),timed=evs.filter(e=>e.start);
  const scale=buildScale(timed),total=scale?scale.total:24*HOUR_PX;
  let h=todoStrip(s,all);
- h+=`<div class="daywrap"><div class="tl tlgrid" style="height:${total}px">${hourLines(scale)}${foldBandsHtml(scale)}
+ h+=`<div class="daywrap"><div class="leftpane"><div class="tl tlgrid" style="height:${total}px">${hourLines(scale)}${foldBandsHtml(scale)}
   <div class="daycol" style="left:${GUTTER}px;right:0"></div>${nowLineHtml([s],scale)}`;
  layoutOverlap(timed).forEach(it=>{
   const left=`calc(${GUTTER}px + (100% - ${GUTTER+4}px) * ${it.col} / ${it.ncol})`;
   const width=`calc((100% - ${GUTTER+4}px) / ${it.ncol} - 3px)`;
   h+=it.point?pointHtml(it.e,`calc(${left} + 6px)`,`calc(${width} - 4px)`,scale)
              :evHtml(it,left,width,scale)});
- h+=`</div>${splitDivHtml()}<div class="reflect">${fxRightHtml()}</div></div>`;
+ h+=`</div></div>${splitDivHtml()}<div class="reflect">${fxRightHtml()}</div></div>`;
  $('#view').innerHTML=h;
  bindEvents(timed);bindTodos();bindSplit();bindFixed();
  const setFold=v=>{collapseEmpty=v;localStorage.setItem('calCollapseEmpty',v?'1':'0');render()};
@@ -1995,7 +2019,7 @@ function positionAnchors(){
   const n=document.querySelector('#canvas .el[data-id="'+CSS.escape(el.id)+'"]');if(!n)return;
   const t=anchorTargetNode(el.anchor);if(!t)return; /* 找不到目标就留百分比位置 */
   const P=contentPointOf(t,el.anchor.fx||0,el.anchor.fy||0);
-  /* 横向偏移跟所在栏等比例缩放（拉线时批注离钉点的相对距离不变）；
+  /* 横向偏移不随线缩放；
      纵向偏移不动，批注始终和钉住的那行日程对齐 */
   const pk=paneScaleForEl(el),esc=elScale(el),mk=!!n.dataset.marker;
   let left=P.x+(el.anchor.dx||0)*pk,top=P.y+(el.anchor.dy||0);
@@ -2044,7 +2068,7 @@ $('#stage').addEventListener('click',e=>{
  const fx=clampNum((e.clientX-r.left)/Math.max(1,r.width),0,1);
  const fy=clampNum((e.clientY-r.top)/Math.max(1,r.height),0,1);
  /* 批注左上角相对钉点的偏移（像素）：钉的那一刻批注不跳位，之后跟着钉点走。
-    dx 存基准分栏下的像素，显示时乘所在栏缩放，拉线时相对距离不变 */
+    dx 存像素，拉线不缩放 */
  let dx=24,dy=0;
  if(selfNode){const sr=selfNode.getBoundingClientRect();
   dx=Math.round(sr.left-(r.left+fx*r.width));dy=Math.round(sr.top-(r.top+fy*r.height));
@@ -2135,7 +2159,7 @@ function renderCanvas(){migratePosV2();sizeCanvas();_clampDirty=false;try{els().
     else if(el.type==='ink')openInk(el);
     else openEdit(el)});
  });
- positionAnchors();
+ positionAnchors();refreshPaneScale();
  if(_clampDirty)save();
 }
 /* 点页面空白处（或日程等非元素区域）取消选中，选框和红 ✕ 一起消失 */
@@ -2479,13 +2503,24 @@ function gpImgFail(id){
 /* 分隔线拖动中实时刷新画布：每个元素按所在栏缩放、横坐标换算到新分栏，
    只写 left/transform 不重渲染，拉线跟手；钉住的元素由 positionAnchors 对齐 */
 function refreshPaneScale(){try{
+ if(els().some(e=>e.anchor))positionAnchors();
  const byId={};$$('#canvas .el').forEach(n=>byId[n.dataset.id]=n);
+ const p=paneScales(),box=contentBox();
  els().forEach(el=>{const n=byId[el.id];if(!n)return;
   if(!el.anchor)n.style.left=displayXOf(el)+'%';
+  /* 遮盖式：左栏元素被线从右遮、右栏元素被线从左遮，位置大小不变 */
+  if(p.ref!=null&&box.w>0){const esc0=elScale(el),lw=n.offsetWidth*esc0.x;
+   const lx=n.offsetLeft,div=document.querySelector('#view [data-splitdiv]'),vr=$('#view').getBoundingClientRect();
+   const splitPx=div?div.getBoundingClientRect().left+12-vr.left+$('#view').scrollLeft:p.ratio/100*box.w;
+   const rightSide=el.anchor&&el.anchor.kind==='ev'?(el.anchor.dx||0)>=0:(el.x||0)>=p.ref;
+   const cl=rightSide?Math.max(0,splitPx-lx):0;
+   const cr=rightSide?0:Math.max(0,lx+lw-splitPx);
+   n.style.clipPath=(cl>0||cr>0)?`inset(-40px ${cr}px -40px ${cl}px)`:'';
+   n.style.pointerEvents=(cl>=lw||cr>=lw)?'none':''}
+  else{n.style.clipPath='';n.style.pointerEvents=''}
   n.style.transform=n.dataset.marker?'none':elTransform(el);n.style.setProperty('--paneK',paneScaleForEl(el));
   const esc=elScale(el);
-  n.style.transformOrigin=(!n.dataset.marker&&(esc.x!==1||esc.y!==1||paneScaleForEl(el)!==1))?'0 0':''});
- if(els().some(e=>e.anchor))positionAnchors()}catch(e){}}
+  n.style.transformOrigin=(!n.dataset.marker&&(esc.x!==1||esc.y!==1||paneScaleForEl(el)!==1))?'0 0':''})}catch(e){}}
 /* 拖动/缩放照读书 app 的 comment 实现（bindDragAndResize）：
    - pointerdown 一次性量好起始值（字号/宽度/位置/边界），之后每帧只写 transform
      （translate3d / scale，走合成器，不触发布局重排），rAF 合并 pointermove；
@@ -2517,7 +2552,7 @@ function dragify(n,el){
     const ddx=lastX-sx,ddy=lastY-sy,ldx=ddx*cos+ddy*sin,ldy=-ddx*sin+ddy*cos;
     const xRange=el.type==='ink'?[8/ow,92/ow]:(el.type==='doc'||el.type==='link')?[.4,2.5]:[11/ofs,64/ofs];
     const yRange=el.type==='ink'?[.15,4]:(el.type==='doc'||el.type==='link')?[.4,2.5]:[11/ofs,64/ofs];
-    /* 手指位移是显示像素，存的 sx/sy 是基准缩放：除以分栏缩放换算，柄跟手指 1:1 */
+    /* 手指位移是显示像素，柄跟手指 1:1 */
     if(resize.includes('x'))nsx=clampNum(osx+ldx/(startW*pk),xRange[0],Math.min(xRange[1],Math.max(xRange[0],(box.w-startLeft)/(startW*pk))));
     if(resize.includes('y'))nsy=clampNum(osy+ldy/(startH*pk),yRange[0],Math.min(yRange[1],Math.max(yRange[0],(box.h-startTop)/(startH*pk))));
     n.style.transformOrigin='0 0';
@@ -3600,7 +3635,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=20;
+const APP_VER=21;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
