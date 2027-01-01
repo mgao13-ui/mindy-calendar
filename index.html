@@ -352,7 +352,7 @@ html[data-theme=dark] .switch span{background:#39393d}
  <div class="row" style="margin-top:8px"><div class="seg" id="seg">
   <button data-v="day">Day</button><button data-v="week">Week</button><button data-v="month">Month</button><button data-v="year">Year</button>
  </div><span class="grow"></span><button id="modeBtn" title="阅读时链接和文档可直接点开；点修改后才能拖动、缩放、旋转">✏️ 修改</button><button id="docLibBtn">📚 文档库</button><span id="syncState" style="font-size:12px;color:var(--mut)"></span>
- <span id="saveState" title="编辑立刻存本机；有改动时每30秒自动同步 GitHub" style="font-size:12px;color:var(--mut);white-space:nowrap;margin-left:10px"></span></div>
+ <span id="saveState" title="编辑立刻存本机；每30秒试同步 GitHub，连不上存本机队列，联网自动上传" style="font-size:12px;color:var(--mut);white-space:nowrap;margin-left:10px"></span></div>
 </header>
 <main id="stage"><div class="view" id="view"></div><div id="canvas"></div></main>
 <nav id="bar">
@@ -554,16 +554,30 @@ Object.values(DB.canvases).forEach(list=>{for(let i=list.length-1;i>=0;i--){cons
  if(el.type==='note'&&el.x===54&&el.y===20&&DB.events.some(e=>e.note&&e.note===el.text))list.splice(i,1)}});
 /* 自动保存：编辑立刻存本机；GitHub 每30秒检查一次，有改动才推 */
 let ghDirty=false,ghPushing=false,ghSha=null,ghLastPayload=null;
+/* 离线队列：推不上去的 payload 存本机（跨刷新保留），联网自动上传，不被拉取覆盖 */
+const GH_QUEUE_KEY='calGhQueue';
+function ghQueueSave(payloadStr){try{localStorage.setItem(GH_QUEUE_KEY,JSON.stringify({payload:payloadStr,ts:Date.now()}))}catch(e){}}
+function ghQueueLoad(){try{return JSON.parse(localStorage.getItem(GH_QUEUE_KEY)||'null')}catch(e){return null}}
+function ghQueueClear(){localStorage.removeItem(GH_QUEUE_KEY)}
+function ghOfflineState(){setSaveState(navigator.onLine===false?'● 离线 · 已存本机，联网自动上传':'● 已存本机 · 待上传，30秒后重试')}
 function ghPayloadObj(){return{canvases:DB.canvases,docs:DB.docs,docDeleted:DB.docDeleted||{},tagColors:DB.tagColors||{},
  todos:DB.todos||[],calendars:(DB.calendars||[]).map(c=>({id:c.id,name:c.name,color:c.color,colorManual:!!c.colorManual,colorSource:c.colorSource||'',enabled:c.enabled!==false}))}}
 const ghPayloadStr=()=>JSON.stringify(ghPayloadObj());
 ghLastPayload=ghPayloadStr();
 function setSaveState(t){const el=$('#saveState');if(el)el.textContent=t}
 function save(){persistGhLocal();localStorage.setItem('calDiary',JSON.stringify(DB));
- if(ghPayloadStr()!==ghLastPayload){ghDirty=true;
-  setSaveState(DB.settings.repo&&DB.settings.token?'● 已存本机 · 30秒内同步':'● 已存本机（未连 GitHub）')}
- else{ghDirty=false;setSaveState('✓ 已保存')}}
+ const payloadStr=ghPayloadStr();
+ if(payloadStr!==ghLastPayload){ghDirty=true;ghQueueSave(payloadStr);
+  if(!(DB.settings.repo&&DB.settings.token))setSaveState('● 已存本机（未连 GitHub）');
+  else if(navigator.onLine===false)ghOfflineState();
+  else setSaveState('● 已存本机 · 30秒内同步')}
+ else{ghDirty=false;ghQueueClear();setSaveState('✓ 已保存')}}
+/* 打开时恢复离线队列：本机有没推上去的改动，先标脏，联网/30秒定时器自动上传 */
+(function(){const q=ghQueueLoad();if(q&&q.payload){ghDirty=true;ghLastPayload=null;
+ if(navigator.onLine===false)setTimeout(ghOfflineState,0)}})();
 setInterval(()=>{if(ghDirty)ghPush()},30000);
+window.addEventListener('online',()=>{if(ghDirty){setSaveState('联网了 · 上传中…');ghPush()}});
+window.addEventListener('offline',()=>{if(ghDirty)ghOfflineState()});
 function canvasId(){const d=cur;
  if(view==='day')return 'day:'+dstr(d);
  if(view==='week'){const m=new Date(d);m.setDate(d.getDate()-((d.getDay()+6)%7));return 'week:'+dstr(m)}
@@ -1858,7 +1872,8 @@ async function ghApi(method,body){const{repo,token}=DB.settings;if(!repo||!token
   {method,headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},
    body:body?JSON.stringify(body):undefined});
  return r.ok?r.json():null}
-async function ghPull(){const j=await ghApi('GET');if(!j)return;ghSha=j.sha;
+async function ghPull(){if(ghDirty){await ghPush();if(ghDirty){ghOfflineState();return}}
+ const j=await ghApi('GET');if(!j){if(ghDirty)ghOfflineState();return}ghSha=j.sha;
  try{const remote=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,'')))));
   const hasData=o=>Object.values(o.canvases||{}).some(l=>l&&l.length)||Object.values(o.docs||{}).some(v=>v&&(typeof v==='string'?v:v.content||v.title));
   if(!hasData(remote)&&hasData(DB)){/* 远端是空的、本机有内容：不覆盖本机，改把本机推上去 */
@@ -1879,11 +1894,13 @@ async function ghPull(){const j=await ghApi('GET');if(!j)return;ghSha=j.sha;
     DB.calendars.forEach(applyCalDefaultColor);
     compatIcal()}
    persistGhLocal();localStorage.setItem('calDiary',JSON.stringify(DB));
-   ghLastPayload=ghPayloadStr();ghDirty=false;setSaveState('✓ 已保存');
+   ghLastPayload=ghPayloadStr();ghDirty=false;ghQueueClear();setSaveState('✓ 已保存');
    $('#syncState').textContent='GitHub 数据已拉取'}}catch(e){}}
 async function ghPush(){const{repo,token}=DB.settings;if(!repo||!token||ghPushing)return;
  const payloadStr=ghPayloadStr();
- if(payloadStr===ghLastPayload){ghDirty=false;setSaveState('✓ 已保存');return}
+ if(payloadStr===ghLastPayload){ghDirty=false;ghQueueClear();setSaveState('✓ 已保存');return}
+ ghDirty=true;ghQueueSave(payloadStr);
+ if(navigator.onLine===false){ghOfflineState();return}
  ghPushing=true;setSaveState('保存中…');
  try{
   if(!ghSha){const j=await ghApi('GET');ghSha=j&&j.sha}
@@ -1896,11 +1913,12 @@ async function ghPush(){const{repo,token}=DB.settings;if(!repo||!token||ghPushin
   if(!j){const g=await ghApi('GET');ghSha=g&&g.sha;j=await ghApi('PUT',mkBody())}
   if(j){ghSha=j.content.sha;ghLastPayload=payloadStr;
    ghDirty=ghPayloadStr()!==ghLastPayload;
+   if(ghDirty)ghQueueSave(ghPayloadStr());else ghQueueClear();
    const t=new Date();
    setSaveState(ghDirty?'● 已存本机 · 30秒内同步'
     :'✓ 已保存 '+pad(t.getHours())+':'+pad(t.getMinutes()))}
-  else setSaveState('⚠ GitHub 保存失败 · 已存本机，30秒后重试');
- }catch(e){setSaveState('⚠ GitHub 保存失败 · 已存本机，30秒后重试')}
+  else{ghDirty=true;ghQueueSave(ghPayloadStr());ghOfflineState()}
+ }catch(e){ghDirty=true;ghQueueSave(ghPayloadStr());ghOfflineState()}
  ghPushing=false}
 /* AI */
 $('#aiBtn').onclick=()=>{closeSheets();
