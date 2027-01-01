@@ -1,9 +1,9 @@
 <!doctype html><html lang="zh"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>日历日记</title>
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
-<link rel="apple-touch-icon" sizes="180x180" href="icon.svg?v=3">
-<link rel="manifest" href="manifest.json?v=3">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="apple-touch-icon" sizes="180x180" href="icon.svg?v=4">
+<link rel="manifest" href="manifest.json?v=4">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f3f1">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111110">
 <meta name="mobile-web-app-capable" content="yes">
@@ -161,6 +161,7 @@ body.splitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .yr .mini .todaynum{width:26px;height:26px;margin:auto}
 #canvas{position:absolute;left:0;top:0;pointer-events:none;z-index:20;transform-origin:0 0}
 .el{position:absolute;pointer-events:auto;cursor:grab;touch-action:none;user-select:none;max-width:70%}
+.el.dragging{will-change:transform;cursor:grabbing;z-index:30}
 .el:active{cursor:grabbing}.el .body{white-space:pre-wrap;word-break:break-word;line-height:1.35}
 /* 她的字体：fonts/*.css 里是子集 woff2，第一次用到才加载 */
 .hand{font-family:"MindyHand","PingFang SC",cursive}
@@ -1577,7 +1578,8 @@ function clampEl(el,n){let changed=false;const set=(k,v)=>{if(el[k]!==v){el[k]=v
  const vy=clampNum(el.y||0,0,Math.max(0,100-hPct));
  if(n){if(!el.anchor){n.style.left=vx+'%';n.style.top=vy+'%'}
   if(el.type==='ink')n.style.width=el.w+'%';
-  n.style.transform=`rotate(${el.rot||0}deg)`;
+  n.style.transform=`rotate(${el.rot||0}deg)`+(el.scale&&el.scale!==1?` scale(${el.scale})`:'');
+  if(el.scale&&el.scale!==1)n.style.transformOrigin='0 0';
   const b=n.querySelector('.body');if(b&&el.fs)b.style.fontSize=el.fs+'px'}
  return changed}
 const FONT_CSS={hand:'fonts/mindy.css',hand4:'fonts/aide.css',hand5:'fonts/danren.css',hand2:'fonts/weiwan.css'};
@@ -1709,7 +1711,7 @@ function renderCanvas(){migratePosV2();sizeCanvas();_clampDirty=false;try{els().
  const c=$('#canvas');c.innerHTML='<svg id="pinsvg" width="100%" height="100%"></svg>';
  els().forEach(el=>{
   const n=document.createElement('div');n.className='el'+(el.id===selId?' sel':'');
-  n.style.left=el.x+'%';n.style.top=el.y+'%';if(el.type==='ink')n.style.width=(el.w||26)+'%';n.style.transform=`rotate(${el.rot||0}deg)`;
+  n.style.left=el.x+'%';n.style.top=el.y+'%';if(el.type==='ink')n.style.width=(el.w||26)+'%';n.style.transform=`rotate(${el.rot||0}deg)`+(el.scale&&el.scale!==1?` scale(${el.scale})`:'');if(el.scale&&el.scale!==1)n.style.transformOrigin='0 0';
   n.dataset.id=el.id;
   let inner='';
   if(el.type==='sticky')inner=`<div class="body sticky ${el.font||'hand'}" style="font-size:${el.fs||17}px;background:${el.bg||'#fff6c7'}">${esc(el.text)}</div>`;
@@ -1919,29 +1921,61 @@ async function resolvePhotos(el){
   }catch(e){}}
  el._gpBusy=false;el._gpFail=true;renderCanvas();
 }
+/* 拖动/缩放照读书 app 的 comment 实现（bindDragAndResize）：
+   - pointerdown 一次性量好起始值（字号/宽度/位置/边界），之后每帧只写 transform
+     （translate3d / scale，走合成器，不触发布局重排），rAF 合并 pointermove；
+   - 松手才把结果写回数据 + save + renderCanvas 一次。
+   旧版每帧 clampEl 读 offsetWidth/scrollWidth 强制同步布局、写 left%/fontSize 重排，
+   而且缩放拿已被改大的 el.fs 再加总位移，越拖加速越怪——这就是不丝滑的根源。 */
 function dragify(n,el){
- let sx,sy,ox,oy,moved,resize=false;
  n.addEventListener('pointerdown',e=>{
   if(!editMode||pinningId)return;/* 阅读模式不拖、不缩放；钉住模式下点按是定钉点 */
   if(e.target.closest('[data-mapmode]'))return;
-  resize=e.target.classList.contains('handle');moved=false;
-  sx=e.clientX;sy=e.clientY;ox=el.x;oy=el.y;const odx=el.anchor?el.anchor.dx||0:0,ody=el.anchor?el.anchor.dy||0:0;n.setPointerCapture(e.pointerId);
-  const box=contentBox();
-  const mv=ev=>{const dx=(ev.clientX-sx)/box.w*100,dy=(ev.clientY-sy)/box.h*100;
-    if(Math.abs(dx)+Math.abs(dy)>.3)moved=true;
-    if(resize&&el.type==='ink'){el.w=clampNum((el.w||26)+dx,8,Math.min(92,100-el.x))}
-    else if(resize){el.fs=clampNum((el.fs||19)+dx*1.2,11,64)}
-    else if(el.anchor){/* 钉住的元素拖动=改相对钉点的偏移，x/y 百分比同步更新作兜底 */
-     el.anchor.dx=Math.round(odx+(ev.clientX-sx));el.anchor.dy=Math.round(ody+(ev.clientY-sy));
-     el.x=ox+dx;el.y=oy+dy;positionAnchors()}
-    else{el.x=ox+dx;el.y=oy+dy}
-    clampEl(el,n);/* 拖到边就停住，整个元素不许出页面；缩放后也重新钳位 */};
+  if(e.button&&e.button!==0)return;
+  const resize=e.target.classList.contains('handle');
+  const sx=e.clientX,sy=e.clientY,ox=el.x||0,oy=el.y||0;
+  const odx=el.anchor?el.anchor.dx||0:0,ody=el.anchor?el.anchor.dy||0:0;
+  const ofs=el.fs||19,ow=el.w||26,oscale=el.scale||1;
+  const box=contentBox();/* 只量一次，move 里不再读布局 */
+  const startW=Math.max(1,n.offsetWidth),startLeft=n.offsetLeft,startTop=n.offsetTop;
+  const minDx=-startLeft,maxDx=Math.max(minDx,box.w-startLeft-startW);
+  const minDy=-startTop,maxDy=Math.max(minDy,box.h-startTop-n.offsetHeight);
+  let moved=false,raf=0,lastX=sx,lastY=sy,dxPx=0,dyPx=0,scale=1;
+  try{n.setPointerCapture(e.pointerId)}catch(_){}
+  const apply=()=>{raf=0;
+   if(resize){
+    /* 拖柄在右下角：宽度跟手指走，缩放比 = 新宽/起始宽（和读书版 width+scale 同理） */
+    let sc=(startW+(lastX-sx))/startW;
+    if(el.type==='ink')sc=clampNum(sc,8/ow,Math.min(92,Math.max(8,100-ox))/ow);
+    else if(el.type==='doc'||el.type==='link')sc=clampNum(sc,.4/oscale,2.5/oscale);
+    else sc=clampNum(sc,11/ofs,64/ofs);
+    scale=sc;n.style.transformOrigin='0 0';
+    n.style.transform=`rotate(${el.rot||0}deg) scale(${oscale*sc})`;
+   }else{
+    dxPx=clampNum(lastX-sx,minDx,maxDx);dyPx=clampNum(lastY-sy,minDy,maxDy);
+    n.style.transform=`translate3d(${dxPx}px,${dyPx}px,0) rotate(${el.rot||0}deg)`+(oscale!==1?` scale(${oscale})`:'');
+   }};
+  const mv=ev=>{lastX=ev.clientX;lastY=ev.clientY;
+   if(!moved&&Math.hypot(lastX-sx,lastY-sy)>4){moved=true;n.classList.add('dragging')}
+   if(moved&&!raf)raf=requestAnimationFrame(apply)};
   const up=()=>{n.removeEventListener('pointermove',mv);n.removeEventListener('pointerup',up);
-    n.removeEventListener('pointercancel',up);
-    /* 真拖动了才重渲染，并抑制紧随其后的 click（免得拖完又弹编辑框）；
-       没拖动就什么都不做，让 click 正常打开编辑框——以前无条件 renderCanvas
-       把节点换掉，click 永远落不到新节点上，所以元素点不开。 */
-    if(moved){window._suppressElClick=Date.now();el.updatedAt=Date.now();save();renderCanvas()}};
+   n.removeEventListener('pointercancel',up);
+   if(raf)cancelAnimationFrame(raf);
+   n.classList.remove('dragging');
+   /* 没真拖动就什么都不做，让 click 正常打开编辑框 */
+   if(!moved)return;
+   apply();/* 用松手位置算最终值 */
+   window._suppressElClick=Date.now();
+   if(resize){
+    if(el.type==='ink')el.w=Math.round(ow*scale*10)/10;
+    else if(el.type==='doc'||el.type==='link')el.scale=Math.round(oscale*scale*100)/100;
+    else el.fs=Math.round(ofs*scale*10)/10;
+   }else{
+    el.x=Math.round((ox+dxPx/box.w*100)*10)/10;
+    el.y=Math.round((oy+dyPx/box.h*100)*10)/10;
+    if(el.anchor){el.anchor.dx=Math.round(odx+dxPx);el.anchor.dy=Math.round(ody+dyPx)}
+   }
+   el.updatedAt=Date.now();save();renderCanvas()};
   n.addEventListener('pointermove',mv);n.addEventListener('pointerup',up);
   n.addEventListener('pointercancel',up);
  });
@@ -1986,10 +2020,16 @@ $$('#colors .sw').forEach(s=>s.onclick=()=>{if(editing){editing.color=s.dataset.
  if(editing.type==='sticky')editing.bg=s.dataset.c;editing.updatedAt=Date.now();save();renderCanvas();
  $$('#colors .sw').forEach(x=>x.classList.toggle('on',x===s))}});
 /* 字号/旋转和字体颜色一样实时生效，不用等点「好」 */
+/* 滑杆拖动时只改当前节点样式（不整页重渲染、不每帧存盘），松手才 save+重渲染钳位 */
+function applyEditingStyle(){if(!editing)return;
+ const n=document.querySelector('#canvas .el[data-id="'+CSS.escape(editing.id)+'"]');if(!n)return;
+ const b=n.querySelector('.body');if(b&&editing.fs)b.style.fontSize=editing.fs+'px';
+ n.style.transform=`rotate(${editing.rot||0}deg)`+(editing.scale&&editing.scale!==1?` scale(${editing.scale})`:'')}
 $('#fs').oninput=e=>{$('#fsVal').textContent=e.target.value;
- if(editing){editing.fs=clampNum(+e.target.value,11,64);editing.updatedAt=Date.now();save();renderCanvas()}};
-$('#rot').oninput=e=>{if(editing){editing.rot=clampNum(+e.target.value,-45,45);
- editing.updatedAt=Date.now();save();renderCanvas()}};
+ if(editing){editing.fs=clampNum(+e.target.value,11,64);applyEditingStyle()}};
+$('#rot').oninput=e=>{if(editing){editing.rot=clampNum(+e.target.value,-45,45);applyEditingStyle()}};
+const commitEditing=()=>{if(editing){editing.updatedAt=Date.now();save();renderCanvas()}};
+$('#fs').onchange=commitEditing;$('#rot').onchange=commitEditing;
 function closeSheets(){$$('.sheet').forEach(s=>s.classList.remove('open'));$('#scrim').classList.remove('open')}
 const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5 5l1.8 1.8M17.2 17.2L19 19M19 5l-1.8 1.8M6.8 17.2L5 19"/></svg>';
 const MOON='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.6 14.2A8.8 8.8 0 0 1 9.8 3.4a.7.7 0 0 0-.9-.9 10.2 10.2 0 1 0 12.6 12.6.7.7 0 0 0-.9-.9z"/></svg>';
@@ -2609,7 +2649,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=3;
+const APP_VER=4;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
