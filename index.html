@@ -2614,7 +2614,12 @@ function dragify(n,el){
   n.addEventListener('pointercancel',up);
  });
 }
-function addEl(p){if(!editMode)setMode(true);const el=Object.assign({id:'e'+Date.now()+Math.floor(Math.random()*1e6),x:55,y:12,rot:0,fsp:100,fs:19,font:'hand',color:'#fff',updatedAt:Date.now()},p);
+/* 只记住上次用的字体：存本机，下次新建默认带上；字号/颜色/mark/框位不记 */
+function fxLast(){try{return JSON.parse(localStorage.getItem('calFxLast')||'{}')}catch(e){return{}}}
+function fxRemember(patch){try{localStorage.setItem('calFxLast',JSON.stringify(Object.assign(fxLast(),patch)))}catch(e){}}
+function addEl(p){if(!editMode)setMode(true);const L=fxLast();
+ const el=Object.assign({id:'e'+Date.now()+Math.floor(Math.random()*1e6),x:55,y:12,rot:0,
+  fsp:100,fs:19,font:L.font===undefined?'hand':L.font,color:'#fff',updatedAt:Date.now()},p);
  els().push(el);selId=el.id;save();renderCanvas();return el}
 $$('#bar [data-add]').forEach(b=>b.onclick=()=>{
  const t=b.dataset.add;
@@ -2655,7 +2660,9 @@ function openEdit(el){ensureAllFonts();editing=el;selId=el.id;if(window._aiReady
 $('#editSave').onclick=()=>{if(!editing)return;
  if(!$('#editText').value.trim()){const el=editing;editing=null;closeSheets();deleteEl(el);return}
  editing.text=$('#editText').value;
- if(editing.type==='sticker')editing.fs=clampNum(+$('#fs').value,11,64);else setFsPct(editing,+$('#fs').value);editing.rot=clampNum(+$('#rot').value,-45,45);editing.updatedAt=Date.now();save();closeSheets();renderCanvas()};
+ if(editing.type==='sticker')editing.fs=clampNum(+$('#fs').value,11,64);else setFsPct(editing,+$('#fs').value);editing.rot=clampNum(+$('#rot').value,-45,45);editing.updatedAt=Date.now();
+ fxRemember({font:editing.font===undefined?'hand':editing.font});
+ save();closeSheets();renderCanvas()};
 $('#editPin').onclick=()=>{if(editing)startPin(editing)};
 $('#editUnpin').onclick=()=>{if(editing)unpin(editing)};
 $('#editDel').onclick=()=>{if(!editing)return;const el=editing;editing=null;closeSheets();deleteEl(el)};
@@ -2723,7 +2730,7 @@ function fxMonthText(e){const en=fxEvEntry(e);
  const t=FX_SLOTS.map(x=>(en[x]||{}).text).filter(Boolean).join(' · ');
  return t?` <span style="opacity:.85">✎ ${esc(t)}</span>`:''}
 function fxRightEntry(create){const st=fxStore(),k=canvasId();
- if(!st.right[k]&&create)st.right[k]={text:'',font:'hand',fsp:100,fs:19,color:'',mode:'text',files:[],updatedAt:0};
+ if(!st.right[k]&&create){const L=fxLast();st.right[k]={text:'',font:L.font===undefined?'hand':L.font,fsp:100,fs:19,color:'',mode:'text',files:[],updatedAt:0}}
  return st.right[k]||{text:'',font:'hand',fsp:100,fs:19,color:'',mode:'text',files:[]}}
 function wordCountOf(text){const t=stripMd(String(text||'')).trim();
  if(!t)return 0;
@@ -2951,8 +2958,9 @@ function fxSyncControls(){if(!fxEditing)return;
 function fxOpenSheet(){ensureAllFonts();closeSheets();
  $('#fxSheet').classList.add('open');$('#scrim').classList.add('open');fxSyncControls()}
 function openFxEv(e,slot){if(!editMode)setMode(true);
- const en=fxEvEntry(e),it=en[slot]||{};
- fxEditing={kind:'ev',ev:e,slot:slot||'right',font:it.font===undefined?'hand':it.font,
+ const en=fxEvEntry(e),it=en[slot]||{},L=fxLast(),fresh=!it.text;
+ fxEditing={kind:'ev',ev:e,slot:slot||'right',
+  font:it.font===undefined?(fresh&&L.font!==undefined?L.font:'hand'):it.font,
   fsp:fsPctOf(it),color:it.color||''};
  $('#fxSheetTitle').textContent='「'+e.title+'」的固定框';
  $('#fxPosWrap').style.display='';$('#fxTitleWrap').style.display='none';
@@ -2985,8 +2993,10 @@ $('#fxPos').onclick=e=>{const b=e.target.closest('[data-slot]');if(!b||!fxEditin
  if($('#fxText').value.trim()||(en[fxEditing.slot]||{}).text)
   en[fxEditing.slot]={text:$('#fxText').value.trim(),font:fxEditing.font,fsp:fsPctOf(fxEditing),fs:Math.round(19*fsPctOf(fxEditing)/100),
    color:fxEditing.color,updatedAt:Date.now()};
- fxEditing.slot=b.dataset.slot;const it=en[fxEditing.slot]||{};
- fxEditing.font=it.font===undefined?'hand':it.font;fxEditing.fsp=fsPctOf(it);fxEditing.color=it.color||'';
+ fxEditing.slot=b.dataset.slot;
+ const it=en[fxEditing.slot]||{},L=fxLast(),fresh=!it.text;
+ fxEditing.font=it.font===undefined?(fresh&&L.font!==undefined?L.font:'hand'):it.font;
+ fxEditing.fsp=fsPctOf(it);fxEditing.color=it.color||'';
  $('#fxText').value=it.text||'';save();fxSyncControls();$('#fxText').focus()};
 function fxCaptureSel(){if(!fxEditing||fxEditing.kind!=='title')return;
  const inp=$('#fxTitleInput'),a=inp.selectionStart,b=inp.selectionEnd;
@@ -3030,6 +3040,7 @@ $('#fxSave').onclick=()=>{if(!fxEditing)return;const st=fxStore();
    if(fxEditing.sel&&newTitle.slice(fxEditing.sel[0],fxEditing.sel[1])===fxEditing.selText)i=fxEditing.sel[0];
    if(i>=0){mk.sel=[i,i+fxEditing.selText.length];mk.selText=fxEditing.selText}}
   st.marks[fxEvKey(e)]=mk}
+ if(fxEditing.kind!=='title')fxRemember({font:fxEditing.font});
  fxEditing=null;save();closeSheets();render()};
 $('#fxClear').onclick=()=>{if(!fxEditing)return;const st=fxStore();
  if(fxEditing.kind==='ev'){const en=fxEvEntry(fxEditing.ev,true);
@@ -3689,7 +3700,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=22;
+const APP_VER=23;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
