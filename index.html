@@ -354,13 +354,15 @@ DB.tagColors=DB.tagColors||{};DB.todos=DB.todos||[];
 if(!DB.settings.repo||DB.settings.repo==='mgao13-ui/mindy-calendar')DB.settings.repo='mgao13-ui/mindy-reader-app';
 /* 链接解析的临时标记不跨会话保留，失败过的下次打开再试 */
 Object.values(DB.canvases).forEach(list=>list.forEach(el=>{delete el._mapBusy;delete el._mapFail;delete el._gpBusy;delete el._gpFail}));
-/* 她的 Google 日历默认色（按名字对，截图取色）；手动改过（colorManual）的不覆盖 */
+/* 颜色优先级：她手动改的 > iCal 自带的 X-WR-CALCOLOR（每次同步跟随）> 按名字的默认色（截图取色，兜底）。
+   Google 的秘密 iCal 一般不带 CALCOLOR，所以 Google 日历目前多半走兜底色；
+   真正跟随 Google 改色要等 Google 登录（Calendar API 的 backgroundColor） */
 const CAL_DEFAULT_COLORS={'일정':'#8ea8b8','birthdays':'#e28a8a','tasks':'#a85f3d',
  '성장':'#b5c99a','일상':'#d9c7a5','여가':'#c3b2d9','커리어':'#8fc1b5','함께':'#e0b56f'};
 function calDefaultColor(name){const k=(name||'').toLowerCase().replace(/[^a-z\uac00-\ud7a3]/g,'');
  return CAL_DEFAULT_COLORS[k]||null}
-function applyCalDefaultColor(cal){if(cal&&!cal.colorManual){const d=calDefaultColor(cal.name);
- if(d)cal.color=d}}
+function applyCalDefaultColor(cal){if(cal&&!cal.colorManual&&cal.colorSource!=='ical'){
+ const d=calDefaultColor(cal.name);if(d){cal.color=d;cal.colorSource='default'}}}
 /* 日历列表：{id,name,color,url,enabled}，url 是秘密 iCal 地址，只存本机 */
 if(!Array.isArray(DB.calendars))
  DB.calendars=[{id:'cal1',name:'Google 日历',color:'#0a84ff',url:DB.settings.ical||'',enabled:true}];
@@ -382,7 +384,7 @@ Object.values(DB.canvases).forEach(list=>{for(let i=list.length-1;i>=0;i--){cons
 /* 自动保存：编辑立刻存本机；GitHub 每30秒检查一次，有改动才推 */
 let ghDirty=false,ghPushing=false,ghSha=null,ghLastPayload=null;
 function ghPayloadObj(){return{canvases:DB.canvases,docs:DB.docs,tagColors:DB.tagColors||{},
- todos:DB.todos||[],calendars:(DB.calendars||[]).map(c=>({id:c.id,name:c.name,color:c.color,colorManual:!!c.colorManual,enabled:c.enabled!==false}))}}
+ todos:DB.todos||[],calendars:(DB.calendars||[]).map(c=>({id:c.id,name:c.name,color:c.color,colorManual:!!c.colorManual,colorSource:c.colorSource||'',enabled:c.enabled!==false}))}}
 const ghPayloadStr=()=>JSON.stringify(ghPayloadObj());
 ghLastPayload=ghPayloadStr();
 function setSaveState(t){const el=$('#saveState');if(el)el.textContent=t}
@@ -934,8 +936,8 @@ function renderCalList(){const wrap=$('#calList');wrap.innerHTML='';
    <div class="gpal" title="Google 日历常用色，点一个对上">${GCOLORS.map(c=>`<button data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>`;
   wrap.appendChild(row);
   const q=s=>row.querySelector(s);
-  q('.calColor').oninput=e=>{cal.color=e.target.value;cal.colorManual=true;save()};
-  row.querySelectorAll('.gpal button').forEach(b=>b.onclick=()=>{cal.color=b.dataset.c;cal.colorManual=true;save();renderCalList();render()});
+  q('.calColor').oninput=e=>{cal.color=e.target.value;cal.colorManual=true;cal.colorSource='manual';save()};
+  row.querySelectorAll('.gpal button').forEach(b=>b.onclick=()=>{cal.color=b.dataset.c;cal.colorManual=true;cal.colorSource='manual';save();renderCalList();render()});
   q('.calColor').onchange=()=>render();
   q('.calName').oninput=e=>{cal.name=e.target.value;applyCalDefaultColor(cal);q('.calColor').value=cal.color;save()};
   q('.calName').onchange=()=>render();
@@ -951,7 +953,7 @@ $('#calAdd').onclick=()=>{const pal=['#0a84ff','#30d158','#ff9f0a','#ff6482','#b
  save();renderCalList();
  const names=$$('#calList .calName'),last=names[names.length-1];
  if(last){last.focus();last.select()}};
-$('#calSync').onclick=async()=>{compatIcal();save();await syncIcal();render();renderTagList()};
+$('#calSync').onclick=async()=>{compatIcal();save();await syncIcal();render();renderCalList();renderTagList()};
 /* 标签颜色表：常用标签 + 日程里出现过的 + 她改过的 */
 function renderTagList(){const wrap=$('#tagList');wrap.innerHTML='';
  const seen=[...PRIMARY_TAGS];
@@ -1002,7 +1004,7 @@ addEventListener('drop',e=>{e.preventDefault();
 $('#exportBtn').onclick=()=>{const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify(DB,null,2)],{type:'application/json'}));
  a.download='calendar-data.json';a.click()};
-async function syncAll(){if(ghDirty)await ghPush();await syncIcal();await ghPull();render()}
+async function syncAll(){if(ghDirty)await ghPush();await syncIcal();await ghPull();render();renderCalList()}
 /* iCal 抓取：Google 不给网页 CORS 头，直连必被浏览器拦，所以依次试公共代理，
    一条通了就停（少把秘密地址发给别的代理）；上次成功的那条排最前 */
 function normIcalUrl(u){u=(u||'').trim().replace(/^["']|["']$/g,'');
@@ -1064,7 +1066,7 @@ function parseIcsDt(s){if(!s)return null;
   return{date:dstr(d),time:`${pad(d.getHours())}:${pad(d.getMinutes())}`}}
  return{date:`${m[1]}-${m[2]}-${m[3]}`,time:`${m[4]}:${m[5]}`}}
 function normColor(v){if(!v)return null;v=v.trim();
- let m=v.match(/^#?([0-9a-f]{6})$/i);if(m)return '#'+m[1].toLowerCase();
+ let m=v.match(/^#?([0-9a-f]{6})(?:[0-9a-f]{2})?$/i);if(m)return '#'+m[1].toLowerCase();
  m=v.match(/^#?([0-9a-f]{3})$/i);if(m)return '#'+[...m[1]].map(c=>c+c).join('').toLowerCase();
  return null}
 function parseIcs(txt,cal){const out=[];
@@ -1073,7 +1075,9 @@ function parseIcs(txt,cal){const out=[];
  const hc=normColor((head.match(/^(?:X-WR-CALCOLOR|X-APPLE-CALENDAR-COLOR|COLOR)[^:\n]*:(.*)$/m)||[])[1]);
  const hn=(head.match(/^X-WR-CALNAME[^:\n]*:(.*)$/m)||[])[1];
  if(cal&&hn&&(!cal.name||cal.name==='新日历'||cal.name==='Google 日历'))cal.name=hn.trim();
- if(cal&&!cal.colorManual){const d=calDefaultColor(cal.name);if(d)cal.color=d;else if(hc)cal.color=hc}
+ if(cal&&!cal.colorManual){
+  if(hc){cal.color=hc;cal.colorSource='ical'} /* iCal 自带色每次同步跟随，盖过默认色 */
+  else applyCalDefaultColor(cal)}
  const unesc=s=>s.replace(/\\n/gi,'\n').replace(/\\,/g,',').replace(/\\;/g,';').replace(/\\\\/g,'\\');
  for(const b of clean.split('BEGIN:VEVENT').slice(1)){
   const g=k=>{const m=b.match(new RegExp('^'+k+'[^:\\n]*:(.*)$','m'));return m?m[1].trim():''};
@@ -1103,8 +1107,12 @@ async function ghPull(){const j=await ghApi('GET');if(!j)return;ghSha=j.sha;
    if(remote.todos)DB.todos=remote.todos;
    if(Array.isArray(remote.calendars)){/* 远端只有名字/颜色/开关，iCal 地址只在本机，合并时保留本地地址 */
     const local={};(DB.calendars||[]).forEach(c=>local[c.id]=c);
-    DB.calendars=remote.calendars.map(rc=>Object.assign({},rc,
-     {url:(local[rc.id]||{}).url||'',via:(local[rc.id]||{}).via,colorManual:rc.colorManual||(local[rc.id]||{}).colorManual}));
+    DB.calendars=remote.calendars.map(rc=>{const lc=local[rc.id]||{};
+     const keepLocal=(lc.colorManual&&!rc.colorManual)||
+      (!lc.colorManual&&!rc.colorManual&&lc.colorSource==='ical');
+     return Object.assign({},rc,{url:lc.url||'',via:lc.via,
+      colorManual:rc.colorManual||lc.colorManual,
+      ...(keepLocal?{color:lc.color,colorSource:lc.colorSource}:{})})});
     Object.values(local).forEach(c=>{if(!DB.calendars.some(x=>x.id===c.id))DB.calendars.push(c)});
     DB.calendars.forEach(applyCalDefaultColor);
     compatIcal()}
