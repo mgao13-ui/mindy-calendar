@@ -169,6 +169,7 @@ label{font-size:13px;color:var(--mut)}
 #docpage.open{display:block}
 #docpage textarea{width:100%;min-height:70vh;background:none;border:0;color:var(--tx);font-family:"MindyHand","Ma Shan Zheng",cursive;font-size:21px;line-height:1.7;outline:none}
 .setH{font-size:16px;font-weight:600;margin:24px 0 4px}
+details.acc{border-bottom:1px solid var(--line);padding:6px 0}details.acc>summary{font-size:16px;font-weight:600;padding:12px 2px;cursor:pointer;list-style:none;display:flex;justify-content:space-between}details.acc>summary::-webkit-details-marker{display:none}details.acc>summary:after{content:'›';color:var(--mut);transition:.2s}details.acc[open]>summary:after{transform:rotate(90deg)}
 .hint{color:var(--mut);font-size:12.5px;line-height:1.6;margin:4px 0 8px}
 .calrow{background:var(--bg);border-radius:20px;padding:12px;margin:8px 0}
 .calrow .top{display:flex;align-items:center;gap:10px}
@@ -314,13 +315,13 @@ let view='day';
 const LEGACY_C=['#30d158','#ffd60a','#0a84ff','#ff6482'];
 const DEFAULT_TAG_COLORS={
  '🎯目标':'#ff453a','目标':'#ff453a','2027':'#ff453a',
- '提升':'#bf5af2','提升/读书':'#ffcc00','读书':'#ffcc00',
+ '提升':'#bf5af2','提升/读书':'#fecb2e','读书':'#fecb2e','提升/读书/阅读库存':'#fecb2e',
  '韩语🇰🇷':'#0a84ff','韩语':'#0a84ff','听说训练':'#64d2ff','提升/韩语听说':'#64d2ff',
- '提升/韩语语法词汇':'#5e5ce6','提升/Duolingo':'#30d158','Duolingo':'#30d158',
- '个人生活':'#ff6482','self care':'#ffd60a','吃吃喝喝🥘':'#ff9f0a','吃吃喝喝':'#ff9f0a',
- '自己做的饭':'#ff7a45','随橙响🍊':'#ff9500','Reflection✨':'#d0a2f7',
- '一起出门':'#66d4cf','初八':'#66d4cf','习惯养成':'#30d158','工作':'#98989f'};
-const PRIMARY_TAGS=['🎯目标','韩语🇰🇷','听说训练','提升/Duolingo','提升/读书','个人生活','self care','吃吃喝喝🥘','自己做的饭','随橙响🍊','Reflection✨','一起出门','工作'];
+ '提升/韩语语法词汇':'#5e5ce6','提升/Duolingo':'#fe2c2c','Duolingo':'#fe2c2c','🦉Duolingo':'#fe2c2c',
+ '个人生活':'#ff6482','self care':'#ffd60a','吃吃喝喝🥘':'#fe972d','吃吃喝喝':'#fe972d',
+ '自己做的饭':'#ff7245','随橙响🍊':'#fe8d29','Reflection✨':'#cc98f1',
+ '一起出门':'#5acdc8','初八':'#5acdc8','陪伴':'#5acdc8','陪伴/🐶 Chuba':'#5acdc8','习惯养成':'#30d158','工作':'#8d8d94'};
+const PRIMARY_TAGS=['🎯目标','提升','提升/Duolingo','提升/韩语语法词汇','提升/韩语听说','提升/读书','提升/读书/阅读库存','个人生活','个人生活/吃吃喝喝🥘','吃吃喝喝🥘','自己做的饭','随橙响🍊','Reflection✨','self care','陪伴','陪伴/🐶 Chuba','一起出门','工作'];
 let DB=JSON.parse(localStorage.getItem('calDiary')||'null')||{canvases:{},docs:{},events:[],settings:{}};
 DB.canvases=DB.canvases||{};DB.docs=DB.docs||{};DB.events=DB.events||[];DB.settings=DB.settings||{};
 DB.tagColors=DB.tagColors||{};DB.todos=DB.todos||[];
@@ -819,10 +820,11 @@ function renderTagList(){const wrap=$('#tagList');wrap.innerHTML='';
  const seen=[...PRIMARY_TAGS];
  DB.events.forEach(e=>tagsOf(e).forEach(t=>{if(!seen.includes(t))seen.push(t)}));
  Object.keys(DB.tagColors||{}).forEach(t=>{if(isValidTag(t)&&!seen.includes(t))seen.push(t)});
+ seen.sort((a,b)=>{const pa=a.split('/'),pb=b.split('/');for(let i=0;i<Math.max(pa.length,pb.length);i++){if(pa[i]===undefined)return -1;if(pb[i]===undefined)return 1;const d=pa[i].localeCompare(pb[i],'zh');if(d)return d}return 0});
  seen.forEach(tag=>{
-  const row=document.createElement('div');row.className='tagrow';
+  const row=document.createElement('div');row.className='tagrow';row.style.paddingLeft=(8+(tag.split('/').length-1)*22)+'px';
   row.innerHTML=`<input type="color" value="${tagColorEff(tag)}" title="改 #${esc(tag)} 的颜色">
-   <span class="tn">#${esc(tag)}</span>
+   <span class="tn">#${esc(tag.split('/').pop())}${tag.includes('/')?' <small style="color:var(--mut)">'+esc(tag)+'</small>':''}</span>
    ${DB.tagColors[tag]?'<button class="resetbtn">恢复</button>':''}`;
   wrap.appendChild(row);
   const picker=row.querySelector('input[type=color]');
@@ -834,6 +836,13 @@ function renderTagList(){const wrap=$('#tagList');wrap.innerHTML='';
 $('#tagAdd').onclick=()=>{const name=$('#newTag').value.trim().replace(/^#+/,'');
  if(!isValidTag(name))return;DB.tagColors[name]=$('#newTagColor').value;$('#newTag').value='';
  save();render();renderTagList()};
+/* 设置分区折叠：每个 setH 变成可折叠标题，默认只开外观 */
+(function(){const sheet=$('#setSheet');[...sheet.querySelectorAll('.setH')].forEach((h,i)=>{
+ const d=document.createElement('details');d.className='acc';if(i===0)d.open=true;
+ const sum=document.createElement('summary');sum.textContent=h.textContent;d.appendChild(sum);
+ h.replaceWith(d);let n=d.nextSibling;
+ while(n&&!(n.nodeType===1&&n.classList&&n.classList.contains('setH'))){const nx=n.nextSibling;d.appendChild(n);n=nx}
+})})();
 $('#syncBtn').onclick=syncAll;
 /* .ics 文件导入兜底：按文件名建一个日历条目，同名再导入就替换，不重复 */
 async function importIcsFiles(files){let total=0;
