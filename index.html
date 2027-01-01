@@ -210,10 +210,11 @@ html[data-theme=dark] .switch span{background:#39393d}
 
 <div class="sheet" id="setSheet"><h2>设置</h2>
  <div class="setH">日历</div>
- <p class="hint">每个日历填它的秘密 iCal 地址（Google 日历设置 → 集成日历 → 秘密地址）。点色块选这个日历的颜色，开关关掉就不显示、不同步。iCal 地址只存本机浏览器，不进 GitHub。</p>
+ <p class="hint">每个日历填它的秘密 iCal 地址（Google 日历设置 → 集成日历 → 秘密地址）。点色块选这个日历的颜色，开关关掉就不显示、不同步。iCal 地址只存本机浏览器，不进 GitHub。同步先试直连；Google 不让网页直连时，会依次借公共代理（codetabs / allorigins 等）转一下——代理能看到这个秘密地址和日历内容，这是网页版绕不过去的；介意的话就别填，或用完在 Google 里重置秘密地址。</p>
  <div id="calList"></div>
  <div><button class="btn gray" id="calAdd">＋ 添加日历</button>
  <button class="btn" id="calSync">↻ 同步日历</button></div>
+ <p class="hint" id="calErr" style="color:var(--red)"></p>
  <div class="setH">标签颜色</div>
  <p class="hint">和 3x3 一样按标签上色：日程标题/备注里写 #标签，颜色跟第一个标签走；没写标签的日程用它所属日历的颜色。点色块就能改，改完立刻生效；「恢复」回到默认色。</p>
  <div id="tagList"></div>
@@ -695,6 +696,38 @@ $('#exportBtn').onclick=()=>{const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify(DB,null,2)],{type:'application/json'}));
  a.download='calendar-data.json';a.click()};
 async function syncAll(){await syncIcal();await ghPull();render()}
+/* iCal 抓取：Google 不给网页 CORS 头，直连必被浏览器拦，所以依次试公共代理，
+   一条通了就停（少把秘密地址发给别的代理）；上次成功的那条排最前 */
+function normIcalUrl(u){u=(u||'').trim().replace(/^["']|["']$/g,'');
+ if(/^webcal:\/\//i.test(u))u='https://'+u.slice(9);return u}
+const ICAL_ROUTES=[
+ {id:'direct',name:'直连',make:u=>u},
+ {id:'codetabs',name:'代理 codetabs',make:u=>'https://api.codetabs.com/v1/proxy/?quest='+encodeURIComponent(u)},
+ {id:'allorigins',name:'代理 allorigins',make:u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)},
+ {id:'corslol',name:'代理 cors.lol',make:u=>'https://api.cors.lol/?url='+encodeURIComponent(u)},
+ {id:'alloriginsGet',name:'代理 allorigins(get)',make:u=>'https://api.allorigins.win/get?url='+encodeURIComponent(u),
+  unwrap:t=>{try{return JSON.parse(t).contents||''}catch(e){return ''}}},
+ {id:'corsproxy',name:'代理 corsproxy.io',make:u=>'https://corsproxy.io/?url='+encodeURIComponent(u)}];
+async function fetchIcal(cal){
+ const url=normIcalUrl(cal.url);
+ if(!/^https:\/\//i.test(url))throw new Error('地址不对：要填 https 开头的秘密 iCal 地址');
+ const routes=[...ICAL_ROUTES].sort((a,b)=>(b.id===cal.via)-(a.id===cal.via));
+ const errs=[];
+ for(const r of routes){
+  try{
+   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),15000);
+   let res;try{res=await fetch(r.make(url),{signal:ctl.signal,cache:'no-store'})}
+   finally{clearTimeout(timer)}
+   let txt=await res.text();if(r.unwrap)txt=r.unwrap(txt);
+   if(!res.ok)throw new Error('HTTP '+res.status);
+   if(!/BEGIN:VCALENDAR/.test(txt.slice(0,2000)))
+    throw new Error('返回的不是 iCal（地址可能复制错了）');
+   cal.via=r.id;return txt;
+  }catch(e){errs.push(r.name+'：'+(e.name==='AbortError'?'超时'
+    :e instanceof TypeError?'被浏览器拦下（CORS/网络）':e.message||'失败'))}}
+ const hint=/basic\.ics/.test(url)?''
+  :'地址不像秘密 iCal（应以 basic.ics 结尾），先检查是不是复制错了；';
+ throw new Error(hint+'直连和代理都没通（'+errs.join('；')+'）')}
 /* 同步所有开着的日历；没填地址就什么都不动（种子/手动日程保留） */
 async function syncIcal(){
  const cals=(DB.calendars||[]).filter(c=>c.enabled!==false&&c.url);
@@ -702,18 +735,18 @@ async function syncIcal(){
  $('#syncState').textContent='同步日历…';
  const fetched=[],okIds=[],failed=[];
  for(const cal of cals){
-  try{let txt;try{txt=await(await fetch(cal.url)).text()}
-   catch(e){txt=await(await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(cal.url))).text()}
-   if(!txt.includes('BEGIN:VCALENDAR'))throw new Error('不是 iCal 内容');
+  try{const txt=await fetchIcal(cal);
    fetched.push(...parseIcs(txt,cal));okIds.push(cal.id);
-  }catch(e){failed.push(cal.name||'日历')}}
+  }catch(e){failed.push({name:cal.name||'日历',msg:e.message})}}
+ const errText=failed.map(f=>'「'+f.name+'」同步失败：'+f.msg).join(' ');
+ const ce=$('#calErr');if(ce)ce.textContent=errText?errText+'。旧日程保留。':'';
  if(okIds.length){
   /* 同步成功的日历换成新数据；关着的/失败的日历保留旧日程；无归属的种子日程清掉 */
   const kept=DB.events.filter(e=>e.calId&&!okIds.includes(e.calId));
   DB.events=[...kept,...fetched];save();
   $('#syncState').textContent='日历已同步 '+fetched.length+' 条'
-   +(failed.length?'（'+failed.join('、')+' 失败，保留旧的）':'');
- }else $('#syncState').textContent='日历同步失败（地址/CORS），旧日程保留'}
+   +(failed.length?'（'+failed.map(f=>f.name).join('、')+' 失败，保留旧的，原因在设置里）':'');
+ }else{save();$('#syncState').textContent=errText+'。旧日程保留。'}}
 function parseIcsDt(s){if(!s)return null;
  const m=s.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/);if(!m)return null;
  if(!m[4])return{date:`${m[1]}-${m[2]}-${m[3]}`,time:''};
@@ -747,7 +780,8 @@ async function ghPull(){const j=await ghApi('GET');if(!j)return;ghSha=j.sha;
    if(remote.tagColors)DB.tagColors=remote.tagColors;if(remote.todos)DB.todos=remote.todos;
    if(Array.isArray(remote.calendars)){/* 远端只有名字/颜色/开关，iCal 地址只在本机，合并时保留本地地址 */
     const local={};(DB.calendars||[]).forEach(c=>local[c.id]=c);
-    DB.calendars=remote.calendars.map(rc=>Object.assign({},rc,{url:(local[rc.id]||{}).url||''}));
+    DB.calendars=remote.calendars.map(rc=>Object.assign({},rc,
+     {url:(local[rc.id]||{}).url||'',via:(local[rc.id]||{}).via}));
     Object.values(local).forEach(c=>{if(!DB.calendars.some(x=>x.id===c.id))DB.calendars.push(c)});
     compatIcal()}
    localStorage.setItem('calDiary',JSON.stringify(DB));
