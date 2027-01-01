@@ -60,7 +60,7 @@ html[data-theme=dark] .seg button.on{background:#636366}
 .adchip:hover{background:color-mix(in srgb,var(--mut) 9%,transparent)}
 .adchip .addot{flex:none;width:13px;height:13px;border-radius:50%;box-sizing:border-box}
 .adchip .adtitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-/* todo 行：空心圈描边 + 整行底色都是标签色的淡版，多标签淡渐变过渡；节日实心点不动 */
+/* todo 行：空心圈描边 + 整行底色都是所属日历色的淡版；节日实心点不动 */
 .todochip{background:var(--todobg,transparent)}
 .todochip:hover{filter:brightness(.985)}
 .adchip .ck{flex:none;width:16px;height:16px;border-radius:50%;box-sizing:border-box;border:1.6px solid transparent;color:transparent;font-size:0;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(var(--card),var(--card)) padding-box,var(--ckgrad,linear-gradient(90deg,#b8bcc0,#b8bcc0)) border-box}
@@ -93,7 +93,7 @@ body.splitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .hourline b{position:absolute;left:0;top:-7px;width:42px;text-align:right;padding-right:6px;font-size:10px;color:var(--mut);font-weight:400}
 .daycol{position:absolute;top:0;bottom:0;border-left:.5px solid var(--hour)}
 .ev{position:absolute;border-radius:15px;padding:6px 10px;font-size:12.5px;line-height:1.35;color:var(--tx);cursor:pointer;overflow:hidden;word-break:break-word;overflow-wrap:anywhere}
-.ev .t{font-weight:600;display:block}
+.ev .t{font-weight:600;display:block;color:var(--evc,var(--tx))}
 .ev small{display:block;color:var(--mut);font-size:10.5px;margin-top:1px}
 .ev.thin{padding:1px 8px;border-radius:9px;font-size:11.5px;line-height:1.25}
 .ev.thin .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -148,7 +148,7 @@ body.splitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .mo{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:7px;background:transparent;border-radius:22px}
 .mo>div{background:var(--bg);border:.5px solid var(--line);border-radius:18px;min-height:0;padding:7px;font-size:13px;cursor:pointer;overflow:hidden}
 .mo .dim{color:var(--mut);opacity:.55}
-.mo .mev{display:block;border-radius:9px;padding:2px 7px;margin-top:3px;font-size:11px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;font-weight:500}
+.mo .mev{color:var(--evc,var(--tx));display:block;border-radius:9px;padding:2px 7px;margin-top:3px;font-size:11px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;font-weight:500}
 .mo .mmore{font-size:11px;color:var(--mut);margin-top:3px;padding-left:6px}
 .mo .dots{display:none}
 .todaynum{background:var(--red);color:#fff!important;border-radius:50%;width:28px;height:28px;display:inline-flex!important;align-items:center;justify-content:center;font-weight:600}
@@ -324,10 +324,7 @@ html[data-theme=dark] .switch span{background:#39393d}
 .switch span::after{content:'';position:absolute;left:2px;top:2px;width:25px;height:25px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:.2s}
 .switch input:checked+span{background:var(--acc3)}
 .switch input:checked+span::after{transform:translateX(19px)}
-.tagrow{display:flex;align-items:center;gap:10px;padding:6px 2px;border-bottom:.5px solid var(--line)}
-.tagrow input[type=color]{width:30px;height:30px}
 .gpal{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 8px}.gpal button{width:22px;height:22px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
-.tagrow .tn{flex:1;font-size:15px;word-break:break-word}
 .resetbtn{background:var(--card2);color:var(--tx);border:0;border-radius:999px;padding:5px 10px;font-size:12px;cursor:pointer;flex:none}
 .skins{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 2px}
 .skincard{background:var(--bg);border:2px solid transparent;border-radius:18px;padding:12px 10px;cursor:pointer;text-align:left;font-family:inherit;color:var(--tx)}
@@ -649,7 +646,7 @@ body.exporting .view::-webkit-scrollbar{display:none}
  <div class="setH">外观</div>
  <div class="seg" id="themeSeg" style="display:inline-flex"><button data-t="auto">跟随系统</button><button data-t="light">浅色</button><button data-t="dark">深色</button></div>
  <div class="setH">主题</div>
- <p class="hint">每套主题 4 个高光色：今天标记、按钮链接、当前时间线、点缀。点一套立刻换，只改高光，不动日历和标签的颜色。</p>
+ <p class="hint">每套主题 4 个高光色：今天标记、按钮链接、当前时间线、点缀。点一套立刻换，只改高光，不动日历的颜色。</p>
  <div class="skins" id="skinGrid"></div>
  <div class="setH">日历</div>
  <p class="hint">每个日历填它的秘密 iCal 地址（Google 日历设置 → 集成日历 → 秘密地址）。同步时会自动读 Google 日历的颜色（iCal 里带颜色时）；没带就点色块、或下面一排 Google 常用色里选一个对上的。自己选过颜色后，同步不再覆盖。开关关掉就不显示、不同步。iCal 地址随日历配置存进私有仓库（mindy-reader-app，只有填了 token 的设备能读），这样 iPad/手机输一次 token 就能拉到日历和日程，不用每台重填地址；公开仓库不存地址。同步先试直连；Google 不让网页直连时，会依次借公共代理（codetabs / allorigins 等）转一下——代理能看到这个秘密地址和日历内容，这是网页版绕不过去的；介意的话就别填，或用完在 Google 里重置秘密地址。</p>
@@ -660,13 +657,6 @@ body.exporting .view::-webkit-scrollbar{display:none}
  <input type="file" id="icsFile" accept=".ics,text/calendar" multiple style="display:none"></div>
  <p class="hint">代理也通不了时：在 Google 日历设置里导出 .ics，点上面导入，或把文件直接拖到页面上。</p>
  <p class="hint" id="calErr" style="color:var(--danger)"></p>
- <div class="setH">标签颜色</div>
- <p class="hint">和 3x3 一样按标签上色：日程标题/备注里写 #标签，颜色跟第一个标签走；没写标签的日程用它所属日历的颜色。点色块就能改，改完立刻生效；「恢复」回到默认色。</p>
- <div id="tagList"></div>
- <div class="row" style="margin-top:10px">
-  <input type="text" id="newTag" placeholder="新标签名，如 自己做的饭" style="flex:1;width:auto;margin:0">
-  <input type="color" id="newTagColor" value="#ff9f0a">
-  <button class="btn gray" id="tagAdd" style="margin:0">添加</button></div>
  <div class="setH">同步 / AI</div>
  <label>GitHub 同步（和读书一样：数据存私有仓库 mgao13-ui/mindy-reader-app 的 data/calendar-data.json，填 token 才能拉取/保存；公开仓库只放代码和字体）</label>
  <input type="text" id="ghRepo" placeholder="mgao13-ui/mindy-reader-app">
@@ -805,20 +795,10 @@ const dstr=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const parseD=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 let cur=new Date(); cur.setHours(0,0,0,0);
 let view='day';
-/* 标签颜色：和 3x3 一样按标签上色。默认值先按 iOS 系统色给，设置里点色块就能改成她 3x3 里的原色，改过的存 DB.tagColors */
-const LEGACY_C=['#30d158','#ffd60a','#0a84ff','#ff6482'];
-const DEFAULT_TAG_COLORS={
- '🎯目标':'#ff453a','目标':'#ff453a','2027':'#ff453a',
- '提升':'#bf5af2','提升/读书':'#fecb2e','读书':'#fecb2e','提升/读书/阅读库存':'#fecb2e',
- '韩语🇰🇷':'#0a84ff','韩语':'#0a84ff','听说训练':'#64d2ff','提升/韩语听说':'#64d2ff',
- '提升/韩语语法词汇':'#5e5ce6','提升/Duolingo':'#fe2c2c','Duolingo':'#fe2c2c','🦉Duolingo':'#fe2c2c',
- '个人生活':'#ff6482','self care':'#ffd60a','吃吃喝喝🥘':'#fe972d','吃吃喝喝':'#fe972d',
- '自己做的饭':'#ff7245','随橙响🍊':'#fe8d29','Reflection✨':'#cc98f1',
- '一起出门':'#5acdc8','初八':'#5acdc8','陪伴':'#5acdc8','陪伴/🐶 Chuba':'#5acdc8','习惯养成':'#30d158','工作':'#8d8d94'};
-const PRIMARY_TAGS=['🎯目标','提升','提升/Duolingo','提升/韩语语法词汇','提升/韩语听说','提升/读书','提升/读书/阅读库存','个人生活','个人生活/吃吃喝喝🥘','吃吃喝喝🥘','自己做的饭','随橙响🍊','Reflection✨','self care','陪伴','陪伴/🐶 Chuba','一起出门','工作'];
+/* 日程颜色只跟随所属日历，不按标签上色 */
 let DB=JSON.parse(localStorage.getItem('calDiary')||'null')||{canvases:{},docs:{},events:[],settings:{}};
 DB.canvases=DB.canvases||{};DB.docs=DB.docs||{};DB.events=DB.events||[];DB.settings=DB.settings||{};
-DB.tagColors=DB.tagColors||{};DB.todos=DB.todos||[];
+delete DB.tagColors;DB.todos=DB.todos||[];
 /* 数据改存私有仓库（和读书一样，token 才能读写）；公开仓库只放代码，永远不存数据。
    旧版把仓库名单独存了 calGhRepo，迁移时必须连它一起改——之前只改 DB.settings、
    又被 calGhRepo 覆盖回去，导致电脑一直往公开仓库推（iCal 地址被剥掉）、
@@ -873,7 +853,7 @@ function ghQueueLoad(){try{return JSON.parse(localStorage.getItem(GH_QUEUE_KEY)|
 function ghQueueClear(){localStorage.removeItem(GH_QUEUE_KEY)}
 function ghOfflineState(){setSaveState(navigator.onLine===false?'● 离线 · 已存本机，联网自动上传':'● 已存本机 · 待上传，30秒后重试')}
 function ghPayloadObj(){const priv=normGhRepo(DB.settings.repo)!=='mgao13-ui/mindy-calendar';
- return{canvases:DB.canvases,docs:DB.docs,docDeleted:DB.docDeleted||{},tagColors:DB.tagColors||{},
+ return{canvases:DB.canvases,docs:DB.docs,docDeleted:DB.docDeleted||{},
  todos:DB.todos||[],evOverrides:DB.evOverrides||{},calDeleted:DB.calDeleted||[],
  calendars:(DB.calendars||[]).map(c=>({id:c.id,name:c.name,color:c.color,colorManual:!!c.colorManual,colorSource:c.colorSource||'',enabled:c.enabled!==false,...(priv&&c.url?{url:c.url}:{})}))}}
 const ghPayloadStr=()=>JSON.stringify(ghPayloadObj());
@@ -936,39 +916,25 @@ function extractTags(text){const out=[];
 function tagsOf(e){const raw=(e.tags&&e.tags.length)?e.tags:extractTags((e.title||'')+' '+(e.note||''));
  const out=[];raw.forEach(x=>{const t=String(x).replace(/^#+/,'').trim();
   if(isValidTag(t)&&!out.includes(t))out.push(t)});return out}
-/* 清掉已同步进本机的垃圾：旧标题/备注里的 HTML、误读的假标签、假标签的颜色记录 */
+/* 清掉已同步进本机的垃圾：旧标题/备注里的 HTML、误读的假标签 */
 (function(){let changed=false;
  DB.events.forEach(e=>{['title','note'].forEach(k=>{if(e[k]){let c=stripHtml(e[k]);
    if(k==='title')c=c.replace(/\s*\n\s*/g,' ');
    if(c!==e[k]){e[k]=c;changed=true}}});
   if(Array.isArray(e.tags)){const t=tagsOf(e);
    if(t.length!==e.tags.length||t.some((x,i)=>x!==e.tags[i])){e.tags=t;changed=true}}});
- Object.keys(DB.tagColors||{}).forEach(t=>{if(!isValidTag(t)){delete DB.tagColors[t];changed=true}});
  if(changed)localStorage.setItem('calDiary',JSON.stringify(DB))})();
-/* 找色顺序：她改过的精确标签 > 默认精确 > 父标签（提升/读书 先找 提升）> 末段（读书） */
-function tagColor(tag){if(!tag)return null;const custom=DB.tagColors||{};
- const parts=tag.split('/').filter(Boolean);
- const parents=[];for(let i=parts.length-1;i>=1;i--)parents.push(parts.slice(0,i).join('/'));
- const last=parts[parts.length-1];
- return custom[tag]||DEFAULT_TAG_COLORS[tag]
-  ||parents.map(p=>custom[p]).find(Boolean)||parents.map(p=>DEFAULT_TAG_COLORS[p]).find(Boolean)
-  ||custom[last]||DEFAULT_TAG_COLORS[last]||null}
-/* 没配过色的新标签按名字固定分一个色，设置里能改 */
-function hashColor(tag){const pal=['#ff453a','#ff9f0a','#ffd60a','#30d158','#64d2ff','#0a84ff','#bf5af2','#ff6482','#66d4cf','#5e5ce6'];
- let h=0;for(const ch of tag)h=(h*31+ch.codePointAt(0))>>>0;return pal[h%pal.length]}
-const tagColorEff=tag=>tagColor(tag)||hashColor(tag);
-/* 日程颜色：第一个标签的色 > 所属日历的色 > 老数据的 c 色 */
-function evColor(e){const tags=tagsOf(e);if(tags.length)return tagColorEff(tags[0]);
- if(e.eventColor)return e.eventColor;const cal=calOf(e);if(cal&&cal.color)return cal.color;
- if(e.calColor)return e.calColor;return LEGACY_C[e.c||0]||LEGACY_C[0]}
-function hexRgba(hex,a){const m=/^#?([0-9a-f]{6})$/i.exec(hex||'');if(!m)return `rgba(255,255,255,${a})`;
+/* 日程颜色只跟随所属日历；日历缺失时用同步时存下的日历色兜底，再不行淡灰。
+   不看标签、不看单个日程的 eventColor */
+function evColor(e){const cal=calOf(e);if(cal&&cal.color)return cal.color;
+ if(e.calColor)return e.calColor;return '#80868b'}
+function hexRgba(hex,a){const m=/^#?([0-9a-f]{6})$/i.exec(hex||'');if(!m)return `rgba(128,134,139,${a})`;
  const n=parseInt(m[1],16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
-const evStyle=e=>{const c=evColor(e);return `background:${hexRgba(c,.26)};border-left:3px solid ${c}`};
-/* todo 淡色：标签色（t.tags 或标题/备注里的 #标签）调淡；多标签整行+圈边淡渐变，没标签淡灰 */
-function todoStyle(t){const tags=tagsOf(t);const cols=tags.length?tags.map(tagColorEff):['#80868b'];
- const ring=cols.map(c=>hexRgba(c,.55)).join(',');
- const bg=cols.length>1?`linear-gradient(90deg,${cols.map(c=>hexRgba(c,.13)).join(',')})`:hexRgba(cols[0],.11);
- return `--todobg:${bg};--ckgrad:linear-gradient(90deg,${ring})`}
+/* 事件块淡色：日历色只做淡底 + 左边条，文字混回正文色保证可读 */
+const evStyle=e=>{const c=evColor(e);return `--evc:color-mix(in srgb,${c} 55%,var(--tx));background:color-mix(in srgb,${c} 12%,var(--card));border-left:3.5px solid color-mix(in srgb,${c} 65%,var(--card))`};
+/* todo 淡色：所属日历色调淡（TODOs 日历的色），本地 todo 无日历用淡灰 */
+function todoStyle(t){const c=evColor(t);
+ return `--todobg:${hexRgba(c,.11)};--ckgrad:linear-gradient(90deg,${hexRgba(c,.55)},${hexRgba(c,.55)})`}
 
 /* 农历：用浏览器自带中文历，廿三这种写法照 Google 日历 */
 function lunarLabel(d){
@@ -2123,7 +2089,7 @@ function compatIcal(){DB.settings.ical=firstEnabledUrl()}
 $('#setBtn').onclick=()=>{closeSheets();const s=DB.settings;
  $('#ghRepo').value=(s.repo&&s.repo!=='mgao13-ui/mindy-calendar')?s.repo:'mgao13-ui/mindy-reader-app';
  $('#ghToken').value='';$('#aiKey').value=s.aiKey||'';renderGhTokenState();
- renderCalList();renderTagList();
+ renderCalList();
  $('#setSheet').classList.add('open');$('#scrim').classList.add('open');
  if(!(history.state&&history.state.calOverlay==='settings'))history.pushState({calOverlay:'settings'},'')};
 $('#setBack').onclick=()=>{if(history.state&&history.state.calOverlay==='settings')history.back();else closeSheets()};
@@ -2180,28 +2146,7 @@ $('#calAdd').onclick=()=>{const pal=['#0a84ff','#30d158','#ff9f0a','#ff6482','#b
  save();renderCalList();
  const names=$$('#calList .calName'),last=names[names.length-1];
  if(last){last.focus();last.select()}};
-$('#calSync').onclick=async()=>{compatIcal();save();await syncIcal();render();renderCalList();renderTagList()};
-/* 标签颜色表：常用标签 + 日程里出现过的 + 她改过的 */
-function renderTagList(){const wrap=$('#tagList');wrap.innerHTML='';
- const seen=[...PRIMARY_TAGS];
- DB.events.forEach(e=>tagsOf(e).forEach(t=>{if(!seen.includes(t))seen.push(t)}));
- Object.keys(DB.tagColors||{}).forEach(t=>{if(isValidTag(t)&&!seen.includes(t))seen.push(t)});
- seen.sort((a,b)=>{const pa=a.split('/'),pb=b.split('/');for(let i=0;i<Math.max(pa.length,pb.length);i++){if(pa[i]===undefined)return -1;if(pb[i]===undefined)return 1;const d=pa[i].localeCompare(pb[i],'zh');if(d)return d}return 0});
- seen.forEach(tag=>{
-  const row=document.createElement('div');row.className='tagrow';row.style.paddingLeft=(8+(tag.split('/').length-1)*22)+'px';
-  row.innerHTML=`<input type="color" value="${tagColorEff(tag)}" title="改 #${esc(tag)} 的颜色">
-   <span class="tn">#${esc(tag.split('/').pop())}${tag.includes('/')?' <small style="color:var(--mut)">'+esc(tag)+'</small>':''}</span>
-   ${DB.tagColors[tag]?'<button class="resetbtn">恢复</button>':''}`;
-  wrap.appendChild(row);
-  const picker=row.querySelector('input[type=color]');
-  picker.oninput=e=>{DB.tagColors[tag]=e.target.value;save()};
-  picker.onchange=()=>{render();renderTagList()};
-  const rb=row.querySelector('.resetbtn');
-  if(rb)rb.onclick=()=>{delete DB.tagColors[tag];save();render();renderTagList()};
- })}
-$('#tagAdd').onclick=()=>{const name=$('#newTag').value.trim().replace(/^#+/,'');
- if(!isValidTag(name))return;DB.tagColors[name]=$('#newTagColor').value;$('#newTag').value='';
- save();render();renderTagList()};
+$('#calSync').onclick=async()=>{compatIcal();save();await syncIcal();render();renderCalList()};
 /* 设置分区折叠：每个 setH 变成可折叠标题，默认只开外观 */
 (function(){const sheet=$('#setSheet');[...sheet.querySelectorAll('.setH')].forEach((h,i)=>{
  const d=document.createElement('details');d.className='acc';if(i===0)d.open=true;
@@ -2373,8 +2318,6 @@ async function ghPull(){if(ghDirty){await ghPush();if(ghDirty){ghOfflineState();
   if(!hasData(remote)&&hasData(DB)){/* 远端是空的、本机有内容：不覆盖本机，改把本机推上去 */
    ghLastPayload=null;ghDirty=true;await ghPush();return}
   if(remote.canvases||Array.isArray(remote.calendars)){DB.canvases=remote.canvases||DB.canvases;const _mg=mergeDocsByTime(DB.docs,remote.docs||{},DB.docDeleted,remote.docDeleted);DB.docs=_mg.docs;DB.docDeleted=_mg.deleted;normalizeDocs();
-   if(remote.tagColors)DB.tagColors=Object.fromEntries(
-    Object.entries(remote.tagColors).filter(([t])=>isValidTag(t)));
    if(remote.todos)DB.todos=remote.todos;if(remote.evOverrides){DB.evOverrides=remote.evOverrides;applyEvOverrides()}
    const needCalPush=mergeRemoteCalendars(remote);
    persistGhLocal();localStorage.setItem('calDiary',JSON.stringify(DB));
