@@ -213,7 +213,10 @@ html[data-theme=dark] .switch span{background:#39393d}
  <p class="hint">每个日历填它的秘密 iCal 地址（Google 日历设置 → 集成日历 → 秘密地址）。点色块选这个日历的颜色，开关关掉就不显示、不同步。iCal 地址只存本机浏览器，不进 GitHub。同步先试直连；Google 不让网页直连时，会依次借公共代理（codetabs / allorigins 等）转一下——代理能看到这个秘密地址和日历内容，这是网页版绕不过去的；介意的话就别填，或用完在 Google 里重置秘密地址。</p>
  <div id="calList"></div>
  <div><button class="btn gray" id="calAdd">＋ 添加日历</button>
- <button class="btn" id="calSync">↻ 同步日历</button></div>
+ <button class="btn" id="calSync">↻ 同步日历</button>
+ <button class="btn gray" id="icsImport">导入 .ics 文件</button>
+ <input type="file" id="icsFile" accept=".ics,text/calendar" multiple style="display:none"></div>
+ <p class="hint">代理也通不了时：在 Google 日历设置里导出 .ics，点上面导入，或把文件直接拖到页面上。</p>
  <p class="hint" id="calErr" style="color:var(--red)"></p>
  <div class="setH">标签颜色</div>
  <p class="hint">和 3x3 一样按标签上色：日程标题/备注里写 #标签，颜色跟第一个标签走；没写标签的日程用它所属日历的颜色。点色块就能改，改完立刻生效；「恢复」回到默认色。</p>
@@ -708,6 +711,24 @@ $('#tagAdd').onclick=()=>{const name=$('#newTag').value.trim().replace(/^#/,'');
  if(!name)return;DB.tagColors[name]=$('#newTagColor').value;$('#newTag').value='';
  save();render();renderTagList()};
 $('#syncBtn').onclick=syncAll;
+/* .ics 文件导入兜底：按文件名建一个日历条目，同名再导入就替换，不重复 */
+async function importIcsFiles(files){let total=0;
+ for(const f of files){const txt=await f.text();
+  if(!/BEGIN:VCALENDAR/.test(txt.slice(0,2000)))continue;
+  const name=f.name.replace(/\.ics$/i,'');
+  let cal=(DB.calendars||[]).find(c=>c.id==='import-'+name);
+  if(!cal){cal={id:'import-'+name,name,url:'',color:'#0a84ff',enabled:true};
+   DB.calendars=[...(DB.calendars||[]),cal]}
+  const evs=parseIcs(txt,cal);total+=evs.length;
+  DB.events=[...DB.events.filter(e=>e.calId!==cal.id),...evs]}
+ save();render();
+ $('#syncState').textContent=total?('已导入 '+total+' 条日程'):'没导入成：文件不是 .ics 日历'}
+$('#icsImport').onclick=()=>$('#icsFile').click();
+$('#icsFile').onchange=e=>{importIcsFiles([...e.target.files]);e.target.value=''};
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();
+ const fs=[...e.dataTransfer.files].filter(f=>/\.ics$/i.test(f.name));
+ if(fs.length)importIcsFiles(fs)});
 $('#exportBtn').onclick=()=>{const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify(DB,null,2)],{type:'application/json'}));
  a.download='calendar-data.json';a.click()};
@@ -716,14 +737,17 @@ async function syncAll(){if(ghDirty)await ghPush();await syncIcal();await ghPull
    一条通了就停（少把秘密地址发给别的代理）；上次成功的那条排最前 */
 function normIcalUrl(u){u=(u||'').trim().replace(/^["']|["']$/g,'');
  if(/^webcal:\/\//i.test(u))u='https://'+u.slice(9);return u}
+/* 2026-12-31 用公开节假日 ics 实测：corsproxy.link/.site、hexocode 三条通
+   （200 + Access-Control-Allow-Origin:* + 完整 VCALENDAR）；codetabs 521、
+   allorigins 超时/408、cors.lol 与 corsproxy.io 401，旧的只留作最后兜底 */
 const ICAL_ROUTES=[
+ {id:'corslink',name:'代理 corsproxy.link',make:u=>'https://corsproxy.link/?'+encodeURIComponent(u)},
+ {id:'corssite',name:'代理 corsproxy.site',make:u=>'https://corsproxy.site/?'+encodeURIComponent(u)},
+ {id:'hexocode',name:'代理 hexocode',make:u=>'https://allorigins.hexocode.com/get?url='+encodeURIComponent(u),
+  unwrap:t=>{try{return JSON.parse(t).contents||''}catch(e){return ''}}},
  {id:'direct',name:'直连',make:u=>u},
  {id:'codetabs',name:'代理 codetabs',make:u=>'https://api.codetabs.com/v1/proxy/?quest='+encodeURIComponent(u)},
- {id:'allorigins',name:'代理 allorigins',make:u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)},
- {id:'corslol',name:'代理 cors.lol',make:u=>'https://api.cors.lol/?url='+encodeURIComponent(u)},
- {id:'alloriginsGet',name:'代理 allorigins(get)',make:u=>'https://api.allorigins.win/get?url='+encodeURIComponent(u),
-  unwrap:t=>{try{return JSON.parse(t).contents||''}catch(e){return ''}}},
- {id:'corsproxy',name:'代理 corsproxy.io',make:u=>'https://corsproxy.io/?url='+encodeURIComponent(u)}];
+ {id:'allorigins',name:'代理 allorigins',make:u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)}];
 async function fetchIcal(cal){
  const url=normIcalUrl(cal.url);
  if(!/^https:\/\//i.test(url))throw new Error('地址不对：要填 https 开头的秘密 iCal 地址');
