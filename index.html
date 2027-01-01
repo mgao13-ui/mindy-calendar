@@ -506,7 +506,7 @@ html[data-theme=dark] .switch span{background:#39393d}
  <p class="hint">每套主题 4 个高光色：今天标记、按钮链接、当前时间线、点缀。点一套立刻换，只改高光，不动日历和标签的颜色。</p>
  <div class="skins" id="skinGrid"></div>
  <div class="setH">日历</div>
- <p class="hint">每个日历填它的秘密 iCal 地址（Google 日历设置 → 集成日历 → 秘密地址）。同步时会自动读 Google 日历的颜色（iCal 里带颜色时）；没带就点色块、或下面一排 Google 常用色里选一个对上的。自己选过颜色后，同步不再覆盖。开关关掉就不显示、不同步。iCal 地址只存本机浏览器，不进 GitHub。同步先试直连；Google 不让网页直连时，会依次借公共代理（codetabs / allorigins 等）转一下——代理能看到这个秘密地址和日历内容，这是网页版绕不过去的；介意的话就别填，或用完在 Google 里重置秘密地址。</p>
+ <p class="hint">每个日历填它的秘密 iCal 地址（Google 日历设置 → 集成日历 → 秘密地址）。同步时会自动读 Google 日历的颜色（iCal 里带颜色时）；没带就点色块、或下面一排 Google 常用色里选一个对上的。自己选过颜色后，同步不再覆盖。开关关掉就不显示、不同步。iCal 地址随日历配置存进私有仓库（mindy-reader-app，只有填了 token 的设备能读），这样 iPad/手机输一次 token 就能拉到日历和日程，不用每台重填地址；公开仓库不存地址。同步先试直连；Google 不让网页直连时，会依次借公共代理（codetabs / allorigins 等）转一下——代理能看到这个秘密地址和日历内容，这是网页版绕不过去的；介意的话就别填，或用完在 Google 里重置秘密地址。</p>
  <div id="calList"></div>
  <div><button class="btn gray" id="calAdd">＋ 添加日历</button>
  <button class="btn" id="calSync">↻ 同步日历</button>
@@ -666,7 +666,7 @@ function calDefaultColor(name){const k=(name||'').toLowerCase().replace(/[^a-z\u
  return CAL_DEFAULT_COLORS[k]||null}
 function applyCalDefaultColor(cal){if(cal&&!cal.colorManual&&cal.colorSource!=='ical'){
  const d=calDefaultColor(cal.name);if(d){cal.color=d;cal.colorSource='default'}}}
-/* 日历列表：{id,name,color,url,enabled}，url 是秘密 iCal 地址，只存本机 */
+/* 日历列表：{id,name,color,url,enabled}，url 是秘密 iCal 地址，随配置同步到私有仓库 */
 if(!Array.isArray(DB.calendars))
  DB.calendars=[{id:'cal1',name:'Google 日历',color:'#0a84ff',url:DB.settings.ical||'',enabled:true}];
 DB.calendars.forEach((c,i)=>{c.id=c.id||'cal'+(i+1);c.name=c.name||'日历';c.color=c.color||'#0a84ff';
@@ -692,8 +692,9 @@ function ghQueueSave(payloadStr){try{localStorage.setItem(GH_QUEUE_KEY,JSON.stri
 function ghQueueLoad(){try{return JSON.parse(localStorage.getItem(GH_QUEUE_KEY)||'null')}catch(e){return null}}
 function ghQueueClear(){localStorage.removeItem(GH_QUEUE_KEY)}
 function ghOfflineState(){setSaveState(navigator.onLine===false?'● 离线 · 已存本机，联网自动上传':'● 已存本机 · 待上传，30秒后重试')}
-function ghPayloadObj(){return{canvases:DB.canvases,docs:DB.docs,docDeleted:DB.docDeleted||{},tagColors:DB.tagColors||{},
- todos:DB.todos||[],calendars:(DB.calendars||[]).map(c=>({id:c.id,name:c.name,color:c.color,colorManual:!!c.colorManual,colorSource:c.colorSource||'',enabled:c.enabled!==false}))}}
+function ghPayloadObj(){const priv=(DB.settings.repo||'')!=='mgao13-ui/mindy-calendar';
+ return{canvases:DB.canvases,docs:DB.docs,docDeleted:DB.docDeleted||{},tagColors:DB.tagColors||{},
+ todos:DB.todos||[],calendars:(DB.calendars||[]).map(c=>({id:c.id,name:c.name,color:c.color,colorManual:!!c.colorManual,colorSource:c.colorSource||'',enabled:c.enabled!==false,...(priv&&c.url?{url:c.url}:{})}))}}
 const ghPayloadStr=()=>JSON.stringify(ghPayloadObj());
 ghLastPayload=ghPayloadStr();
 function setSaveState(t){const el=$('#saveState');if(el)el.textContent=t}
@@ -705,7 +706,8 @@ function save(){persistGhLocal();localStorage.setItem('calDiary',JSON.stringify(
   else setSaveState('● 已存本机 · 30秒内同步')}
  else{ghDirty=false;ghQueueClear();setSaveState('✓ 已保存')}}
 /* 打开时恢复离线队列：本机有没推上去的改动，先标脏，联网/30秒定时器自动上传 */
-(function(){const q=ghQueueLoad();if(q&&q.payload){ghDirty=true;ghLastPayload=null;
+(function(){if(!localStorage.getItem('calUrlSyncV1')&&(DB.calendars||[]).some(c=>c.url)){ghDirty=true;ghLastPayload=null}
+ const q=ghQueueLoad();if(q&&q.payload){ghDirty=true;ghLastPayload=null;
  if(navigator.onLine===false)setTimeout(ghOfflineState,0)}})();
 setInterval(()=>{if(ghDirty)ghPush()},30000);
 window.addEventListener('online',()=>{if(ghDirty){setSaveState('联网了 · 上传中…');ghPush()}});
@@ -1929,7 +1931,7 @@ $('#exportBtn').onclick=()=>{const a=document.createElement('a');
  (clean.calendars||[]).forEach(c=>delete c.url);
  a.href=URL.createObjectURL(new Blob([JSON.stringify(clean,null,2)],{type:'application/json'}));
  a.download='calendar-data.json';a.click()};
-async function syncAll(){if(ghDirty)await ghPush();await syncIcal();await ghPull();render();renderCalList()}
+async function syncAll(){if(ghDirty)await ghPush();await ghPull();await syncIcal();if(ghDirty)await ghPush();render();renderCalList()}
 /* iCal 抓取：Google 不给网页 CORS 头，直连必被浏览器拦，所以依次试公共代理，
    一条通了就停（少把秘密地址发给别的代理）；上次成功的那条排最前 */
 function normIcalUrl(u){u=(u||'').trim().replace(/^["']|["']$/g,'');
@@ -2027,19 +2029,20 @@ async function ghPull(){if(ghDirty){await ghPush();if(ghDirty){ghOfflineState();
   const hasData=o=>Object.values(o.canvases||{}).some(l=>l&&l.length)||Object.values(o.docs||{}).some(v=>v&&(typeof v==='string'?v:v.content||v.title));
   if(!hasData(remote)&&hasData(DB)){/* 远端是空的、本机有内容：不覆盖本机，改把本机推上去 */
    ghLastPayload=null;ghDirty=true;await ghPush();return}
-  if(remote.canvases){DB.canvases=remote.canvases;const _mg=mergeDocsByTime(DB.docs,remote.docs||{},DB.docDeleted,remote.docDeleted);DB.docs=_mg.docs;DB.docDeleted=_mg.deleted;normalizeDocs();
+  if(remote.canvases||Array.isArray(remote.calendars)){DB.canvases=remote.canvases||DB.canvases;const _mg=mergeDocsByTime(DB.docs,remote.docs||{},DB.docDeleted,remote.docDeleted);DB.docs=_mg.docs;DB.docDeleted=_mg.deleted;normalizeDocs();
    if(remote.tagColors)DB.tagColors=Object.fromEntries(
     Object.entries(remote.tagColors).filter(([t])=>isValidTag(t)));
    if(remote.todos)DB.todos=remote.todos;
-   if(Array.isArray(remote.calendars)){/* 远端只有名字/颜色/开关，iCal 地址只在本机，合并时保留本地地址 */
+   if(Array.isArray(remote.calendars)){/* 按 id 合并：远端带 iCal 地址（私有仓库），本机已有地址不被空值覆盖 */
     const local={};(DB.calendars||[]).forEach(c=>local[c.id]=c);
     DB.calendars=remote.calendars.map(rc=>{const lc=local[rc.id]||{};
      const keepLocal=(lc.colorManual&&!rc.colorManual)||
       (!lc.colorManual&&!rc.colorManual&&lc.colorSource==='ical');
-     return Object.assign({},rc,{url:lc.url||'',via:lc.via,
+     return Object.assign({},lc,rc,{url:lc.url||rc.url||'',via:lc.via||rc.via,
       colorManual:rc.colorManual||lc.colorManual,
       ...(keepLocal?{color:lc.color,colorSource:lc.colorSource}:{})})});
-    Object.values(local).forEach(c=>{if(!DB.calendars.some(x=>x.id===c.id))DB.calendars.push(c)});
+    Object.values(local).forEach(c=>{if(!DB.calendars.some(x=>x.id===c.id)&&
+      !(remote.calendars.length&&!c.url&&(c.id==='cal1'||c.name==='Google 日历')))DB.calendars.push(c)});
     DB.calendars.forEach(applyCalDefaultColor);
     compatIcal()}
    persistGhLocal();localStorage.setItem('calDiary',JSON.stringify(DB));
@@ -2053,14 +2056,14 @@ async function ghPush(){const{repo,token}=DB.settings;if(!repo||!token||ghPushin
  ghPushing=true;setSaveState('保存中…');
  try{
   if(!ghSha){const j=await ghApi('GET');ghSha=j&&j.sha}
-  /* 标签颜色和日历名字/颜色/开关进数据 JSON 跨设备同步；iCal 秘密地址不进仓库，只存本机 */
+  /* 日历配置（含 iCal 地址）进私有仓库数据 JSON 跨设备同步；公开仓库不写地址 */
   const payload=JSON.parse(payloadStr);payload.updated=new Date().toISOString();
   const mkBody=()=>{const b={message:'calendar diary autosave',
    content:btoa(unescape(encodeURIComponent(JSON.stringify(payload,null,2))))};
    if(ghSha)b.sha=ghSha;return b};
   let j=await ghApi('PUT',mkBody());
   if(!j){const g=await ghApi('GET');ghSha=g&&g.sha;j=await ghApi('PUT',mkBody())}
-  if(j){ghSha=j.content.sha;ghLastPayload=payloadStr;
+  if(j){ghSha=j.content.sha;ghLastPayload=payloadStr;try{localStorage.setItem('calUrlSyncV1','1')}catch(e){}
    ghDirty=ghPayloadStr()!==ghLastPayload;
    if(ghDirty)ghQueueSave(ghPayloadStr());else ghQueueClear();
    const t=new Date();
