@@ -100,6 +100,9 @@ body.splitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .ev.thin small{display:none}
 .ev.tiny{padding:0;border-radius:3px}
 .ev.tiny .t,.ev.tiny small{display:none}
+/* 跨午夜续接边压平，一眼看出条是续到明天/从昨晚续来的 */
+.ev.contto{border-bottom-left-radius:4px;border-bottom-right-radius:4px}
+.ev.contfrom{border-top-left-radius:4px;border-top-right-radius:4px}
 .tick{position:absolute;left:43px;width:5px;border-top:.5px solid var(--hour);opacity:.55;pointer-events:none}
 .tick.major{left:39px;width:9px;opacity:.9}
 .evpoint{position:absolute;height:0;cursor:pointer;z-index:26}
@@ -1116,8 +1119,30 @@ function els(){return DB.canvases[canvasId()]||(DB.canvases[canvasId()]=[])}
 /* 画布元素删除留墓碑（elDeleted），合并时不许被别的设备旧数据复活 */
 function tombstoneEl(id){DB.elDeleted=DB.elDeleted||{};DB.elDeleted[id]=Date.now()}
 const calOf=e=>(DB.calendars||[]).find(c=>c.id===e.calId);
-const evOn=s=>DB.events.filter(e=>e.date===s&&(!calOf(e)||calOf(e).enabled!==false))
- .sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+/* 跨午夜日程（22:51 开始、次日 00:41 结束那种）：结束日期存 endDate，
+   旧数据没存 endDate 时，结束时刻比开始还小就认作次日（不然时长算成负数被画成时间点）。
+   evOn 按天切段：当天画到午夜，次日从 0 点续上，段信息在 e.seg，详情开原件 e._orig。 */
+const minsT=t=>{const[a,b]=String(t).split(':').map(Number);return a*60+b};
+const dayDiff=(a,b)=>Math.round((parseD(b)-parseD(a))/864e5);
+const evEndRel=e=>{if(!e.start||!e.end)return null;let rel=minsT(e.end);
+ const dd=e.endDate?dayDiff(e.date,e.endDate):0;
+ if(dd>0)rel+=dd*1440;else if(rel<minsT(e.start))rel+=1440;return rel};
+const evEndDateStr=e=>{if(e.endDate)return e.endDate;const rel=evEndRel(e);
+ if(rel===null)return e.date;const d=parseD(e.date);
+ d.setDate(d.getDate()+Math.floor(rel/1440));return dstr(d)};
+function evSeg(e,s){if(!e.start)return null;const off=dayDiff(e.date,s);if(off<0)return null;
+ const rel=evEndRel(e),st0=minsT(e.start);
+ if(rel===null||rel-st0<=1)return off===0?{s:st0,en:st0,point:true,contFrom:false,contTo:false}:null;
+ const en=rel-off*1440;if(en<=0)return null;
+ const st=off===0?st0:0;if(en<=st)return null;
+ return{s:st,en:Math.min(1440,en),point:false,contFrom:off>0,contTo:en>1440}}
+const evOn=s=>DB.events.flatMap(e=>{
+ if(calOf(e)&&calOf(e).enabled===false)return[];
+ if(!e.start){/* 全天：endDate 是排他结束日，跨多天的每天都露脸 */
+  const inR=(e.endDate&&e.endDate>e.date)?(s>=e.date&&s<e.endDate):s===e.date;
+  return inR?[s===e.date?e:{...e,date:s,_orig:e,_contFrom:true}]:[]}
+ const seg=evSeg(e,s);return seg?[{...e,date:s,seg,_orig:e}]:[]})
+ .sort((a,b)=>((a.seg?a.seg.s:-1)-(b.seg?b.seg.s:-1))||(a.start||'').localeCompare(b.start||''));
 const isToday=d=>dstr(d)===dstr(new Date());
 /* 描述里常带 Google 的 HTML（<br>、<a href…>），显示和读标签前先剥掉，只留文字 */
 function stripHtml(s){return String(s||'')
@@ -1269,8 +1294,10 @@ function render(){
 
 const HOUR_PX=60; const gutterPx=()=>innerWidth<=640?40:48; let GUTTER=gutterPx(); /* 1 分钟 = 1px，5 分钟一个 mark = 5px */
 const minsOf=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
-/* 时间点：没结束时间，或时长 ≤1 分钟（随手打卡那种）→ 圆点标记，不画条 */
-const isPoint=e=>!!e.start&&(!e.end||minsOf(e.end)-minsOf(e.start)<=1);
+/* 时间点：没结束时间，或时长 ≤1 分钟（随手打卡那种）→ 圆点标记，不画条。
+   跨午夜的时长按 evEndRel 算（结束在次日），不会再被误判成时间点。 */
+const isPoint=e=>!!e.start&&(e.seg?e.seg.point:
+ (()=>{const r=evEndRel(e);return r===null||r-minsOf(e.start)<=1})());
 /* 折叠空时段（默认开）：有事的时段前后各留一段正常展开，超过 75 分钟的空档
    压成一条 38px 的折叠带；关掉就回到整天 24 小时全展开。选择记在本机。 */
 let collapseEmpty=localStorage.getItem('calCollapseEmpty')!=='0';
@@ -1278,8 +1305,8 @@ const fmtMin=m=>{m=((m%1440)+1440)%1440;const h=Math.floor(m/60),mm=m%60;
  const ap=h<12?'AM':'PM',h12=h%12===0?12:h%12;return mm?`${h12}:${String(mm).padStart(2,'0')} ${ap}`:`${h12} ${ap}`};
 function buildScale(timed){
  if(!collapseEmpty)return null;
- let iv=timed.map(e=>{const st=minsOf(e.start);
-   return isPoint(e)?[st-20,st+20]:[st-30,Math.min(1440,minsOf(e.end))+30]});
+ let iv=timed.map(e=>{const seg=e.seg||{s:minsOf(e.start),en:minsOf(e.start)};
+   return isPoint(e)?[seg.s-20,seg.s+20]:[seg.s-30,seg.en+30]});
  if(!iv.length)iv=[[9*60,18*60]]; /* 没日程的日子只展开白天，夜里折起来 */
  iv=iv.map(([a,b])=>[Math.max(0,a),Math.min(1440,b)]).sort((x,y)=>x[0]-y[0]);
  const busy=[];iv.forEach(([a,b])=>{const last=busy[busy.length-1];
@@ -1301,7 +1328,8 @@ function foldBandsHtml(scale){
   `<button class="foldband" data-foldband style="top:${g.y}px;height:${g.h}px" title="点一下展开全部"><span>${fmtMin(g.a)} – ${fmtMin(g.b)} 空</span></button>`).join('');
 }
 function layoutOverlap(timed){
- const items=timed.filter(e=>!isPoint(e)).map(e=>({e,s:minsOf(e.start),en:minsOf(e.end)}))
+ const items=timed.filter(e=>!isPoint(e)).map(e=>({e,s:e.seg?e.seg.s:minsOf(e.start),
+   en:e.seg?e.seg.en:Math.min(1440,evEndRel(e)||minsOf(e.start))}))
   .sort((a,b)=>a.s-b.s||a.en-b.en);
  let cluster=[],clusterEnd=-1;
  const flush=()=>{const cols=[];cluster.forEach(it=>{let c=cols.findIndex(end=>end<=it.s);
@@ -1326,11 +1354,15 @@ function evHtml(it,leftCss,widthCss,scale){
  /* 高度严格按时长：以 5 分钟为一档向下取整（5 分钟=5px），没有默认最小高度，
     条的底边永不超过真实结束时间，不挨着的事件绝不碰到一起；太薄就只剩一条，文字点开详情看 */
  const top=yPx(scale,s), durH=Math.max(5,Math.floor((en-s)/5)*5/60*HOUR_PX);
- const cls=durH<=10?' tiny':durH<30?' thin':'';
+ const seg=e.seg||{},cls=(durH<=10?' tiny':durH<30?' thin':'')
+  +(seg.contFrom?' contfrom':'')+(seg.contTo?' contto':'');
  const tags=tagsOf(e);
+ const when=seg.contFrom&&seg.contTo?`续 · 到 ${evEndDateStr(e)} ${e.end}`
+  :seg.contFrom?`00:00 – ${e.end}（昨晚 ${e.start} 开始）`
+  :seg.contTo?`${e.start} – 次日 ${e.end}`:`${e.start} – ${e.end}`;
  return `<div class="ev${cls}" data-title="${esc(e.title)}" data-date="${e.date}" data-start="${e.start}"
   style="top:${top}px;height:${durH}px;left:${leftCss};width:${widthCss};z-index:${col+2};${evStyle(e)}" title="${esc(e.title)}">
-  <span class="t">${esc(e.title)}</span><small>${e.start} – ${e.end}${tags.length?' · #'+esc(tags.join(' #')):''}</small></div>`;
+  <span class="t">${esc(e.title)}</span><small>${when}${tags.length?' · #'+esc(tags.join(' #')):''}</small></div>`;
 }
 function pointHtml(e,leftCss,widthCss,scale){
  const top=yPx(scale,minsOf(e.start)),c=evColor(e),tags=tagsOf(e);
@@ -1342,7 +1374,7 @@ function pointHtml(e,leftCss,widthCss,scale){
 function bindEvents(scopeEvs){
  $$('#view .ev,#view .evpoint').forEach(n=>{
   n.onclick=()=>{const e=scopeEvs.find(x=>x.title===n.dataset.title&&x.date===n.dataset.date&&x.start===n.dataset.start);
-   if(e)openEvent(e)};
+   if(e)openEvent(e._orig||e)};
  });
 }
 function nowLineHtml(dates,scale){
@@ -1402,7 +1434,7 @@ function renderDay(){
  const setFold=v=>{collapseEmpty=v;localStorage.setItem('calCollapseEmpty',v?'1':'0');render()};
  const ft=$('#foldToggle');if(ft)ft.onclick=()=>setFold(!collapseEmpty);
  $$('#view [data-foldband]').forEach(b=>b.onclick=()=>setFold(false));
- $$('#view .adchip[data-adtitle]').forEach(n=>n.onclick=()=>{const e=all.find(x=>x.title===n.dataset.adtitle);if(e)openEvent(e)});
+ $$('#view .adchip[data-adtitle]').forEach(n=>n.onclick=()=>{const e=all.find(x=>x.title===n.dataset.adtitle);if(e)openEvent(e._orig||e)});
  /* 打开停在顶部：all-day 整行先看全，不自动滚到第一个日程把 todo 滚出屏幕 */
  requestAnimationFrame(()=>{const v=$('#view');v.scrollTop=0;
   const y=v.getBoundingClientRect().top+window.scrollY-150;
@@ -1450,12 +1482,12 @@ function renderMonth(){
   const dayEvs=evOn(s);scope.push(...dayEvs);
   const show=dayEvs.slice(0,4),more=dayEvs.length-show.length;
   h+=`<div data-d="${s}" class="${d.getMonth()!==mo?'dim':''}"><span class="${isToday(d)?'todaynum':''}">${d.getDate()}</span>`+
-   show.map(e=>`<span class="mev" data-title="${esc(e.title)}" data-date="${s}" data-start="${e.start||''}" style="${evStyle(e)}" title="${esc(e.title)}">${e.start?e.start+' ':''}${esc(e.title)}</span>`).join('')+
+   show.map(e=>`<span class="mev" data-title="${esc(e.title)}" data-date="${s}" data-start="${e.start||''}" style="${evStyle(e)}" title="${esc(e.title)}">${e.start?(e.seg&&e.seg.contFrom?'00:00':e.start)+' ':''}${esc(e.title)}</span>`).join('')+
    (more>0?`<div class="mmore">+${more} more</div>`:'')+'</div>'}
  $('#view').innerHTML=h+'</div></div>';bindDays();
  $$('#view .mev').forEach(n=>n.onclick=ev=>{ev.stopPropagation();
   const e=scope.find(x=>x.title===n.dataset.title&&x.date===n.dataset.date&&(x.start||'')===n.dataset.start);
-  if(e)openEvent(e)});
+  if(e)openEvent(e._orig||e)});
 }
 function renderYear(){
  const M=['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
@@ -1474,7 +1506,11 @@ function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt
 
 let curEv=null;
 function evWhen(e){const d=parseD(e.date),WD2=['周日','周一','周二','周三','周四','周五','周六'];
- return `${e.date} ${WD2[d.getDay()]}`+(e.start?'  '+e.start+(e.end&&!isPoint(e)?' – '+e.end:''):'  全天')}
+ if(!e.start)return `${e.date} ${WD2[d.getDay()]}  全天`+
+  (e.endDate&&dayDiff(e.date,e.endDate)>1?`（到 ${e.endDate} 前）`:'');
+ const ed=evEndDateStr(e);
+ return `${e.date} ${WD2[d.getDay()]}  ${e.start}`+(e.end&&!isPoint(e)
+  ?(ed!==e.date?` – ${ed} ${WD2[parseD(ed).getDay()]} ${e.end}`:' – '+e.end):'')}
 function openEvent(e){curEv=e;if(window._aiReady)closeAiPanel(true);closeSheets();
  $('#evTitle').textContent=e.title;
  const tags=tagsOf(e),cal=calOf(e);
@@ -1518,6 +1554,10 @@ $('#eeSave').onclick=()=>{if(!curEv)return;
  const edit={title:$('#eeTitle').value.trim()||curEv.title,date:$('#eeDate').value||curEv.date,
   start:$('#eeStart').value,end:$('#eeEnd').value,loc:$('#eeLoc').value.trim()||undefined,
   note:$('#eeNote').value};
+ /* 手改后结束比开始还小 = 跨到次日，endDate 跟着改，别留旧的 */
+ edit.endDate=(edit.start&&edit.end&&minsT(edit.end)<minsT(edit.start))
+  ?dstr(new Date(parseD(edit.date).getTime()+864e5))
+  :(edit.date===curEv.date&&edit.end===curEv.end?curEv.endDate:undefined);
  DB.evOverrides[evKey(curEv)]={edit};Object.assign(curEv,edit);
  save();render();openEvent(curEv)};
 $('#evDel').onclick=()=>{if(!curEv)return;
@@ -2735,7 +2775,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=6;
+const APP_VER=7;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
@@ -2859,8 +2899,9 @@ function parseIcs(txt,cal){const out=[];
    note=stripHtml(unesc(g('DESCRIPTION'))),loc=stripHtml(unesc(g('LOCATION')));
   const cats=g('CATEGORIES').split(',').map(s=>s.trim()).filter(isValidTag);
   const tags=[...new Set([...cats,...extractTags(title+' '+note)])];
-  let end=de?de.time:'';if(end==='00:00'&&de.date!==ds.date)end='23:59';
-  out.push({uid:g('UID')||undefined,date:ds.date,start:ds.time,end,title,note,loc:loc||undefined,tags,
+  /* 结束日期也要存：跨午夜的只存时刻会算出负时长、被画成时间点（2027-01-01 实锤） */
+  const end=de?de.time:'',endDate=de&&de.date!==ds.date?de.date:undefined;
+  out.push({uid:g('UID')||undefined,date:ds.date,start:ds.time,end,endDate,title,note,loc:loc||undefined,tags,
    eventColor:normColor(g('COLOR'))||undefined,calId:cal?cal.id:undefined,calColor:cal?cal.color:undefined,c:0})}
  return out}
 /* GitHub data sync like reader: data/calendar-data.json；自动保存见 save() 旁的30秒定时器 */
@@ -3052,7 +3093,7 @@ function aiContextText(){
  const evs=DB.events.filter(e=>e.date>=r.from&&e.date<=r.to&&(!calOf(e)||calOf(e).enabled!==false))
   .sort((a,b)=>(a.date+(a.start||'')).localeCompare(b.date+(b.start||'')));
  const evLines=evs.slice(0,160).map(e=>{
-  const cal=calOf(e),when=e.start?`${e.start}${e.end?'–'+e.end:''}`:'全天';
+  const cal=calOf(e),when=e.start?`${e.start}${e.end?'–'+(evEndDateStr(e)!==e.date?evEndDateStr(e)+' ':'')+e.end:''}`:'全天';
   const st=isTodoEv(e)?'['+({done:'已完成',pending:'待办',cancelled:'已取消'}[todoStatusOf(e)])+'] ':'';
   const note=stripHtml(e.note).split('\n').filter(l=>!/^\s*(状态|status)\s*[:：]/i.test(l)&&!/3x3\s*id/i.test(l)).join('\n').trim();
   return `- ${e.date} ${when} ${st}${e.title}${cal?'（'+cal.name+'）':''}${e.loc?' @'+e.loc:''}${note?'\n  备注：'+clip(note,300):''}`});
