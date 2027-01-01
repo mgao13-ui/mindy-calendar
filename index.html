@@ -279,8 +279,8 @@ html[data-theme=dark] .switch span{background:#39393d}
   <input type="color" id="newTagColor" value="#ff9f0a">
   <button class="btn gray" id="tagAdd" style="margin:0">添加</button></div>
  <div class="setH">同步 / AI</div>
- <label>GitHub 同步（批注和标签颜色存仓库 data/calendar-data.json，和读书一样）</label>
- <input type="text" id="ghRepo" placeholder="mgao13-ui/mindy-calendar">
+ <label>GitHub 同步（和读书一样：数据存私有仓库 mgao13-ui/mindy-reader-app 的 data/calendar-data.json，填 token 才能拉取/保存；公开仓库只放代码和字体）</label>
+ <input type="text" id="ghRepo" placeholder="mgao13-ui/mindy-reader-app">
  <input type="password" id="ghToken" placeholder="GitHub token（只存本机浏览器）">
  <label>Gemini API key（AI 面板用，只存本机）</label>
  <input type="password" id="aiKey" placeholder="AIza...">
@@ -347,6 +347,8 @@ const PRIMARY_TAGS=['🎯目标','提升','提升/Duolingo','提升/韩语语法
 let DB=JSON.parse(localStorage.getItem('calDiary')||'null')||{canvases:{},docs:{},events:[],settings:{}};
 DB.canvases=DB.canvases||{};DB.docs=DB.docs||{};DB.events=DB.events||[];DB.settings=DB.settings||{};
 DB.tagColors=DB.tagColors||{};DB.todos=DB.todos||[];
+/* 数据改存私有仓库（和读书一样，token 才能读写）；旧默认公开仓库自动迁移 */
+if(!DB.settings.repo||DB.settings.repo==='mgao13-ui/mindy-calendar')DB.settings.repo='mgao13-ui/mindy-reader-app';
 /* 链接解析的临时标记不跨会话保留，失败过的下次打开再试 */
 Object.values(DB.canvases).forEach(list=>list.forEach(el=>{delete el._mapBusy;delete el._mapFail;delete el._gpBusy;delete el._gpFail}));
 /* 日历列表：{id,name,color,url,enabled}，url 是秘密 iCal 地址，只存本机 */
@@ -901,7 +903,7 @@ document.addEventListener('paste',e=>{
 const firstEnabledUrl=()=>{const c=(DB.calendars||[]).find(c=>c.enabled!==false&&c.url);return c?c.url:''};
 function compatIcal(){DB.settings.ical=firstEnabledUrl()}
 $('#setBtn').onclick=()=>{closeSheets();const s=DB.settings;
- $('#ghRepo').value=s.repo||'mgao13-ui/mindy-calendar';
+ $('#ghRepo').value=(s.repo&&s.repo!=='mgao13-ui/mindy-calendar')?s.repo:'mgao13-ui/mindy-reader-app';
  $('#ghToken').value=s.token||'';$('#aiKey').value=s.aiKey||'';
  renderCalList();renderTagList();
  $('#setSheet').classList.add('open');$('#scrim').classList.add('open')};
