@@ -16,6 +16,9 @@ h1{font-size:30px;margin:0;font-weight:700;letter-spacing:-.02em}h1 span{color:v
 html[data-theme=dark] .seg button.on{background:#636366}
 .iconbtn{background:var(--card2);color:var(--tx);border:0;width:36px;height:36px;border-radius:50%;font-size:17px;cursor:pointer}
 .navbtn{background:none;border:0;color:var(--blue);font-size:26px;cursor:pointer;padding:2px 6px;line-height:1}
+.titlerow{align-items:center;gap:8px}.titlerow h1{line-height:1.15}
+.navgroup{display:flex;align-items:center;gap:0;flex:none}
+.navgroup .navbtn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:36px;padding:0;line-height:1}
 #stage{position:relative;margin:10px 14px 14px;flex:1;min-height:0;display:flex}
 .view{position:relative;flex:1;min-width:0;background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:14px 12px 84px;overflow:auto}
 /* all-day 行照 Google Calendar：左侧 gutter 标签，右侧事件条上下叠放，
@@ -150,8 +153,8 @@ html[data-theme=dark] .switch span{background:#39393d}
  .mo>div{padding:4px 3px}.mo .mev{font-size:9.5px}}
 </style></head><body>
 <header>
- <div class="row"><button class="navbtn" id="prev">‹</button><h1 id="title" class="grow"></h1>
- <button class="navbtn" id="next">›</button><button class="iconbtn" id="todayBtn" title="今天">◎</button>
+ <div class="row titlerow"><h1 id="title"></h1><span class="navgroup"><button class="navbtn" id="prev" aria-label="上一页">‹</button><button class="navbtn" id="next" aria-label="下一页">›</button></span><span class="grow"></span>
+ <button class="iconbtn" id="todayBtn" title="今天">◎</button>
  <button class="iconbtn" id="syncBtn" title="同步">↻</button><button class="iconbtn" id="themeBtn" title="浅色/深色">◐</button><button class="iconbtn" id="setBtn" title="设置">⚙</button></div>
  <div class="row" style="margin-top:8px"><div class="seg" id="seg">
   <button data-v="day">Day</button><button data-v="week">Week</button><button data-v="month">Month</button><button data-v="year">Year</button>
