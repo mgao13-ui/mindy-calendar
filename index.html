@@ -2775,7 +2775,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=8;
+const APP_VER=9;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
@@ -3389,8 +3389,10 @@ if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWor
    截的是整个舞台（日历 + 批注画布），先把滚动区展开到完整高度再截，
    不然长日程只截到屏幕里那截。截图库已打包进 app（vendor/，同源加载，
    不再依赖 CDN 是否通），点导出时才加载，不拖慢平时打开；本地文件万一
-   没加载上，再依次试几个 CDN 兜底。外链图片（Google 相册/YouTube 封面）
-   若因跨域截不进来，自动去掉图片重试，文字和批注照样完整导出。 */
+   没加载上，再依次试几个 CDN 兜底。截图前先把外链图片（Google 相册/YouTube
+   封面/黑胶封面）抓成 data URL 内联进页面再截，不然跨域图要么在克隆里重载
+   失败变空白、要么污染画布逼得走「去掉图片重试」——旧版兜底还把手写画板的
+   data URL 图也当跨域一起删了，所以导出里手写和相册图一起没。 */
 let _h2cLoading=null;
 function loadHtml2Canvas(){
  if(window.html2canvas)return Promise.resolve(window.html2canvas);
@@ -3448,8 +3450,77 @@ function sanitizeCloneColors(doc){
    if(!val||!/color\(|oklch|oklab|\blab\(|\blch\(|\bhwb\(/.test(val))continue;
    const fixed=val.replace(_badColorRe,tok=>cssColorToRgba(tok));
    try{el.style.setProperty(prop,fixed,'important')}catch(_){}}})}
+
+/* 外链图 -> data URL：先直连（lh3/ytimg 都带 CORS 头），不行再借已有代理竞速。
+   抓回来重编码成 JPEG data URL 换到 img 上，html2canvas 克隆时不用再跨域加载，
+   也不会污染画布。手写画板本来就是 data URL，不动它。 */
+async function fetchImageBlob(url){
+ const timed=async(u,ms)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
+  try{const r=await fetch(u,{signal:c.signal,cache:'no-store',referrerPolicy:'no-referrer'});
+   if(!r.ok)throw new Error('HTTP '+r.status);
+   const b=await r.blob();
+   if(!b.size||(b.type&&!/^image\//.test(b.type)&&b.type!=='application/octet-stream'))
+    throw new Error('not image '+b.type);
+   return b}finally{clearTimeout(t)}};
+ try{return await timed(url,9000)}catch(e){}
+ const proxies=['https://corsproxy.link/?'+encodeURIComponent(url),
+  'https://corsproxy.site/?'+encodeURIComponent(url),
+  'https://api.allorigins.win/raw?url='+encodeURIComponent(url),
+  'https://api.codetabs.com/v1/proxy/?quest='+encodeURIComponent(url)];
+ return Promise.any(proxies.map(u=>timed(u,12000)))}
+async function blobToDataUrl(blob){
+ try{const bmp=await createImageBitmap(blob);
+  const sc=Math.min(1,1200/Math.max(1,bmp.width));
+  const cv=document.createElement('canvas');
+  cv.width=Math.max(1,Math.round(bmp.width*sc));cv.height=Math.max(1,Math.round(bmp.height*sc));
+  cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
+  return cv.toDataURL('image/jpeg',.92)}catch(e){}
+ return new Promise((res,rej)=>{const fr=new FileReader();
+  fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(blob)})}
+async function inlineExportImages(){
+ const imgs=[...document.querySelectorAll('#stage img')];
+ const restores=[];
+ await Promise.all(imgs.map(async im=>{
+  const src=im.currentSrc||im.src||'';
+  if(!src||src.startsWith('data:')||src.startsWith('blob:'))return;
+  let u;try{u=new URL(src)}catch(e){return}
+  if(u.origin===location.origin)return;
+  try{const data=await blobToDataUrl(await fetchImageBlob(src));
+   restores.push([im,im.getAttribute('src')]);
+   im.removeAttribute('srcset');im.src=data;
+   try{await im.decode()}catch(e){}}
+  catch(e){im.dataset.exportStrip='1'}}));
+ /* 等所有图（包括手写 data 图）都解码完再截，免得截到半张/空白 */
+ await Promise.all(imgs.map(im=>im.complete?null:
+  new Promise(r=>{const done=()=>r();im.addEventListener('load',done,{once:true});
+   im.addEventListener('error',done,{once:true});setTimeout(done,4000)})));
+ if(document.fonts&&document.fonts.ready)try{await document.fonts.ready}catch(e){}
+ return ()=>{restores.forEach(([im,src])=>{if(src)im.src=src});
+  imgs.forEach(im=>delete im.dataset.exportStrip)}}
+/* 导出图顶部拼日期标题（顶栏的 Friday, January 1 …），舞台本身不含它 */
+function addExportHeader(canvas,bg){
+ const titleEl=$('#title');
+ const title=(titleEl?titleEl.innerText:'').replace(/\s+/g,' ').trim();
+ if(!title)return canvas;
+ const stageW=$('#stage').scrollWidth||canvas.width;
+ const k=canvas.width/Math.max(1,stageW);
+ const pad=Math.round(20*k),headH=Math.round(80*k);
+ const out=document.createElement('canvas');
+ out.width=canvas.width;out.height=canvas.height+headH;
+ const ctx=out.getContext('2d');
+ ctx.fillStyle=bg;ctx.fillRect(0,0,out.width,out.height);
+ ctx.fillStyle=cssColorToRgba(getComputedStyle(titleEl).color);
+ ctx.textBaseline='middle';
+ let fs=Math.max(13,Math.round(30*k));
+ const font=f=>`700 ${f}px -apple-system,"SF Pro Text","PingFang SC",sans-serif`;
+ ctx.font=font(fs);
+ while(fs>13&&ctx.measureText(title).width>out.width-pad*2){fs--;ctx.font=font(fs)}
+ ctx.fillText(title,pad,headH/2+Math.round(k));
+ ctx.drawImage(canvas,0,headH);
+ return out}
 async function captureStage(stripImages){
  const h2c=await loadHtml2Canvas();
+ const restoreImgs=await inlineExportImages();
  const stage=$('#stage'),viewEl=$('#view');
  const fullH=Math.max(viewEl.scrollHeight,stage.clientHeight);
  const keep={stageH:stage.style.height,viewH:viewEl.style.height,
@@ -3468,12 +3539,14 @@ async function captureStage(stripImages){
   onclone:doc=>{
    sanitizeCloneColors(doc);
    doc.querySelectorAll('#stage img').forEach(im=>{
-    let cross=false;try{cross=new URL(im.src).origin!==location.origin}catch(_){cross=true}
-    if(!cross)return;
-    if(stripImages)im.remove();
-    else im.crossOrigin='anonymous'})}};
- try{return await h2c(stage,opts)}
- finally{
+    /* data:/blob: 图（手写画板、已内联的相册图）永远保留；
+       只删实在内联失败、还剩跨域 http 的图，且只在兜底重试时删 */
+    const src=im.getAttribute('src')||'';
+    if(src.startsWith('data:')||src.startsWith('blob:'))return;
+    let cross=false;try{cross=new URL(src,location.href).origin!==location.origin}catch(_){cross=false}
+    if(cross&&(stripImages||im.dataset.exportStrip))im.remove()})}};
+ try{return addExportHeader(await h2c(stage,opts),bg)}
+ finally{restoreImgs();
   document.body.classList.remove('exporting');
   stage.style.height=keep.stageH;viewEl.style.height=keep.viewH;
   viewEl.style.overflow=keep.viewOv;viewEl.scrollTop=keep.scroll;sizeCanvas()}}
