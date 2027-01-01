@@ -49,19 +49,29 @@ html[data-theme=dark] .seg button.on{background:#636366}
 .view{position:relative;flex:1;min-width:0;background:var(--card);border-radius:28px;box-shadow:var(--shadow);padding:14px 12px 84px;overflow:auto}
 /* all-day 行照截图：左侧 all-day 标签，右侧每行彩色圆点/圆圈 + 纯文字标题，
    不用全宽色条；下方一条细分隔线 */
-.alldayrow{display:grid;grid-template-columns:calc(var(--split,54%) - 12px) 24px calc(100% - var(--split,54%) - 12px);border-bottom:.5px solid var(--line);padding:2px 0 7px;margin-bottom:2px}
+.alldayrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:.5px solid var(--line);padding:2px 0 9px;margin-bottom:2px}
 .alldayinner{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:start}
-.alldaylabel{text-align:right;padding:3px 10px 0 0;font-size:12px;color:var(--mut);line-height:1.5}
+.alldaylabel{text-align:right;padding:5px 10px 0 0;font-size:12px;color:var(--mut);line-height:1.5}
 .todoadd{border:0;background:none;color:var(--mut);font-size:14px;line-height:1;cursor:pointer;padding:1px 2px}
-.alldaychips{display:flex;flex-direction:column;gap:1px;padding-right:4px;min-width:0}
-.adchip{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:2.5px 6px 2.5px 2px;font-size:14px;line-height:1.4;font-weight:500;color:var(--tx);cursor:pointer;font-family:inherit;min-width:0}
+/* all-day 铺满整行宽度多列排，不再挤在左半边单列 */
+.alldaychips{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px;padding-right:4px;min-width:0}
+@media(max-width:640px){.alldaychips{grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:4px 8px}}
+.adchip{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;border-radius:10px;padding:5px 8px 5px 6px;font-size:14px;line-height:1.4;font-weight:500;color:var(--tx);cursor:pointer;font-family:inherit;min-width:0}
 .adchip:hover{background:color-mix(in srgb,var(--mut) 9%,transparent)}
 .adchip .addot{flex:none;width:13px;height:13px;border-radius:50%;box-sizing:border-box}
 .adchip .adtitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 /* todo 行：空心圈描边 + 整行底色都是标签色的淡版，多标签淡渐变过渡；节日实心点不动 */
 .todochip{background:var(--todobg,transparent)}
 .todochip:hover{filter:brightness(.985)}
-.adchip .ck{flex:none;width:13px;height:13px;border-radius:50%;box-sizing:border-box;border:1.6px solid transparent;color:transparent;font-size:0;background:linear-gradient(var(--card),var(--card)) padding-box,var(--ckgrad,linear-gradient(90deg,#b8bcc0,#b8bcc0)) border-box}
+.adchip .ck{flex:none;width:16px;height:16px;border-radius:50%;box-sizing:border-box;border:1.6px solid transparent;color:transparent;font-size:0;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(var(--card),var(--card)) padding-box,var(--ckgrad,linear-gradient(90deg,#b8bcc0,#b8bcc0)) border-box}
+/* todo 三种状态一眼分清：已完成=实心圈+✓，待办=虚线空圈+淡字，已取消=✕+删除线+更淡 */
+.todochip .stlabel{flex:none;margin-left:auto;font-size:10.5px;color:var(--mut);border:.5px solid var(--line);border-radius:999px;padding:1px 6px;line-height:1.5}
+.todochip.st-done .ck{background:var(--ckgrad,linear-gradient(90deg,#b8bcc0,#b8bcc0));border-color:transparent;color:#fff;font-size:10px;font-weight:700}
+.todochip.st-pending{opacity:.78}
+.todochip.st-pending .ck{background:none;border:1.6px dashed color-mix(in srgb,var(--mut) 75%,transparent);color:transparent}
+.todochip.st-cancelled{opacity:.5}
+.todochip.st-cancelled .adtitle{text-decoration:line-through}
+.todochip.st-cancelled .ck{background:none;border:1.6px solid color-mix(in srgb,var(--mut) 60%,transparent);color:var(--mut);font-size:9px}
 h1 .datenum.today{color:var(--red)}
 h1 .titlecircle{display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--red);color:#fff;font-size:24px;font-weight:600;line-height:1}
 h1 .lunar{font-size:14px;color:var(--mut);font-weight:400;white-space:nowrap;line-height:1}
@@ -1089,15 +1099,38 @@ function nowLineHtml(dates,scale){
  return `<div class="nowline" style="top:${top}px"></div>`;
 }
 
-/* all-day 行：彩色圆点/圆圈 + 纯文字标题，不用色条 */
+/* todo 状态：同步进 Google TODOs 时写在描述里一行「状态: done|pending|cancelled」
+   （也认中文 已完成/待办/已取消）；老数据没写状态的 TODOs 事件都是已勾选的，按 done */
+function todoStatusOf(e){
+ const m=/(?:状态|status)\s*[:：]\s*(done|pending|cancelled|canceled|已完成|完成|待办|未完成|已取消|取消)/i.exec(e.note||'');
+ if(m){const v=m[1].toLowerCase();
+  if(v==='done'||v.includes('完成')&&!v.includes('未'))return'done';
+  if(v.startsWith('cancel')||v.includes('取消'))return'cancelled';
+  return'pending'}
+ if(e.status)return e.status;
+ return e.done===false?'pending':'done'}
+function isTodoEv(e){const cal=calOf(e);
+ return!!((cal&&/^todos?$/i.test((cal.name||'').trim()))||/3x3|状态\s*[:：]|status\s*:/i.test(e.note||''))}
+const TODO_ST={done:['✓','已完成'],pending:['','待办'],cancelled:['✕','已取消']};
+function todoChipHtml(title,style,status,attrs){
+ const[mark,label]=TODO_ST[status]||TODO_ST.done;
+ return `<button class="adchip todochip st-${status}" style="${style}" ${attrs}><span class="ck">${mark}</span><span class="adtitle">${esc(title)}</span><span class="stlabel">${label}</span></button>`}
+/* all-day 行：整行铺开多列；节日实心点，todo 按状态显示 */
 function todoStrip(dateStr,allEvs){
- const done=(DB.todos||[]).filter(t=>t.date===dateStr&&t.done);
- const chips=(allEvs||[]).map(e=>`<button class="adchip" data-adtitle="${esc(e.title)}"><span class="addot" style="background:${evColor(e)}"></span><span class="adtitle">${esc(e.title)}</span></button>`).join('')
-  +done.map(t=>`<button class="adchip todochip" style="${todoStyle(t)}" data-todotitle="${esc(t.title)}" data-tododate="${dateStr}"><span class="ck"></span><span class="adtitle">${esc(t.title)}</span></button>`).join('');
+ const order={done:0,pending:1,cancelled:2};
+ const evs=[...(allEvs||[])].sort((a,b)=>{
+  const ta=isTodoEv(a)?order[todoStatusOf(a)]:-1,tb=isTodoEv(b)?order[todoStatusOf(b)]:-1;
+  return ta-tb});
+ const local=(DB.todos||[]).filter(t=>t.date===dateStr)
+  .sort((a,b)=>order[todoStatusOf(a)]-order[todoStatusOf(b)]);
+ const chips=evs.map(e=>isTodoEv(e)
+   ?todoChipHtml(e.title,todoStyle(e),todoStatusOf(e),`data-adtitle="${esc(e.title)}"`)
+   :`<button class="adchip" data-adtitle="${esc(e.title)}"><span class="addot" style="background:${evColor(e)}"></span><span class="adtitle">${esc(e.title)}</span></button>`).join('')
+  +local.map(t=>todoChipHtml(t.title,todoStyle(t),todoStatusOf(t),
+    `data-todotitle="${esc(t.title)}" data-tododate="${dateStr}"`)).join('');
  const foldBtn=`<div class="foldwrap"><button class="foldbtn${collapseEmpty?' on':''}" id="foldToggle" aria-pressed="${collapseEmpty}" title="空着的时段折起来，一天不用滑很久">${collapseEmpty?'⇕ 展开全部':'⇕ 折叠空时段'}</button></div>`;
- if(!chips)return `<div class="alldayrow"><div class="alldayinner"><div class="alldaylabel">all-day<br><button class="todoadd" data-todoadd="${dateStr}" title="加一个已完成的 todo">＋</button></div><div class="alldaychips"></div></div><div></div>${foldBtn}</div>`;
  return `<div class="alldayrow"><div class="alldayinner"><div class="alldaylabel">all-day<br><button class="todoadd" data-todoadd="${dateStr}" title="加一个已完成的 todo">＋</button></div>
- <div class="alldaychips">${chips}</div></div><div></div>${foldBtn}</div>`}
+ <div class="alldaychips">${chips}</div></div>${foldBtn}</div>`}
 function bindTodos(){$$('#view [data-todoadd]').forEach(b=>b.onclick=()=>{const t=prompt('加一个已完成的 todo');if(t){DB.todos.push({date:b.dataset.todoadd,title:t.trim(),done:true});save();render()}});
  $$('#view .todochip').forEach(b=>b.onclick=()=>{const t=DB.todos.find(x=>x.date===b.dataset.tododate&&x.title===b.dataset.todotitle);if(t&&confirm('取消打勾「'+t.title+'」？')){t.done=false;save();render()}})}
 function renderDay(){
@@ -1131,8 +1164,10 @@ function renderWeek(){
  days.forEach(d=>{h+=`<div data-d="${dstr(d)}">${W[d.getDay()]}<span class="dnum ${isToday(d)?'todaynum':''}">${d.getDate()}</span><span class="lunar">${lunarLabel(d)}</span></div>`});
  h+=`</div><div class="wkall"><div style="text-align:right;color:var(--mut);font-size:10px;padding-right:6px">all-day<br><button class="todoadd" data-todoadd="${dstr(cur)}" title="加一个已完成的 todo">＋</button></div>`;
  days.forEach(d=>{const s=dstr(d);
-  h+='<div>'+evOn(s).filter(e=>!e.start).map(e=>`<span class="chip" data-title="${esc(e.title)}" data-date="${s}"><span class="addot" style="background:${evColor(e)}"></span><span class="adtitle">${esc(e.title)}</span></span>`).join('')
-   +(DB.todos||[]).filter(t=>t.date===s&&t.done).map(t=>`<span class="chip wktodo todochip" style="${todoStyle(t)}" data-todotitle="${esc(t.title)}" data-tododate="${s}"><span class="ck"></span><span class="adtitle">${esc(t.title)}</span></span>`).join('')+'</div>'});
+  h+='<div>'+evOn(s).filter(e=>!e.start).map(e=>isTodoEv(e)
+    ?`<span class="chip wktodo todochip st-${todoStatusOf(e)}" style="${todoStyle(e)}" data-title="${esc(e.title)}" data-date="${s}"><span class="ck">${TODO_ST[todoStatusOf(e)][0]}</span><span class="adtitle">${esc(e.title)}</span></span>`
+    :`<span class="chip" data-title="${esc(e.title)}" data-date="${s}"><span class="addot" style="background:${evColor(e)}"></span><span class="adtitle">${esc(e.title)}</span></span>`).join('')
+   +(DB.todos||[]).filter(t=>t.date===s).map(t=>`<span class="chip wktodo todochip st-${todoStatusOf(t)}" style="${todoStyle(t)}" data-todotitle="${esc(t.title)}" data-tododate="${s}"><span class="ck">${TODO_ST[todoStatusOf(t)][0]}</span><span class="adtitle">${esc(t.title)}</span></span>`).join('')+'</div>'});
  h+=`</div><div class="tlgrid" style="height:${total}px;min-width:min(780px,100%)">${hourLines()}${nowLineHtml(days.map(dstr))}`;
  days.forEach((d,i)=>{
   h+=`<div class="daycol" style="left:calc(${GUTTER}px + (100% - ${GUTTER}px) * ${i} / 7);width:calc((100% - ${GUTTER}px) / 7)"></div>`});
