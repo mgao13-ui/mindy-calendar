@@ -1,1 +1,47 @@
-{"calendars":[],"canvases":{},"docs":{},"tagColors":{},"todos":[],"updated":"2026-12-31"}
+{
+  "canvases": {
+    "day:2026-12-31": []
+  },
+  "docs": {},
+  "tagColors": {},
+  "todos": [],
+  "calendars": [
+    {
+      "id": "cal1",
+      "name": "Google 日历",
+      "color": "#0a84ff",
+      "enabled": true
+    },
+    {
+      "id": "cal1798782007017",
+      "name": "🌱 성장",
+      "color": "#30d158",
+      "enabled": true
+    },
+    {
+      "id": "cal1798782539980",
+      "name": "🌿 일상",
+      "color": "#ff9f0a",
+      "enabled": true
+    },
+    {
+      "id": "cal1798782557452",
+      "name": "🎬 여가",
+      "color": "#ff6482",
+      "enabled": true
+    },
+    {
+      "id": "cal1798782571802",
+      "name": "🗃️ 커리어",
+      "color": "#bf5af2",
+      "enabled": true
+    },
+    {
+      "id": "cal1798782598180",
+      "name": "🧑‍🧑‍🧒 함께 ",
+      "color": "#ffd60a",
+      "enabled": true
+    }
+  ],
+  "updated": "2027-01-01T05:52:17.663Z"
+}
