@@ -14,11 +14,14 @@ h1{font-size:30px;margin:0;font-weight:700;letter-spacing:-.02em}h1 span{color:v
 .seg button{border:0;background:transparent;color:var(--tx);padding:6px 16px;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;transition:.2s}
 .seg button.on{background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.14);font-weight:600}
 html[data-theme=dark] .seg button.on{background:#636366}
-.iconbtn{background:var(--card2);color:var(--tx);border:0;width:36px;height:36px;border-radius:50%;font-size:17px;cursor:pointer}
+.iconbtn{display:inline-flex;align-items:center;justify-content:center;flex:none;background:var(--card2);color:var(--tx);border:0;width:36px;height:36px;padding:0;border-radius:50%;cursor:pointer;line-height:0}
+.iconbtn svg,.navgroup .navbtn svg{display:block;width:20px;height:20px;flex:none}
 .navbtn{background:none;border:0;color:var(--blue);font-size:26px;cursor:pointer;padding:2px 6px;line-height:1}
-.titlerow{align-items:center;gap:8px}.titlerow h1{line-height:1.15}
-.navgroup{display:flex;align-items:center;gap:0;flex:none}
-.navgroup .navbtn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:36px;padding:0;line-height:1}
+.titlerow{align-items:center;gap:8px;min-height:44px}
+.titlerow h1{display:flex;align-items:center;gap:.28em;min-height:44px;line-height:1;white-space:nowrap}
+.titlerow h1>*{display:inline-flex;align-items:center;line-height:1}
+.navgroup{display:flex;align-items:center;gap:0;flex:none;height:44px}
+.navgroup .navbtn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:44px;padding:0;line-height:0}
 #stage{position:relative;margin:10px 14px 14px;flex:1;min-height:0;display:flex}
 .view{position:relative;flex:1;min-width:0;background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:14px 12px 84px;overflow:auto}
 /* all-day 行照 Google Calendar：左侧 gutter 标签，右侧事件条上下叠放，
@@ -33,8 +36,8 @@ html[data-theme=dark] .seg button.on{background:#636366}
 .todochip{background:#80868b}
 html[data-theme=dark] .todochip{background:#5f6368}
 h1 .datenum.today{color:var(--red)}
-h1 .titlecircle{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--red);color:#fff;font-size:24px;font-weight:600;vertical-align:-6px}
-h1 .lunar{font-size:14px;color:var(--mut);font-weight:400;margin-left:4px;white-space:nowrap}
+h1 .titlecircle{display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--red);color:#fff;font-size:24px;font-weight:600;line-height:1}
+h1 .lunar{font-size:14px;color:var(--mut);font-weight:400;white-space:nowrap;line-height:1}
 .wkhead .lunar{display:block;font-size:10px;color:var(--mut);margin-top:1px}
 .daywrap{display:grid;grid-template-columns:54% 46%;gap:0}
 .tl{position:relative;border-right:.5px solid var(--line)}
@@ -176,9 +179,9 @@ html[data-theme=dark] .switch span{background:#39393d}
  .mo>div{padding:4px 3px}.mo .mev{font-size:9.5px}}
 </style></head><body>
 <header>
- <div class="row titlerow"><h1 id="title"></h1><span class="navgroup"><button class="navbtn" id="prev" aria-label="上一页">‹</button><button class="navbtn" id="next" aria-label="下一页">›</button></span><span class="grow"></span>
- <button class="iconbtn" id="todayBtn" title="今天">◎</button>
- <button class="iconbtn" id="syncBtn" title="同步">↻</button><button class="iconbtn" id="themeBtn" title="浅色/深色">◐</button><button class="iconbtn" id="setBtn" title="设置">⚙</button></div>
+ <div class="row titlerow"><h1 id="title"></h1><span class="navgroup"><button class="navbtn" id="prev" aria-label="上一页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 5 8 12 14.5 19"/></svg></button><button class="navbtn" id="next" aria-label="下一页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9.5 5 16 12 9.5 19"/></svg></button></span><span class="grow"></span>
+ <button class="iconbtn" id="todayBtn" title="今天" aria-label="今天"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></button>
+ <button class="iconbtn" id="syncBtn" title="同步" aria-label="同步"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="21 4 21 9 16 9"/><path d="M19.5 14.5A8 8 0 1 1 18.6 6.2L21 9"/></svg></button><button class="iconbtn" id="themeBtn" title="浅色/深色" aria-label="浅色/深色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/></svg></button><button class="iconbtn" id="setBtn" title="设置" aria-label="设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.7M12 18.5v2.7M2.8 12h2.7M18.5 12h2.7M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M18.5 5.5l-1.9 1.9M7.4 16.6l-1.9 1.9"/></svg></button></div>
  <div class="row" style="margin-top:8px"><div class="seg" id="seg">
   <button data-v="day">Day</button><button data-v="week">Week</button><button data-v="month">Month</button><button data-v="year">Year</button>
  </div><span class="grow"></span><span id="syncState" style="font-size:12px;color:var(--mut)"></span>
