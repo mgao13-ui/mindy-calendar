@@ -2240,14 +2240,7 @@ $('#inkDel').onclick=()=>{if(inkEl){DB.canvases[canvasId()]=els().filter(e=>e.id
  m.addEventListener('click',e=>{if(e.target===m)$('#tokenSkip').onclick()})})();
 
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
-let _installEvt=null;
-addEventListener("beforeinstallprompt",e=>{e.preventDefault();_installEvt=e;
- if(localStorage.getItem("calInstallDismiss"))return;
- const b=document.createElement("button");b.id="installBtn";b.textContent="⬇ 安装日历日记";
- b.style.cssText="position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:999;padding:12px 18px;border:0;border-radius:999px;background:var(--acc1,#f2704d);color:#fff;font-size:15px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer";
- b.onclick=async()=>{b.remove();_installEvt.prompt();const r=await _installEvt.userChoice;if(r.outcome!=="accepted")localStorage.setItem("calInstallDismiss","1");_installEvt=null};
- document.body.appendChild(b);setTimeout(()=>b.remove(),30000)});
-addEventListener("appinstalled",()=>{const b=document.getElementById("installBtn");if(b)b.remove()});
+/* 不拦截 beforeinstallprompt、不加浮动安装按钮；安装走浏览器菜单（manifest + sw 保留，仍可安装） */
 
 setSaveState(DB.settings.repo&&DB.settings.token?'同步中…':'● 仅本机保存（设置里填一次 token）');
 render();syncAll(); /* 打开自动同步：有本机 token 就直接拉 GitHub，不用再填 */
