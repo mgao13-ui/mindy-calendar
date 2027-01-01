@@ -563,6 +563,10 @@ header .row{flex-wrap:wrap;row-gap:6px;min-width:0}
  <button class="btn gray" id="exportBtn">导出 JSON</button>
  <button class="btn gray" onclick="closeSheets()">关</button></div>
  <p style="color:var(--mut);font-size:13px;line-height:1.6">照片不存进软件：贴 Google 相册/图片链接自动显示，YouTube 链接显示封面。批注位置用百分比坐标，手机/iPad/电脑不跑位。</p>
+ <div class="setH">版本</div>
+ <p class="hint" id="verInfo">本机版本 2026-12-31</p>
+ <div><button class="btn" id="verRefresh">↻ 刷新版本</button></div>
+ <p class="hint">清掉旧缓存、重新拉最新版。批注和 token 都存在本机/私有仓库，不会丢。</p>
 </div>
 
 <div class="sheet" id="aiSheet"><h2>AI · 朋友视角</h2>
@@ -1946,6 +1950,18 @@ $('#tagAdd').onclick=()=>{const name=$('#newTag').value.trim().replace(/^#+/,'')
  while(n&&!(n.nodeType===1&&n.classList&&n.classList.contains('setH'))){const nx=n.nextSibling;d.appendChild(n);n=nx}
 })})();
 $('#syncBtn').onclick=syncAll;
+/* 版本：显示本机版本 + GitHub 最新提交；刷新版本=注销 SW、清缓存、带时间戳重载 */
+(function(){const el=$('#verInfo');if(!el)return;
+ fetch('https://api.github.com/repos/mgao13-ui/mindy-calendar/commits/main')
+  .then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.sha)return;
+   const d=new Date(j.commit.committer.date);
+   el.textContent='本机版本 2026-12-31 · 最新 '+j.sha.slice(0,7)+'（'+d.toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+'）'})
+  .catch(()=>{});
+ const b=$('#verRefresh');if(b)b.onclick=async()=>{b.disabled=true;b.textContent='刷新中…';
+  try{if('serviceWorker' in navigator){const rs=await navigator.serviceWorker.getRegistrations();
+    await Promise.all(rs.map(r=>r.unregister()))}}catch(e){}
+  try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
+  location.replace(location.pathname+'?v='+Date.now())}})();
 /* .ics 文件导入兜底：按文件名建一个日历条目，同名再导入就替换，不重复 */
 async function importIcsFiles(files){let total=0;
  for(const f of files){const txt=await f.text();
