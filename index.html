@@ -587,6 +587,20 @@ header .row{flex-wrap:wrap;row-gap:6px;min-width:0}
  #stage{width:calc(100% - 12px)}
  header .row:last-child{display:none}
 }
+/* iPad 横屏宽度 >1100 会落到桌面档，之前顶栏没吃 safe-area，
+   black-translucent 状态栏又压在页面上，日期贴顶被裁/虚化。
+   顶栏全局垫 safe-area；横屏平板再多给一点顶部和左右呼吸。 */
+@media(min-width:641px){
+ header{padding-top:calc(14px + env(safe-area-inset-top));
+  padding-left:calc(18px + env(safe-area-inset-left));
+  padding-right:calc(18px + env(safe-area-inset-right))}
+}
+@media(min-width:641px) and (orientation:landscape){
+ header{padding-top:calc(18px + env(safe-area-inset-top));
+  padding-left:calc(20px + env(safe-area-inset-left));
+  padding-right:calc(20px + env(safe-area-inset-right));
+  padding-bottom:10px}
+}
 
 /* 导出当前页：顶栏按钮 + 小菜单；导出时藏掉操作控件，只留日历+批注 */
 #exportMenu{position:fixed;z-index:90;min-width:196px;background:var(--card);border:.5px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:6px;display:none}
