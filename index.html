@@ -179,6 +179,32 @@ body.splitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .wkall .chip:hover{background:color-mix(in srgb,var(--mut) 9%,transparent)}
 .wkall .chip .addot{flex:none;width:calc(11px*var(--splitL));height:calc(11px*var(--splitL));border-radius:50%;box-sizing:border-box}
 .wkall .chip .adtitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* V39 周视图=概览：7 列简洁列表，不再把日视图时间轴缩小硬塞。
+   标题横排最多 2 行截断，绝不一字一行；块与块不重叠。 */
+.wkov{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:start}
+.wkcol{min-width:0;border-left:.5px solid var(--hour);padding:0 4px 10px}
+.wkcol:first-child{border-left:0}
+.wkcol.today{background:color-mix(in srgb,var(--acc2) 6%,transparent);border-radius:14px}
+.wkcolhd{text-align:center;padding:4px 0 8px;cursor:pointer;color:var(--mut);font-size:12px}
+.wkcolhd .dnum{display:block;font-size:20px;color:var(--tx);margin:2px auto;font-weight:500}
+.wkcolhd .lunar{display:block;font-size:10px;color:var(--mut);margin-top:1px}
+.wkitem{display:block;width:100%;text-align:left;border:0;font-family:inherit;cursor:pointer;
+ border-radius:9px;padding:4px 6px 4px 8px;margin:0 0 4px;color:var(--tx);min-width:0}
+.wkitem:hover{filter:brightness(1.06)}
+.wkitem .wkt{display:block;font-size:10px;color:var(--mut);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wkitem .wktitle{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+ font-size:12px;font-weight:600;line-height:1.35;word-break:normal;overflow-wrap:break-word}
+.wkitem.allday .wktitle{font-weight:500}
+.wkitem .ck{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;
+ border-radius:50%;font-size:9px;margin-right:4px;vertical-align:-2px;color:transparent;
+ border:1.5px solid color-mix(in srgb,var(--mut) 60%,transparent)}
+.wkitem.st-done .ck{background:color-mix(in srgb,var(--mut) 70%,transparent);color:#fff;border-color:transparent}
+.wkitem.st-cancelled{opacity:.5}.wkitem.st-cancelled .wktitle{text-decoration:line-through}
+.wknow{display:flex;align-items:center;gap:5px;color:var(--acc3);font-size:10px;font-weight:600;margin:2px 0 5px}
+.wknow::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--acc3);flex:none}
+.wknow::after{content:'';flex:1;border-top:1.5px solid color-mix(in srgb,var(--acc3) 55%,transparent)}
+.wkempty{color:var(--mut);font-size:11px;text-align:center;padding:8px 0;opacity:.6}
+@media(max-width:640px){.wkov{min-width:700px}.weekwrap>.tlscroll{overflow-x:auto}}
 .wkall .chip .ck{flex:none;width:calc(11px*var(--splitL));height:calc(11px*var(--splitL));border-radius:50%;box-sizing:border-box;border:1.5px solid transparent;color:transparent;font-size:0;background:linear-gradient(var(--card),var(--card)) padding-box,var(--ckgrad,linear-gradient(90deg,#b8bcc0,#b8bcc0)) border-box}
 .mowrap{display:flex;flex-direction:column;height:100%;min-height:520px}
 .mohd{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;color:var(--mut);padding:2px 0 8px;font-weight:600}
@@ -1888,39 +1914,37 @@ function renderDay(){
   if(window.scrollY>y+40)window.scrollTo({top:Math.max(0,y)})});
 }
 function renderWeek(){
+ /* V39 周=概览：每天一列简洁列表，点日/点事件进日视图看细节。
+    批注按视图作用域隔离：日批注不在这里出现，周批注（画布元素+右边文档，
+    键 week:周一日期）初始空白、只属于这一周，不影响日视图。 */
  const m=new Date(cur);m.setDate(cur.getDate()-((cur.getDay()+6)%7));
  const days=[...Array(7)].map((_,i)=>{const d=new Date(m);d.setDate(m.getDate()+i);return d});
- const W=['日','一','二','三','四','五','六'],total=24*HOUR_PX;
- let h='<div class="weekwrap"><div class="tlscroll"><div class="wkhead"><div></div>';
- days.forEach(d=>{h+=`<div data-d="${dstr(d)}">${W[d.getDay()]}<span class="dnum ${isToday(d)?'todaynum':''}">${d.getDate()}</span><span class="lunar">${lunarLabel(d)}</span></div>`});
- h+=`</div><div class="wkall"><div style="text-align:right;color:var(--mut);font-size:10px;padding-right:6px">all-day<br><button class="todoadd" data-todoadd="${dstr(cur)}" title="加一个已完成的 todo">＋</button></div>`;
- days.forEach(d=>{const s=dstr(d);
-  h+='<div>'+evOn(s).filter(e=>!e.start).map(e=>isTodoEv(e)
-    ?`<span class="chip wktodo todochip st-${todoStatusOf(e)}" style="${todoStyle(e)}" data-title="${esc(e.title)}" data-date="${s}"><span class="ck">${TODO_ST[todoStatusOf(e)][0]}</span>${fxTitleHtml(e,'adtitle')}</span>`
-    :`<span class="chip" data-title="${esc(e.title)}" data-date="${s}"><span class="addot" style="background:${evColor(e)}"></span>${fxTitleHtml(e,'adtitle')}</span>`).join('')
-   +(DB.todos||[]).filter(t=>t.date===s).map(t=>`<span class="chip wktodo todochip st-${todoStatusOf(t)}" style="${todoStyle(t)}" data-todotitle="${esc(t.title)}" data-tododate="${s}"><span class="ck">${TODO_ST[todoStatusOf(t)][0]}</span>${fxTitleHtml({title:t.title,date:s,start:'',_localTodo:true},'adtitle')}</span>`).join('')+'</div>'});
- h+=`</div><div class="tlgrid" style="height:${total}px;min-width:min(780px,100%)">${hourLines()}${nowLineHtml(days.map(dstr))}`;
- days.forEach((d,i)=>{
-  h+=`<div class="daycol" style="left:calc(${GUTTER}px + (100% - ${GUTTER}px) * ${i} / 7);width:calc((100% - ${GUTTER}px) / 7)"></div>`});
- const allTimed=[];
- days.forEach((d,i)=>{const s=dstr(d),timed=evOn(s).filter(e=>e.start);allTimed.push(...timed);
-  layoutOverlap(timed).forEach(it=>{
-   const left=`calc(${GUTTER}px + (100% - ${GUTTER}px) * ${i} / 7 + (100% - ${GUTTER}px) / 7 * ${it.col} / ${it.ncol} + 2px)`;
-   const width=`calc((100% - ${GUTTER}px) / 7 / ${it.ncol} - 4px)`;
-   h+=it.point?pointHtml(it.e,`calc(${left} + 6px)`,`calc(${width} - 4px)`)
-              :evHtml(it,left,width)})});
+ const W=['日','一','二','三','四','五','六'];
+ const now=new Date(),nowMin=now.getHours()*60+now.getMinutes();
+ const nowLabel='现在 '+pad(now.getHours())+':'+pad(now.getMinutes());
+ let h='<div class="weekwrap"><div class="tlscroll"><div class="wkov">';
+ days.forEach(d=>{
+  const ds=dstr(d),evs=evOn(ds);
+  const all=evs.filter(e=>!e.start),timed=evs.filter(e=>e.start);
+  const local=(DB.todos||[]).filter(t=>t.date===ds);
+  h+=`<div class="wkcol${isToday(d)?' today':''}"><div class="wkcolhd" data-d="${ds}">周${W[d.getDay()]}<span class="dnum ${isToday(d)?'todaynum':''}">${d.getDate()}</span><span class="lunar">${lunarLabel(d)}</span></div>`;
+  all.forEach(e=>{
+   if(isTodoEv(e))h+=`<button class="wkitem allday st-${todoStatusOf(e)}" style="${todoStyle(e)}" data-wkdate="${ds}" title="${esc(e.title)}"><span class="wktitle"><span class="ck">${TODO_ST[todoStatusOf(e)][0]}</span>${esc(e.title)}</span></button>`;
+   else h+=`<button class="wkitem allday" style="${evStyle(e)}" data-wkdate="${ds}" title="${esc(e.title)}"><span class="wktitle">${esc(e.title)}</span></button>`});
+  local.forEach(t=>{h+=`<button class="wkitem allday st-${todoStatusOf(t)}" style="${todoStyle(t)}" data-wkdate="${ds}" title="${esc(t.title)}"><span class="wktitle"><span class="ck">${TODO_ST[todoStatusOf(t)][0]}</span>${esc(t.title)}</span></button>`});
+  let nowShown=false;
+  timed.forEach(e=>{
+   const st=e.seg?e.seg.s:minsOf(e.start);
+   if(isToday(d)&&!nowShown&&st>nowMin){h+=`<div class="wknow">${nowLabel}</div>`;nowShown=true}
+   const when=e.seg&&e.seg.contFrom?'00:00':e.start;
+   h+=`<button class="wkitem" style="${evStyle(e)}" data-wkdate="${ds}" title="${esc(e.title)}"><span class="wkt">${when}${e.end?' – '+e.end:''}</span><span class="wktitle">${esc(e.title)}</span></button>`});
+  if(isToday(d)&&!nowShown)h+=`<div class="wknow">${nowLabel}</div>`;
+  if(!all.length&&!timed.length&&!local.length)h+='<div class="wkempty">—</div>';
+  h+='</div>'});
  h+='</div></div>'+splitDivHtml()+'<div class="reflect">'+fxRightHtml()+'</div></div>';
  $('#view').innerHTML=h;
- bindEvents(allTimed);bindDays();bindTodos();bindSplit();bindFixed();
- $$('#view .wkall .chip').forEach(n=>n.onclick=ev=>{
-  const e=n.dataset.todotitle?{title:n.dataset.todotitle,date:n.dataset.tododate,start:'',_localTodo:true}
-   :DB.events.find(x=>x.title===n.dataset.title&&x.date===n.dataset.date);
-  if(!e)return;
-  if(editMode){const slot=ev.target.closest('.fxslot');
-   if(slot){ev.stopPropagation();openFxEv(e,slot.dataset.slot);return}
-   if(ev.target.closest('.fxtitle')){ev.stopPropagation();openFxTitle(e);return}
-   return} /* 编辑模式点日程本体不弹详情 */
-  openEvent(e)});
+ bindDays();bindSplit();bindFixed();
+ $$('#view .wkitem').forEach(n=>n.onclick=()=>{cur=parseD(n.dataset.wkdate);view='day';render()});
  requestAnimationFrame(()=>{const v=$('#view');v.scrollTop=0;
   const y=v.getBoundingClientRect().top+window.scrollY-150;
   if(window.scrollY>y+40)window.scrollTo({top:Math.max(0,y)})});
@@ -2916,13 +2940,49 @@ function closeSheets(){$$('.sheet').forEach(s=>s.classList.remove('open'));$('#s
 const FX_SLOTS=['up','down','left','right'];
 const FX_SLOT_LABEL={up:'↑ 上边写',down:'↓ 下边写',left:'← 左边写',right:'→ 右边写'};
 function fxStore(){DB.fixed=DB.fixed||{};DB.fixed.ev=DB.fixed.ev||{};DB.fixed.marks=DB.fixed.marks||{};DB.fixed.right=DB.fixed.right||{};return DB.fixed}
-function fxEvKey(e){if(!e)return'';if(e._localTodo)return 'todo|'+e.date+'|'+e.title;
+/* V39 批注作用域：批注属于做它时所在的视图。键 = scope|事件key，
+   scope 与画布同一套：day:YYYY-MM-DD / week:周一日期 / month:YYYY-MM / year:YYYY。
+   日里批的只在那天出现，周里看是空白；周里批的只在那周，不影响日。月/年同理。
+   画布元素与右边文档本来就按 canvasId 存，这次把事件四框+标题mark也纳入。 */
+const FX_SCOPE_RE=/^(day:\d{4}-\d{2}-\d{2}|week:\d{4}-\d{2}-\d{2}|month:\d{4}-\d{2}|year:\d{4})\|/;
+function fxBaseKey(e){if(!e)return'';if(e._localTodo)return 'todo|'+e.date+'|'+e.title;
  const o=e._orig||e;return evKey(o)}
-function fxEvEntry(e,create){const st=fxStore(),k=fxEvKey(e);let en=st.ev[k];
- if(en&&en.text!==undefined&&!FX_SLOTS.some(x=>en[x]))en=st.ev[k]={right:en}; /* 旧单框迁移到右边框 */
- if(!en&&create)en=st.ev[k]={};
+function fxEvKey(e){return canvasId()+'|'+fxBaseKey(e)}
+/* 旧数据无 scope：按事件日期迁到 day scope（她以前都是在日里批的）。
+   事件查不到的旧键保留原样，只在日视图兜底显示，绝不漏到周/月/年，数据不丢。 */
+function fxLegacyDayScope(baseKey,events){
+ let m=/^todo\|(\d{4}-\d{2}-\d{2})\|/.exec(baseKey)||/^(\d{4}-\d{2}-\d{2})\|/.exec(baseKey);
+ if(m)return 'day:'+m[1];
+ const ev=(events||DB.events||[]).find(x=>evKey(x)===baseKey);
+ return ev&&ev.date?'day:'+ev.date:null}
+function fxMigrateScopes(map,events){
+ if(!map)return map;const out={};
+ Object.entries(map).forEach(([k,v])=>{
+  if(FX_SCOPE_RE.test(k)){out[k]=v;return}
+  const scope=fxLegacyDayScope(k,events);
+  const nk=scope?scope+'|'+k:k;
+  if(out[nk]===undefined)out[nk]=v;
+  else if(v&&typeof v==='object'&&out[nk]&&typeof out[nk]==='object'){
+   /* 同事件已有 scoped 版：逐槽/逐字段取 updatedAt 新的，不覆盖丢数据 */
+   const cur=out[nk];
+   Object.entries(v).forEach(([slot,it])=>{
+    if(cur[slot]===undefined||((it&&it.updatedAt)||0)>((cur[slot]&&cur[slot].updatedAt)||0))cur[slot]=it});
+   if((v.updatedAt||0)>(cur.updatedAt||0)&&v.mark!==undefined)out[nk]=v}
+ });
+ return out}
+function fxMigrateAllScopes(){const st=fxStore();
+ st.ev=fxMigrateScopes(st.ev);st.marks=fxMigrateScopes(st.marks)}
+function fxLookup(map,e){const k=fxEvKey(e);
+ if(map[k]!==undefined)return map[k];
+ if(view==='day'){const legacy=map[fxBaseKey(e)];if(legacy!==undefined)return legacy}
+ return undefined}
+function fxEvEntry(e,create){const st=fxStore(),k=fxEvKey(e);let en=fxLookup(st.ev,e);
+ if(en&&en.text!==undefined&&!FX_SLOTS.some(x=>en[x]))en={right:en}; /* 旧单框迁移到右边框 */
+ if(create){if(!en)en={};st.ev[k]=en;
+  const legacy=fxBaseKey(e);if(legacy!==k&&st.ev[legacy]!==undefined&&view==='day')delete st.ev[legacy]}
  return en||{}}
-function fxMarkOf(e){return fxStore().marks[fxEvKey(e)]||{}}
+function fxMarkOf(e){return fxLookup(fxStore().marks,e)||{}}
+fxMigrateAllScopes(); /* 打开即把旧批注迁到 day scope */
 const FX_CIRCLE_SVG='<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M9 23 C6 11 27 3.5 52 4 C78 4.5 95 10 93.5 20 C92 31.5 70 37.5 45 36.8 C21 36 4.5 31 7 19.5 C8.2 13.5 15 8 25 6.2"/></svg>';
 const FX_UNDER_SVG='<svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><path d="M2 7.5 C18 4.8 34 8.6 50 6.4 C66 4.4 84 7.8 98 5.6"/></svg>';
 function fxMarkRange(e,m){const t=e.title||'';
@@ -4093,7 +4153,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=38;
+const APP_VER=39;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
@@ -4298,6 +4358,10 @@ function mergeRemoteData(remote){
  else if(JSON.stringify(DB.splitRatios||{})!==JSON.stringify(remote.splitRatios||{}))need=true;
  /* 固定框合并：四框/标题mark/右边文档都按 updatedAt 新的赢，空设备不覆盖 */
  (function(){const lf=fxStore(),rf=remote.fixed||{};
+  /* V39 合并前先把两边旧批注都迁到 day scope，旧设备推上来的无 scope 键
+     不会再漏进周/月/年，也不会和 scoped 版重复成两份 */
+  lf.ev=fxMigrateScopes(lf.ev);lf.marks=fxMigrateScopes(lf.marks);
+  rf.ev=fxMigrateScopes(rf.ev||{});rf.marks=fxMigrateScopes(rf.marks||{});
   [lf.ev,rf.ev].forEach(m=>Object.keys(m||{}).forEach(k=>{
    if(m[k]&&m[k].text!==undefined)m[k]={right:m[k]}}));
   const mergeMap=(lm,rm)=>{const out={};
