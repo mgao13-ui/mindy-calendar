@@ -1047,6 +1047,43 @@ html[data-theme=dark] .aimodeseg button.on{background:#636366;color:#fff}
  .aimsg{font-size:15.5px}
 }
 @media print{#aiPanel,#aiScrim,#aiTopBtn{display:none!important}}
+
+/* ===== 手写页：打开就是手写图片本身，贴纸在图上布局 ===== */
+#hwBtn{border:0;background:var(--card);color:var(--tx);border-radius:999px;padding:0 14px;min-height:40px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;margin-left:8px}
+#hwPage{position:fixed;inset:0;z-index:120;background:#141210;display:none;overflow:hidden}
+#hwPage.open{display:block}
+#hwStage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:none}
+#hwImg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;user-select:none;-webkit-user-drag:none}
+#hwItems{position:absolute;inset:0}
+.hwitem{position:absolute;transform-origin:center;touch-action:none;cursor:grab}
+.hwitem img{width:100%;display:block;pointer-events:none;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 3px 8px rgba(0,0,0,.25))}
+.hwitem .hwtext{font-family:var(--handfont,inherit);font-size:28px;line-height:1.35;color:#222;white-space:pre-wrap;word-break:break-word;outline:none;min-width:40px}
+.hwitem.sel{outline:1.5px dashed rgba(255,122,26,.95);outline-offset:3px}
+.hwhandle{position:absolute;width:30px;height:30px;border-radius:50%;background:#ff7a1a;color:#fff;border:2px solid #fff;
+ display:none;align-items:center;justify-content:center;font-size:15px;z-index:5;touch-action:none;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.hwitem.sel .hwhandle{display:flex}
+.hwdel{right:-16px;top:-16px;background:#e5484d}
+.hwresize{right:-16px;bottom:-16px;cursor:nwse-resize}
+.hwrotate{left:50%;top:-42px;transform:translateX(-50%);cursor:grab}
+#hwTop{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;z-index:10;
+ display:flex;gap:8px;align-items:center;pointer-events:none}
+#hwTop button{pointer-events:auto;border:0;border-radius:999px;padding:9px 14px;font:inherit;font-size:14px;font-weight:600;
+ background:rgba(20,18,16,.72);color:#fff;backdrop-filter:blur(8px);cursor:pointer;min-height:40px}
+#hwTop button.on{background:#ff7a1a}
+#hwTop .grow{flex:1}
+#hwEmpty{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#fff;
+ font-size:16px;text-align:center;padding:24px;line-height:1.7}
+#hwOcr{position:absolute;left:0;right:0;bottom:0;z-index:11;background:var(--card);color:var(--tx);
+ border-radius:22px 22px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));
+ max-height:62vh;display:none;flex-direction:column;gap:10px;box-shadow:0 -8px 30px rgba(0,0,0,.3)}
+#hwOcr.open{display:flex}
+#hwOcr .row{display:flex;gap:8px;align-items:center}
+#hwOcr input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--tx);
+ border-radius:999px;padding:10px 14px;font:inherit;font-size:16px;outline:none}
+#hwOcr button{border:0;border-radius:999px;padding:10px 14px;font:inherit;font-weight:600;background:var(--card2);color:var(--tx);cursor:pointer}
+#hwOcrText{overflow:auto;white-space:pre-wrap;line-height:1.75;font-size:15.5px;user-select:text;-webkit-user-select:text;padding:2px}
+#hwOcrText mark{background:#ffe08a;color:#222;border-radius:4px;padding:0 1px}
+@media(max-width:640px){#hwTop button{padding:8px 11px;font-size:13px}}
 </style></head><body>
 <header>
  <div class="row titlerow"><h1 id="title"></h1><span class="navgroup"><button class="navbtn" id="prev" aria-label="上一页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 5 8 12 14.5 19"/></svg></button><button class="navbtn" id="next" aria-label="下一页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9.5 5 16 12 9.5 19"/></svg></button></span><span class="grow"></span>
@@ -1054,7 +1091,7 @@ html[data-theme=dark] .aimodeseg button.on{background:#636366;color:#fff}
  <button class="iconbtn" id="syncBtn" title="同步" aria-label="同步"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-13.7 5.7L4 15.5"/><polyline points="4 20 4 15.5 8.5 15.5"/><path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5"/><polyline points="20 4 20 8.5 15.5 8.5"/></svg></button><button class="iconbtn" id="themeBtn" title="浅色/深色" aria-label="浅色/深色"></button><button class="iconbtn" id="aiTopBtn" title="AI 对话（带当前页面）" aria-label="AI 对话"><span class="spark">✦</span>AI</button><button class="iconbtn" id="exportBtn" title="导出当前页" aria-label="导出当前页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><polyline points="7 8.5 12 3.5 17 8.5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button><button class="iconbtn" id="setBtn" title="设置" aria-label="设置"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button></div>
  <div class="row" style="margin-top:8px"><div class="seg" id="seg">
   <button data-v="day">Day</button><button data-v="week">Week</button><button data-v="month">Month</button><button data-v="year">Year</button>
- </div><span class="grow"></span><button id="modeBtn" title="阅读时链接和文档可直接点开；点修改后才能拖动、缩放、旋转">✏️ 修改</button><button id="docLibBtn">📚 文档库</button><span id="syncState" style="font-size:12px;color:var(--mut)"></span>
+ </div><span class="grow"></span><button id="modeBtn" title="阅读时链接和文档可直接点开；点修改后才能拖动、缩放、旋转">✏️ 修改</button><button id="docLibBtn">📚 文档库</button><button id="hwBtn" title="手写日记页：打开就是手写图，在图上布局贴纸">📖 手写页</button><span id="syncState" style="font-size:12px;color:var(--mut)"></span>
  <span id="saveState" title="编辑立刻存本机；每30秒试同步 GitHub，连不上存本机队列，联网自动上传" style="font-size:12px;color:var(--mut);white-space:nowrap;margin-left:10px"></span><span id="verBadge" title="当前版本" style="font-size:11px;font-weight:700;color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:2px 8px;white-space:nowrap;margin-left:8px">V2</span></div>
 </header>
 <div id="exportMenu" role="menu" aria-label="导出当前页">
@@ -1312,6 +1349,26 @@ html[data-theme=dark] .aimodeseg button.on{background:#636366;color:#fff}
  <div id="backlinks" class="noprint"></div>
 </div></div>
 
+<div id="hwPage" aria-label="手写日记页">
+ <div id="hwStage"><img id="hwImg" alt="手写日记"><div id="hwItems"></div></div>
+ <div id="hwEmpty">这一天还没有手写页<br><button id="hwUploadEmpty" style="margin-top:14px;border:0;border-radius:999px;padding:11px 18px;font:inherit;font-weight:600;background:#ff7a1a;color:#fff;cursor:pointer">＋ 上传手写页</button></div>
+ <div id="hwTop">
+  <button id="hwBack">‹ 返回</button>
+  <button id="hwPrev" aria-label="上一页">‹</button><button id="hwPageNo">1/1</button><button id="hwNext" aria-label="下一页">›</button>
+  <span class="grow"></span>
+  <button id="hwAddImg">＋贴纸</button><button id="hwAddText">T 文字</button>
+  <button id="hwOcrBtn">识别字</button><button id="hwEditBtn" class="on">布局</button>
+ </div>
+ <input type="file" id="hwFile" accept="image/*" style="display:none">
+ <input type="file" id="hwPageFile" accept="image/*" style="display:none">
+ <div id="hwOcr">
+  <div class="row"><input id="hwSearch" placeholder="搜这页的字…" autocomplete="off">
+   <span id="hwSearchCnt" style="font-size:12.5px;color:var(--mut);white-space:nowrap"></span>
+   <button id="hwCopy">复制全文</button><button id="hwOcrClose">关</button></div>
+  <div id="hwOcrText"></div>
+ </div>
+</div>
+
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const pad=n=>String(n).padStart(2,'0');
@@ -1323,6 +1380,7 @@ let view='day';
 let DB=JSON.parse(localStorage.getItem('calDiary')||'null')||{canvases:{},docs:{},events:[],settings:{}};
 DB.canvases=DB.canvases||{};DB.elDeleted=DB.elDeleted||{};DB.docs=DB.docs||{};DB.events=DB.events||[];DB.settings=DB.settings||{};
 DB.fixed=DB.fixed||{};DB.fixed.ev=DB.fixed.ev||{};DB.fixed.marks=DB.fixed.marks||{};DB.fixed.right=DB.fixed.right||{};
+DB.handwriting=DB.handwriting||{};
 delete DB.tagColors;DB.todos=DB.todos||[];
 /* 数据改存私有仓库（和读书一样，token 才能读写）；公开仓库只放代码，永远不存数据。
    旧版把仓库名单独存了 calGhRepo，迁移时必须连它一起改——之前只改 DB.settings、
@@ -1380,7 +1438,7 @@ function ghOfflineState(){setSaveState(navigator.onLine===false?'● 离线 · �
 function ghPayloadObj(){const priv=normGhRepo(DB.settings.repo)!=='mgao13-ui/mindy-calendar';
  return{canvases:DB.canvases,elDeleted:DB.elDeleted||{},fixed:DB.fixed||{ev:{},marks:{},right:{}},docs:DB.docs,docDeleted:DB.docDeleted||{},
  todos:DB.todos||[],evOverrides:DB.evOverrides||{},calDeleted:DB.calDeleted||[],splitRatios:DB.splitRatios||{},splitTs:DB.splitTs||0,posV2:DB.posV2||{},
- calendars:(DB.calendars||[]).map(c=>({id:c.id,name:c.name,color:c.color,colorManual:!!c.colorManual,colorSource:c.colorSource||'',enabled:c.enabled!==false,...(priv&&c.url?{url:c.url}:{})}))}}
+ handwriting:DB.handwriting||{},calendars:(DB.calendars||[]).map(c=>({id:c.id,name:c.name,color:c.color,colorManual:!!c.colorManual,colorSource:c.colorSource||'',enabled:c.enabled!==false,...(priv&&c.url?{url:c.url}:{})}))}}
 const ghPayloadStr=()=>JSON.stringify(ghPayloadObj());
 ghLastPayload=ghPayloadStr();
 function setSaveState(t){const el=$('#saveState');if(el)el.textContent=t}
@@ -3922,7 +3980,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=33;
+const APP_VER=34;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
@@ -4142,6 +4200,21 @@ function mergeRemoteData(remote){
   lf.ev=mergeMap(lf.ev,rf.ev);lf.marks=mergeMap(lf.marks,rf.marks);
   lf.right=mergeMap(lf.right,rf.right);
   if(JSON.stringify(lf)!==JSON.stringify(rf))need=true})();
+
+ /* 手写页合并：按日期，页图取新，贴纸逐个按 updatedAt 合并，删除走墓碑。
+    手写图/识别字只随私有仓库同步，公开仓库代码里不含任何日记内容。 */
+ (function(){const lh=DB.handwriting||{},rh=remote.handwriting||{},out={};
+  [...new Set([...Object.keys(rh),...Object.keys(lh)])].sort().forEach(date=>{
+   const a=lh[date]||{},b=rh[date]||{};
+   const pages=((a.updatedAt||0)>=(b.updatedAt||0)?a.pages:b.pages)||a.pages||b.pages||[];
+   const del={};[b.deleted||{},a.deleted||{}].forEach(m=>Object.entries(m).forEach(([k,v])=>del[k]=Math.max(del[k]||0,+v||0)));
+   const byId={};[...(b.items||[]),...(a.items||[])].forEach(it=>{
+    if(it&&it.id&&(!byId[it.id]||(it.updatedAt||0)>=(byId[it.id].updatedAt||0)))byId[it.id]=it});
+   const items=Object.values(byId).filter(it=>!(del[it.id]&&del[it.id]>=(it.updatedAt||0)));
+   out[date]={pages,items,deleted:del,updatedAt:Math.max(a.updatedAt||0,b.updatedAt||0)}});
+  DB.handwriting=out;
+  if(JSON.stringify(out)!==JSON.stringify(rh))need=true;
+  if(window.__hwRefresh)window.__hwRefresh()})();
  DB.posV2=Object.assign({},remote.posV2||{},DB.posV2||{});
  if(JSON.stringify(DB.posV2)!==JSON.stringify(remote.posV2||{}))need=true;
  if(mergeRemoteCalendars(remote))need=true;
@@ -4891,5 +4964,174 @@ async function driveUpload(blob,name){
 })();
 
 setSaveState(DB.settings.repo&&DB.settings.token?'同步中…':'● 仅本机保存（设置里填一次 token）');
+/* ===== 手写页布局：背景就是手写图片本身，打开即图 =====
+   数据在 DB.handwriting[date]={pages:[{id,img,ocr,ar}],items:[...],deleted:{}}
+   只随私有仓库同步；贴纸/文字在图上拖动、缩放、旋转、删除，位置百分比存。 */
+(function(){
+ const page=$('#hwPage'),stage=$('#hwStage'),img=$('#hwImg'),itemsEl=$('#hwItems');
+ if(!page)return;
+ let hwDate=null,hwIdx=0,hwEdit=true,hwSel=null;
+ const entry=()=>DB.handwriting&&DB.handwriting[hwDate];
+ const pages=()=>{const e=entry();return(e&&e.pages)||[]};
+ const curPage=()=>pages()[hwIdx];
+ function hwSave(){const e=entry();if(e)e.updatedAt=Date.now();save()}
+ function fitStage(){
+  const pg=curPage();if(!pg)return;
+  const ar=pg.ar||0.74;
+  const w=Math.min(innerWidth,innerHeight*ar),h=w/ar;
+  stage.style.width=w+'px';stage.style.height=h+'px';
+ }
+ function renderItems(){
+  itemsEl.innerHTML='';
+  const e=entry();if(!e)return;
+  (e.items||[]).filter(it=>it.page===hwIdx).forEach(it=>{
+   const d=document.createElement('div');d.className='hwitem'+(hwSel===it.id?' sel':'');
+   d.style.left=it.x+'%';d.style.top=it.y+'%';d.style.width=it.w+'%';
+   d.style.transform=`translate(-50%,-50%) rotate(${it.rot||0}deg)`;
+   d.dataset.id=it.id;
+   if(it.type==='text'){
+    const t=document.createElement('div');t.className='hwtext';t.textContent=it.text||'';
+    t.style.fontSize=(it.fs||28)+'px';if(it.color)t.style.color=it.color;
+    t.contentEditable=hwEdit?'true':'false';
+    t.addEventListener('blur',()=>{it.text=t.textContent.trim();it.updatedAt=Date.now();
+     if(!it.text)delItem(it.id);else hwSave()});
+    t.addEventListener('pointerdown',ev=>{if(document.activeElement===t)ev.stopPropagation()});
+    d.appendChild(t);
+   }else{
+    const im=document.createElement('img');im.src=it.img;im.alt='贴纸';d.appendChild(im);
+   }
+   [['hwdel','✕'],['hwresize','⤡'],['hwrotate','⟳']].forEach(([cls,ch])=>{
+    const h=document.createElement('span');h.className='hwhandle '+cls;h.textContent=ch;
+    h.dataset.act=cls;d.appendChild(h)});
+   itemsEl.appendChild(d);
+  });
+ }
+ function renderHw(){
+  const pg=curPage(),has=!!pg;
+  $('#hwEmpty').style.display=has?'none':'flex';
+  stage.style.display=has?'block':'none';
+  $('#hwPageNo').textContent=(pages().length?hwIdx+1:0)+'/'+pages().length;
+  $('#hwPrev').style.opacity=hwIdx>0?1:.35;
+  $('#hwNext').style.opacity=hwIdx<pages().length-1?1:.35;
+  $('#hwEditBtn').classList.toggle('on',hwEdit);
+  $('#hwEditBtn').textContent=hwEdit?'布局中':'布局';
+  if(has){if(img.src!==pg.img)img.src=pg.img;fitStage();renderItems();renderOcr()}
+ }
+ window.__hwRefresh=()=>{if(page.classList.contains('open'))renderHw()};
+ function openHw(date){
+  hwDate=date||dstr(cur);
+  if(!entry()||!pages().length){
+   const dates=Object.keys(DB.handwriting||{}).filter(d=>(DB.handwriting[d].pages||[]).length).sort();
+   if(dates.length&&!date)hwDate=dates[dates.length-1];
+  }
+  hwIdx=0;hwSel=null;hwEdit=true;
+  page.classList.add('open');renderHw();
+ }
+ function closeHw(){page.classList.remove('open');$('#hwOcr').classList.remove('open');
+  if(location.hash.startsWith('#handwriting'))history.replaceState(null,'',location.pathname+location.search)}
+ $('#hwBtn').onclick=()=>openHw();
+ $('#hwBack').onclick=closeHw;
+ $('#hwPrev').onclick=()=>{if(hwIdx>0){hwIdx--;hwSel=null;renderHw()}};
+ $('#hwNext').onclick=()=>{if(hwIdx<pages().length-1){hwIdx++;hwSel=null;renderHw()}};
+ $('#hwEditBtn').onclick=()=>{hwEdit=!hwEdit;if(!hwEdit)hwSel=null;renderHw()};
+ addEventListener('resize',()=>{if(page.classList.contains('open'))fitStage()});
+ document.addEventListener('keydown',e=>{
+  if(!page.classList.contains('open'))return;
+  if(e.key==='Escape')closeHw();
+  if((e.key==='Delete'||e.key==='Backspace')&&hwSel&&
+     !/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&!document.activeElement.isContentEditable)
+   delItem(hwSel);
+ });
+ function delItem(id){const e=entry();if(!e)return;
+  e.deleted=e.deleted||{};e.deleted[id]=Date.now();
+  e.items=(e.items||[]).filter(x=>x.id!==id);hwSel=null;hwSave();renderItems()}
+ /* 拖动 / 缩放 / 旋转 */
+ let drag=null;
+ itemsEl.addEventListener('pointerdown',e=>{
+  if(!hwEdit)return;
+  const node=e.target.closest('.hwitem');if(!node)return;
+  const it=(entry().items||[]).find(x=>x.id===node.dataset.id);if(!it)return;
+  const act=e.target.dataset&&e.target.dataset.act;
+  if(act==='hwdel'){e.preventDefault();delItem(it.id);return}
+  hwSel=it.id;renderItems();
+  const r=stage.getBoundingClientRect();
+  drag={it,mode:act==='hwresize'?'resize':act==='hwrotate'?'rotate':'move',
+   sx:e.clientX,sy:e.clientY,x:it.x,y:it.y,w:it.w,rot:it.rot||0,r,
+   cx:r.left+it.x/100*r.width,cy:r.top+it.y/100*r.height,
+   a0:Math.atan2(e.clientY-(r.top+it.y/100*r.height),e.clientX-(r.left+it.x/100*r.width))};
+  e.preventDefault();
+ });
+ addEventListener('pointermove',e=>{
+  if(!drag)return;const{it,r}=drag;
+  if(drag.mode==='move'){
+   it.x=Math.min(98,Math.max(2,drag.x+(e.clientX-drag.sx)/r.width*100));
+   it.y=Math.min(98,Math.max(2,drag.y+(e.clientY-drag.sy)/r.height*100));
+  }else if(drag.mode==='resize'){
+   it.w=Math.min(95,Math.max(6,drag.w+(e.clientX-drag.sx)/r.width*100));
+  }else{
+   const a=Math.atan2(e.clientY-drag.cy,e.clientX-drag.cx);
+   it.rot=Math.round(drag.rot+(a-drag.a0)*180/Math.PI);
+  }
+  it.updatedAt=Date.now();renderItems();
+ });
+ addEventListener('pointerup',()=>{if(drag){drag=null;hwSave()}});
+ stage.addEventListener('pointerdown',e=>{
+  if(e.target===img||e.target===itemsEl){hwSel=null;renderItems()}});
+ /* 加贴纸/照片：本机压缩后存私有数据 */
+ function fileToDataUrl(file,maxDim,cb){
+  const url=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{URL.revokeObjectURL(url);
+   const k=Math.min(1,maxDim/Math.max(im.naturalWidth,im.naturalHeight));
+   const cv=document.createElement('canvas');
+   cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);
+   cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+   const isPng=/png/i.test(file.type);
+   cb(cv.toDataURL(isPng?'image/png':'image/jpeg',.85),cv.width/cv.height)};
+  im.src=url;
+ }
+ $('#hwAddImg').onclick=()=>{if(!curPage())return;$('#hwFile').click()};
+ $('#hwFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  fileToDataUrl(f,900,(dataUrl)=>{
+   const it={id:'hw'+Date.now(),type:'sticker',page:hwIdx,img:dataUrl,
+    x:50,y:50,w:36,rot:0,updatedAt:Date.now()};
+   entry().items=entry().items||[];entry().items.push(it);hwSel=it.id;hwEdit=true;
+   hwSave();renderHw()})};
+ $('#hwAddText').onclick=()=>{if(!curPage())return;
+  const it={id:'hw'+Date.now(),type:'text',page:hwIdx,text:'写点什么',
+   x:50,y:50,w:44,rot:0,fs:28,updatedAt:Date.now()};
+  entry().items=entry().items||[];entry().items.push(it);hwSel=it.id;hwEdit=true;
+  hwSave();renderHw();
+  const t=itemsEl.querySelector(`[data-id="${it.id}"] .hwtext`);
+  if(t){t.focus();document.execCommand&&document.execCommand('selectAll',false,null)}};
+ /* 上传手写页（新日期） */
+ $('#hwUploadEmpty').onclick=()=>$('#hwPageFile').click();
+ $('#hwPageFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  fileToDataUrl(f,1500,(dataUrl,ar)=>{
+   DB.handwriting[hwDate]=DB.handwriting[hwDate]||{pages:[],items:[],deleted:{}};
+   DB.handwriting[hwDate].pages.push({id:'pg'+Date.now(),img:dataUrl,ocr:'',ar});
+   hwIdx=DB.handwriting[hwDate].pages.length-1;hwSave();renderHw()})};
+ /* 识别字：可复制、可搜，不替代手写图 */
+ function ocrText(){const pg=curPage();return(pg&&pg.ocr)||''}
+ function renderOcr(){
+  const q=$('#hwSearch').value.trim(),txt=ocrText(),box=$('#hwOcrText');
+  if(!q){box.textContent=txt;$('#hwSearchCnt').textContent='';return}
+  const parts=txt.split(q);$('#hwSearchCnt').textContent=(parts.length-1)+' 处';
+  box.innerHTML=parts.map(p=>p.replace(/&/g,'&amp;').replace(/</g,'&lt;'))
+   .join('<mark>'+q.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</mark>');
+ }
+ $('#hwOcrBtn').onclick=()=>{$('#hwOcr').classList.toggle('open');renderOcr()};
+ $('#hwOcrClose').onclick=()=>$('#hwOcr').classList.remove('open');
+ $('#hwSearch').addEventListener('input',renderOcr);
+ $('#hwCopy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(ocrText());$('#hwCopy').textContent='已复制'}
+  catch(e){const r=document.createRange();r.selectNodeContents($('#hwOcrText'));
+   const sel=getSelection();sel.removeAllRanges();sel.addRange(r);
+   document.execCommand&&document.execCommand('copy');$('#hwCopy').textContent='已复制'}
+  setTimeout(()=>$('#hwCopy').textContent='复制全文',1400)};
+ /* 深链 #handwriting=2027-01-01 直接打开那天手写页 */
+ const m=location.hash.match(/handwriting=(\d{4}-\d{2}-\d{2})/);
+ if(m)openHw(m[1]);
+})();
+
 render();syncAll(); /* 打开自动同步：有本机 token 就直接拉 GitHub，不用再填 */
 </script></body></html>
