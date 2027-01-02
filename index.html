@@ -4070,7 +4070,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=35;
+const APP_VER=36;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
@@ -4296,7 +4296,16 @@ function mergeRemoteData(remote){
  (function(){const lh=DB.handwriting||{},rh=remote.handwriting||{},out={};
   [...new Set([...Object.keys(rh),...Object.keys(lh)])].sort().forEach(date=>{
    const a=lh[date]||{},b=rh[date]||{};
-   const pages=((a.updatedAt||0)>=(b.updatedAt||0)?a.pages:b.pages)||a.pages||b.pages||[];
+   /* 页图逐页按 page.updatedAt 合并（不是整天 entry 时间）：旧设备拖贴纸
+      bump 了 entry 时间，也不能把远端更新的页图（贴纸版）冲回旧图。
+      没时间戳的旧页图输给有时间戳的；同时间远端赢。 */
+   const pgById={},pgOrder=[];
+   [...(b.pages||[]),...(a.pages||[])].forEach(p=>{
+    if(!p)return;const id=p.id||('idx'+pgOrder.length);
+    if(!pgById[id]){pgById[id]=p;pgOrder.push(id)}
+    else{const cur=pgById[id];
+     if((p.updatedAt||0)>(cur.updatedAt||0))pgById[id]=p}});
+   const pages=pgOrder.map(id=>pgById[id]);
    const del={};[b.deleted||{},a.deleted||{}].forEach(m=>Object.entries(m).forEach(([k,v])=>del[k]=Math.max(del[k]||0,+v||0)));
    const byId={};[...(b.items||[]),...(a.items||[])].forEach(it=>{
     if(it&&it.id&&(!byId[it.id]||(it.updatedAt||0)>=(byId[it.id].updatedAt||0)))byId[it.id]=it});
@@ -5064,7 +5073,7 @@ setSaveState(DB.settings.repo&&DB.settings.token?'同步中…':'● 仅本机�
  const entry=()=>DB.handwriting&&DB.handwriting[hwDate];
  const pages=()=>{const e=entry();return(e&&e.pages)||[]};
  const curPage=()=>pages()[hwIdx];
- function hwSave(){const e=entry();if(e)e.updatedAt=Date.now();save()}
+ function hwSave(){const e=entry();if(e)e.updatedAt=Date.now();save()} /* entry 时间只管贴纸层，页图新鲜度看 page.updatedAt */
  function fitStage(){
   const pg=curPage();if(!pg)return;
   const ar=pg.ar||0.74;
@@ -5199,7 +5208,7 @@ setSaveState(DB.settings.repo&&DB.settings.token?'同步中…':'● 仅本机�
  $('#hwPageFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   fileToDataUrl(f,1500,(dataUrl,ar)=>{
    DB.handwriting[hwDate]=DB.handwriting[hwDate]||{pages:[],items:[],deleted:{}};
-   DB.handwriting[hwDate].pages.push({id:'pg'+Date.now(),img:dataUrl,ocr:'',ar});
+   DB.handwriting[hwDate].pages.push({id:'pg'+Date.now(),img:dataUrl,ocr:'',ar,updatedAt:Date.now()});
    hwIdx=DB.handwriting[hwDate].pages.length-1;hwSave();renderHw()})};
  /* 识别字：可复制、可搜，不替代手写图 */
  function ocrText(){const pg=curPage();return(pg&&pg.ocr)||''}
@@ -5225,4 +5234,9 @@ setSaveState(DB.settings.repo&&DB.settings.token?'同步中…':'● 仅本机�
 })();
 
 render();syncAll(); /* 打开自动同步：有本机 token 就直接拉 GitHub，不用再填 */
+/* 开着的页面也要能收到别处更新的数据（如贴纸版页图）：每60秒/切回前台时
+   若本机没有待推改动就拉一次，合并后手写页自动刷新。不打断编辑中的输入。 */
+setInterval(()=>{if(!ghDirty&&!ghPushing&&document.visibilityState==='visible'&&
+ !/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&!document.activeElement.isContentEditable)ghPull()},60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!ghDirty&&!ghPushing)ghPull()});
 </script></body></html>
