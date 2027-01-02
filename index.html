@@ -1048,6 +1048,29 @@ html[data-theme=dark] .aimodeseg button.on{background:#636366;color:#fff}
 }
 @media print{#aiPanel,#aiScrim,#aiTopBtn{display:none!important}}
 
+/* ===== 手写图墙：月/年方格，首图填满格子，日期圈在图上 ===== */
+.hwgalbar{display:flex;gap:8px;align-items:center;margin:0 2px 10px}
+.hwgalbar .seg2{display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.hwgalbar .seg2 button{border:0;background:transparent;color:var(--mut);font:inherit;font-size:13px;font-weight:600;padding:7px 16px;border-radius:999px;cursor:pointer;min-height:34px}
+.hwgalbar .seg2 button.on{background:var(--tx);color:var(--bg)}
+.hwmo{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.hwcell{position:relative;aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:var(--card);border:.5px solid var(--line);cursor:pointer;padding:0;font:inherit}
+.hwcell img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+.hwcell .dnum2{position:absolute;left:7px;top:7px;z-index:2;min-width:27px;height:27px;padding:0 4px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:var(--tx)}
+.hwcell.has .dnum2{background:rgba(20,18,16,.55);color:#fff;backdrop-filter:blur(4px);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.85)}
+.hwcell.today .dnum2{background:var(--red);color:#fff;box-shadow:none}
+.hwcell.dim{opacity:.38}
+.hwcell .pgcnt{position:absolute;right:7px;bottom:7px;z-index:2;background:rgba(20,18,16,.6);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px}
+.hwcell:active{transform:scale(.97)}
+.hwyr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 26px}
+.hwyr h3{color:var(--red);margin:2px 0 8px;font-size:clamp(15px,1.4vw,19px);cursor:pointer}
+.hwmini{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.hwmini .hwcell{border-radius:7px}
+.hwmini .hwcell .dnum2{left:2px;top:2px;min-width:16px;height:16px;font-size:9.5px;padding:0 2px}
+.hwmini .hwcell .pgcnt{display:none}
+.hwmini .wd{font-size:10px;color:var(--mut);text-align:center;padding:1px 0}
+@media(max-width:900px){.hwyr{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px}}
+@media(max-width:640px){.hwmo{gap:4px}.hwcell{border-radius:10px}.hwcell .dnum2{left:4px;top:4px;min-width:23px;height:23px;font-size:12.5px}.hwyr{gap:16px 12px}}
 /* ===== 手写页：打开就是手写图片本身，贴纸在图上布局 ===== */
 #hwBtn{border:0;background:var(--card);color:var(--tx);border-radius:999px;padding:0 14px;min-height:40px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;margin-left:8px}
 #hwPage{position:fixed;inset:0;z-index:120;background:#141210;display:none;overflow:hidden}
@@ -1376,6 +1399,7 @@ const dstr=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const parseD=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 let cur=new Date(); cur.setHours(0,0,0,0);
 let view='day';
+let hwGalMode=localStorage.getItem('calHwGalMode')||'hw'; /* 月/年默认手写图墙，可切回日程 */
 /* 日程颜色只跟随所属日历，不按标签上色 */
 let DB=JSON.parse(localStorage.getItem('calDiary')||'null')||{canvases:{},docs:{},events:[],settings:{}};
 DB.canvases=DB.canvases||{};DB.elDeleted=DB.elDeleted||{};DB.docs=DB.docs||{};DB.events=DB.events||[];DB.settings=DB.settings||{};
@@ -1666,7 +1690,9 @@ function render(){
   $('#title').innerHTML=mob?`${m.getMonth()+1}月${m.getDate()}日 – ${e.getMonth()+1}月${e.getDate()}日`
    :`${sm} ${m.getDate()} – ${m.getMonth()===e.getMonth()?'':se+' '}${e.getDate()} <span>${e.getFullYear()}</span>`;
  }else{
-  $('#title').innerHTML=mob?(view==='year'?`${cur.getFullYear()}年`:`${cur.getFullYear()}年${cur.getMonth()+1}月`)
+  const MCN=['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+  $('#title').innerHTML=(view==='month'&&hwGalMode==='hw')?`${MCN[cur.getMonth()]} <span>${cur.getFullYear()}</span>`
+   :mob?(view==='year'?`${cur.getFullYear()}年`:`${cur.getFullYear()}年${cur.getMonth()+1}月`)
    :(view==='year'?`${cur.getFullYear()}`:`${M[cur.getMonth()]} <span>${cur.getFullYear()}</span>`);
  }
  ({day:renderDay,week:renderWeek,month:renderMonth,year:renderYear})[view]();
@@ -1895,10 +1921,65 @@ function renderWeek(){
   const y=v.getBoundingClientRect().top+window.scrollY-150;
   if(window.scrollY>y+40)window.scrollTo({top:Math.max(0,y)})});
 }
+function hwFirstPage(dateStr){const e=DB.handwriting&&DB.handwriting[dateStr];
+ return e&&e.pages&&e.pages.length?e.pages[0]:null}
+/* 缩略图最省空间：本机从手写原图派生 240px 方图，内存+localStorage 缓存，
+   不往私有数据里再存一份大图；全图只在点开手写页时加载。
+   数据再涨时可按月拆分私有 JSON，缩略图逻辑不用改。 */
+const _hwThumbMem={};
+function hwThumbKey(dateStr,pg){return 'hwthumb:'+dateStr+':'+(pg.id||'')+':'+(pg.img?pg.img.length:0)}
+function hwThumb(dateStr,cb){
+ const pg=hwFirstPage(dateStr);if(!pg||!pg.img)return;
+ const key=hwThumbKey(dateStr,pg);
+ if(_hwThumbMem[key]){cb(_hwThumbMem[key]);return}
+ try{const c=localStorage.getItem(key);if(c){_hwThumbMem[key]=c;cb(c);return}}catch(e){}
+ const im=new Image();
+ im.onload=()=>{try{
+   const S=240,cv=document.createElement('canvas');cv.width=S;cv.height=S;
+   const side=Math.min(im.naturalWidth,im.naturalHeight);
+   cv.getContext('2d').drawImage(im,0,0,side,side,0,0,S,S);
+   const url=cv.toDataURL('image/jpeg',.72);
+   _hwThumbMem[key]=url;
+   try{localStorage.setItem(key,url)}catch(e){/* 配额满就只用内存缓存 */}
+   cb(url);
+  }catch(e){cb(pg.img)}};
+ im.onerror=()=>cb(pg.img);
+ im.src=pg.img;
+}
+function hwHydrateThumbs(){
+ $$('#view img[data-hwthumb]').forEach(im=>{
+  hwThumb(im.dataset.hwthumb,url=>{if(im.isConnected)im.src=url})});
+}
+function hwGalBarHtml(){return `<div class="hwgalbar"><div class="seg2">
+ <button data-hwgal="hw" class="${hwGalMode==='hw'?'on':''}">📖 手写</button>
+ <button data-hwgal="ev" class="${hwGalMode==='ev'?'on':''}">日程</button></div></div>`}
+function bindHwGal(){
+ $$('#view [data-hwgal]').forEach(b=>b.onclick=()=>{hwGalMode=b.dataset.hwgal;
+  localStorage.setItem('calHwGalMode',hwGalMode);render()});
+ $$('#view .hwcell.has').forEach(n=>n.onclick=ev=>{ev.stopPropagation();
+  cur=parseD(n.dataset.d);if(window.__openHw)window.__openHw(n.dataset.d)});
+ $$('#view .hwcell:not(.has)').forEach(n=>n.onclick=()=>{cur=parseD(n.dataset.d);view='day';render()});
+ hwHydrateThumbs();
+ $$('#view [data-hwmonth]').forEach(n=>n.onclick=()=>{cur=new Date(cur.getFullYear(),+n.dataset.hwmonth,1);view='month';render()});
+}
+function hwCellHtml(d,dim){
+ const s=dstr(d),pg=hwFirstPage(s),e=DB.handwriting&&DB.handwriting[s];
+ const cnt=e&&e.pages?e.pages.length:0;
+ return `<button type="button" data-d="${s}" class="hwcell${pg?' has':''}${dim?' dim':''}${isToday(d)?' today':''}" aria-label="${s}${pg?' 手写笔记':''}">`+
+  (pg?`<img data-hwthumb="${s}" alt="" loading="lazy">`:'')+
+  `<span class="dnum2">${d.getDate()}</span>`+
+  (cnt>1?`<span class="pgcnt">${cnt} 页</span>`:'')+`</button>`;
+}
 function renderMonth(){
  const y=cur.getFullYear(),mo=cur.getMonth(),first=new Date(y,mo,1);
  const start=new Date(y,mo,1-((first.getDay()+6)%7));
- let h='<div class="mowrap"><div class="mohd">'+'一二三四五六日'.split('').map(c=>`<span>周${c}</span>`).join('')+'</div><div class="mo">';
+ if(hwGalMode==='hw'){
+  let h=hwGalBarHtml()+'<div class="mohd">'+'一二三四五六日'.split('').map(c=>`<span>周${c}</span>`).join('')+'</div><div class="hwmo">';
+  for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);
+   h+=hwCellHtml(d,d.getMonth()!==mo)}
+  $('#view').innerHTML=h+'</div>';bindHwGal();return;
+ }
+ let h=hwGalBarHtml()+'<div class="mowrap"><div class="mohd">'+'一二三四五六日'.split('').map(c=>`<span>周${c}</span>`).join('')+'</div><div class="mo">';
  const scope=[];
  for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const s=dstr(d);
   const dayEvs=evOn(s);scope.push(...dayEvs);
@@ -1906,7 +1987,7 @@ function renderMonth(){
   h+=`<div data-d="${s}" class="${d.getMonth()!==mo?'dim':''}"><span class="${isToday(d)?'todaynum':''}">${d.getDate()}</span>`+
    show.map(e=>`<span class="mev" data-title="${esc(e.title)}" data-date="${s}" data-start="${e.start||''}" style="${evStyle(e)}" title="${esc(e.title)}">${e.start?(e.seg&&e.seg.contFrom?'00:00':e.start)+' ':''}${fxTitleHtml(e,'',false)}${fxMonthText(e)}</span>`).join('')+
    (more>0?`<div class="mmore">+${more} more</div>`:'')+'</div>'}
- $('#view').innerHTML=h+'</div></div>';bindDays();
+ $('#view').innerHTML=h+'</div></div>';bindDays();bindHwGal();
  $$('#view .mev').forEach(n=>n.onclick=ev=>{ev.stopPropagation();
   const e=scope.find(x=>x.title===n.dataset.title&&x.date===n.dataset.date&&(x.start||'')===n.dataset.start);
   if(!e)return;
@@ -1915,14 +1996,23 @@ function renderMonth(){
 }
 function renderYear(){
  const M=['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
- let h='<div class="yr">';
+ if(hwGalMode==='hw'){
+  let h=hwGalBarHtml()+'<div class="hwyr">';
+  for(let mo=0;mo<12;mo++){const first=new Date(cur.getFullYear(),mo,1),days=new Date(cur.getFullYear(),mo+1,0).getDate();
+   h+=`<div><h3 data-hwmonth="${mo}">${M[mo]}</h3><div class="hwmini">`+'一二三四五六日'.split('').map(c=>`<span class="wd">${c}</span>`).join('');
+   for(let i=0;i<(first.getDay()+6)%7;i++)h+='<span></span>';
+   for(let d=1;d<=days;d++)h+=hwCellHtml(new Date(cur.getFullYear(),mo,d),false);
+   h+='</div></div>'}
+  $('#view').innerHTML=h+'</div>';bindHwGal();return;
+ }
+ let h=hwGalBarHtml()+'<div class="yr">';
  for(let mo=0;mo<12;mo++){const first=new Date(cur.getFullYear(),mo,1),days=new Date(cur.getFullYear(),mo+1,0).getDate();
   h+=`<div><h3>${M[mo]}</h3><div class="mini">`+'一二三四五六日'.split('').map(c=>`<i class="dim">${c}</i>`).join('');
   for(let i=0;i<(first.getDay()+6)%7;i++)h+='<i></i>';
   for(let d=1;d<=days;d++){const dt=new Date(cur.getFullYear(),mo,d);
    h+=`<i data-d="${dstr(dt)}" class="${isToday(dt)?'todaynum':''}">${d}</i>`}
   h+='</div></div>'}
- $('#view').innerHTML=h+'</div>';bindDays();
+ $('#view').innerHTML=h+'</div>';bindDays();bindHwGal();
 }
 function bindDays(){$$('#view [data-d]').forEach(n=>n.onclick=()=>{cur=parseD(n.dataset.d);view='day';render()})}
 function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
@@ -3980,7 +4070,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=34;
+const APP_VER=35;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
@@ -5027,8 +5117,9 @@ setSaveState(DB.settings.repo&&DB.settings.token?'同步中…':'● 仅本机�
   hwIdx=0;hwSel=null;hwEdit=true;
   page.classList.add('open');renderHw();
  }
- function closeHw(){page.classList.remove('open');$('#hwOcr').classList.remove('open');
+ function closeHw(){page.classList.remove('open');$('#hwOcr').classList.remove('open');if(view==='month'||view==='year')render();
   if(location.hash.startsWith('#handwriting'))history.replaceState(null,'',location.pathname+location.search)}
+ window.__openHw=openHw;
  $('#hwBtn').onclick=()=>openHw();
  $('#hwBack').onclick=closeHw;
  $('#hwPrev').onclick=()=>{if(hwIdx>0){hwIdx--;hwSel=null;renderHw()}};
