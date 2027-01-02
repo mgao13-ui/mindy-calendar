@@ -34,7 +34,7 @@ html[data-theme=light][data-skin=ios-light]{--bg:#f2f2f7;--card:#fff;--card2:#e5
 html[data-theme=dark][data-skin=ios-dark]{--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--tx:#fff;--mut:#98989f;--acc1:#ff453a;--acc2:#0a84ff;--acc3:#ff453a;--acc4:#30d158;--danger:#ff453a;--line:#38383a;--hour:#2c2c2e;--head:rgba(0,0,0,.82);--bar:rgba(28,28,30,.88);--shadow:0 8px 30px rgba(0,0,0,.5)}
 html[data-theme=light][data-skin=samsung-light]{--bg:#fff;--card:#f7f7f7;--card2:#ededed;--tx:#000;--mut:#757575;--acc1:#0381fe;--acc2:#0381fe;--acc3:#ff6b6b;--acc4:#00bfa5;--danger:#e5484d;--line:#e6e6e6;--hour:#f0f0f0;--head:rgba(255,255,255,.86);--bar:rgba(247,247,247,.92);--shadow:0 8px 30px rgba(0,0,0,.07)}
 html[data-theme=dark][data-skin=samsung-dark]{--bg:#000;--card:#171717;--card2:#252525;--tx:#fff;--mut:#a6a6a6;--acc1:#4da3ff;--acc2:#4da3ff;--acc3:#ff7a7a;--acc4:#2dd4bf;--danger:#ff6b6b;--line:#2e2e2e;--hour:#252525;--head:rgba(0,0,0,.86);--bar:rgba(23,23,23,.92);--shadow:0 8px 30px rgba(0,0,0,.5)}
-html,body{height:100%}body{display:flex;flex-direction:column;margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"SF Pro Text","SF Pro","PingFang SC",sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+html{height:100%}body{height:100vh;height:100dvh;height:var(--appH,100dvh);min-height:-webkit-fill-available;overflow:hidden;display:flex;flex-direction:column;margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"SF Pro Text","SF Pro","PingFang SC",sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
 header{position:sticky;top:0;z-index:50;background:var(--head);backdrop-filter:blur(20px) saturate(1.6);padding:14px 18px 10px;border-bottom:.5px solid var(--line)}
 .row{display:flex;align-items:center;gap:10px}.grow{flex:1}
 h1{font-size:30px;margin:0;font-weight:700;letter-spacing:-.02em}h1 span{color:var(--mut);font-weight:400}
@@ -50,7 +50,7 @@ html[data-theme=dark] .seg button.on{background:#636366}
 .titlerow h1>*{display:inline-flex;align-items:center;line-height:1}
 .navgroup{display:flex;align-items:center;gap:0;flex:none;height:44px}
 .navgroup .navbtn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:44px;padding:0;line-height:0}
-#stage{position:relative;margin:10px 14px 14px;flex:1;min-height:0;display:flex;overflow:hidden}
+#stage{position:relative;margin:10px 14px calc(10px + env(safe-area-inset-bottom));flex:1 1 auto;min-height:0;display:flex;overflow:hidden}
 .view{position:relative;flex:1;min-width:0;background:var(--card);border-radius:28px;box-shadow:var(--shadow);padding:14px 12px 84px;overflow-y:auto;overflow-x:hidden}
 /* all-day 行照截图：左侧 all-day 标签，右侧每行彩色圆点/圆圈 + 纯文字标题，
    不用全宽色条；下方一条细分隔线 */
@@ -1453,6 +1453,10 @@ html[data-theme=dark] .aimodeseg button.on{background:#636366;color:#fff}
 </div>
 
 <script>
+/* iPad 全屏高度：用 innerHeight 同步 --appH，底部不再留黑条 */
+const _setAppH=()=>document.documentElement.style.setProperty('--appH',window.innerHeight+'px');
+_setAppH();addEventListener('resize',_setAppH);addEventListener('orientationchange',()=>setTimeout(_setAppH,60));
+if(window.visualViewport)visualViewport.addEventListener('resize',_setAppH);
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const pad=n=>String(n).padStart(2,'0');
 const dstr=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -4190,7 +4194,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=41;
+const APP_VER=42;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
@@ -4451,7 +4455,11 @@ async function ghPull(){if(ghDirty){await ghPush();if(ghDirty){ghOfflineState();
   if(!hasData(remote)&&hasData(DB)){/* 远端是空的、本机有内容：不覆盖本机，改把本机推上去 */
    ghLastPayload=null;ghDirty=true;await ghPush();return}
   if(remote.canvases||Array.isArray(remote.calendars)){
+   const hwBefore=JSON.stringify(Object.keys(DB.handwriting||{}).sort().map(k=>[k,(DB.handwriting[k].pages||[]).length]));
    const needCalPush=mergeRemoteData(remote);
+   const hwAfter=JSON.stringify(Object.keys(DB.handwriting||{}).sort().map(k=>[k,(DB.handwriting[k].pages||[]).length]));
+   /* V42: 数据拉下来后月/年手写图墙要重渲染，不然先渲染的空格子一直空着 */
+   if(hwBefore!==hwAfter&&(view==='month'||view==='year'))render();
    persistGhLocal();localStorage.setItem('calDiary',JSON.stringify(DB));
    if(needCalPush){/* 本机日历/地址远端还没有：标脏补推，别当已保存吞掉 */
     ghLastPayload=null;ghDirty=true;ghQueueSave(ghPayloadStr());
