@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="日历日记">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><script>var _t=localStorage.getItem("calTheme")||"auto";document.documentElement.dataset.theme=_t==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;document.documentElement.dataset.skin=localStorage.getItem("calSkin")||"orange"</script>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><script>var _t=localStorage.getItem("calTheme")||"auto";document.documentElement.dataset.theme=_t==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;var _s=localStorage.getItem("calSkin")||"orange";document.documentElement.dataset.skin=_s;if(_s.endsWith("-light"))document.documentElement.dataset.theme="light";if(_s.endsWith("-dark"))document.documentElement.dataset.theme="dark"</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -29,6 +29,11 @@ html[data-theme=dark][data-skin=mint]{--acc1:#2fd4c4;--acc2:#4cc9b8;--acc3:#7fe0
 html[data-theme=dark][data-skin=berry]{--acc1:#ff7d9c;--acc2:#ff8fab;--acc3:#ffd166;--acc4:#a3c9a8}
 html[data-theme=dark][data-skin=sea]{--acc1:#6fb1f0;--acc2:#7db8f5;--acc3:#4fd1c5;--acc4:#ffd166}
 html[data-theme=dark][data-skin=lemon]{--acc1:#ffb84d;--acc2:#ffb84d;--acc3:#9ccc7a;--acc4:#7fd8e8}
+/* 原生干净主题：背景/卡片/文字一起换，日历颜色不动 */
+html[data-skin=ios-light]{--bg:#f2f2f7;--card:#fff;--card2:#e5e5ea;--tx:#000;--mut:#8e8e93;--acc1:#ff3b30;--acc2:#007aff;--acc3:#ff3b30;--acc4:#34c759;--danger:#ff3b30;--line:#c6c6c8;--hour:#e5e5ea;--head:rgba(242,242,247,.82);--bar:rgba(255,255,255,.86);--shadow:0 8px 30px rgba(0,0,0,.08)}
+html[data-theme=dark][data-skin=ios-dark],html[data-skin=ios-dark]{--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--tx:#fff;--mut:#98989f;--acc1:#ff453a;--acc2:#0a84ff;--acc3:#ff453a;--acc4:#30d158;--danger:#ff453a;--line:#38383a;--hour:#2c2c2e;--head:rgba(0,0,0,.82);--bar:rgba(28,28,30,.88);--shadow:0 8px 30px rgba(0,0,0,.5)}
+html[data-skin=samsung-light]{--bg:#fff;--card:#f7f7f7;--card2:#ededed;--tx:#000;--mut:#757575;--acc1:#0381fe;--acc2:#0381fe;--acc3:#ff6b6b;--acc4:#00bfa5;--danger:#e5484d;--line:#e6e6e6;--hour:#f0f0f0;--head:rgba(255,255,255,.86);--bar:rgba(247,247,247,.92);--shadow:0 8px 30px rgba(0,0,0,.07)}
+html[data-theme=dark][data-skin=samsung-dark],html[data-skin=samsung-dark]{--bg:#000;--card:#171717;--card2:#252525;--tx:#fff;--mut:#a6a6a6;--acc1:#4da3ff;--acc2:#4da3ff;--acc3:#ff7a7a;--acc4:#2dd4bf;--danger:#ff6b6b;--line:#2e2e2e;--hour:#252525;--head:rgba(0,0,0,.86);--bar:rgba(23,23,23,.92);--shadow:0 8px 30px rgba(0,0,0,.5)}
 html,body{height:100%}body{display:flex;flex-direction:column;margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"SF Pro Text","SF Pro","PingFang SC",sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
 header{position:sticky;top:0;z-index:50;background:var(--head);backdrop-filter:blur(20px) saturate(1.6);padding:14px 18px 10px;border-bottom:.5px solid var(--line)}
 .row{display:flex;align-items:center;gap:10px}.grow{flex:1}
@@ -1195,7 +1200,6 @@ html[data-theme=dark] .aimodeseg button.on{background:#636366;color:#fff}
  <div class="setH">外观</div>
  <div class="seg" id="themeSeg" style="display:inline-flex"><button data-t="auto">跟随系统</button><button data-t="light">浅色</button><button data-t="dark">深色</button></div>
  <div class="setH">主题</div>
- <p class="hint">每套主题 4 个高光色：今天标记、按钮链接、当前时间线、点缀。点一套立刻换，只改高光，不动日历的颜色。</p>
  <div class="skins" id="skinGrid"></div>
  <div class="setH">日历</div>
  <p class="hint">每个日历填它的秘密 iCal 地址（Google 日历设置 → 集成日历 → 秘密地址）。同步时会自动读 Google 日历的颜色（iCal 里带颜色时）；没带就点色块、或下面一排 Google 常用色里选一个对上的。自己选过颜色后，同步不再覆盖。开关关掉就不显示、不同步。iCal 地址随日历配置存进私有仓库（mindy-reader-app，只有填了 token 的设备能读），这样 iPad/手机输一次 token 就能拉到日历和日程，不用每台重填地址；公开仓库不存地址。同步先试直连；Google 不让网页直连时，会依次借公共代理（codetabs / allorigins 等）转一下——代理能看到这个秘密地址和日历内容，这是网页版绕不过去的；介意的话就别填，或用完在 Google 里重置秘密地址。</p>
@@ -3432,7 +3436,11 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(the
 $('#themeBtn').onclick=()=>{const order=['auto','light','dark'];
  localStorage.setItem('calTheme',order[(order.indexOf(themeMode())+1)%3]);applyTheme()};
 $('#themeSeg').onclick=e=>{if(e.target.dataset.t){localStorage.setItem('calTheme',e.target.dataset.t);applyTheme()}};
-const SKINS=[['orange','橘子汽水',['#f2704d','#e8873a','#2a9d8f','#f2c14e']],
+const SKINS=[['ios-light','iOS 浅色',['#007aff','#ff3b30','#34c759','#8e8e93']],
+ ['ios-dark','iOS 深色',['#0a84ff','#ff453a','#30d158','#98989f']],
+ ['samsung-light','三星 One UI 浅色',['#0381fe','#00bfa5','#ff6b6b','#757575']],
+ ['samsung-dark','三星 One UI 深色',['#4da3ff','#2dd4bf','#ff7a7a','#a6a6a6']],
+ ['orange','橘子汽水',['#f2704d','#e8873a','#2a9d8f','#f2c14e']],
  ['grape','葡萄汽水',['#8b7cf6','#7a5fd0','#ff8fab','#6ec6e8']],
  ['mint','薄荷苏打',['#1fa396','#2b8a7e','#57cc99','#ffb37e']],
  ['berry','树莓奶油',['#e4577a','#c94f78','#f6bd60','#84a98c']],
@@ -3440,6 +3448,7 @@ const SKINS=[['orange','橘子汽水',['#f2704d','#e8873a','#2a9d8f','#f2c14e']]
  ['lemon','柠檬汽水',['#e8a13a','#d98a2b','#7fb069','#5ec8d8']]];
 function applySkin(){const cur=localStorage.getItem('calSkin')||'orange';
  document.documentElement.dataset.skin=cur;
+ if(cur.endsWith('-light')||cur.endsWith('-dark')){localStorage.setItem('calTheme',cur.endsWith('-dark')?'dark':'light');applyTheme()}
  $('#skinGrid').innerHTML=SKINS.map(([id,nm,cols])=>
   `<button class="skincard${id===cur?' on':''}" data-skin="${id}"><div class="nm">${nm}</div><div class="dots">${cols.map(c=>`<i style="background:${c}"></i>`).join('')}</div></button>`).join('')}
 applySkin();
@@ -4070,7 +4079,7 @@ $('#syncBtn').onclick=syncAll;
 /* 版本号：像读书 app 的 Vxxx，每次推送更新前把 APP_VER 加 1（只改这一处，
    顶栏徽章和设置里都从这里读）。她看 V 号就知道有没有升到最新。
    刷新版本=注销 SW、清缓存、带时间戳重载 */
-const APP_VER=36;
+const APP_VER=37;
 (function(){const el=$('#verInfo'),badge=$('#verBadge');
  if(badge)badge.textContent='V'+APP_VER;
  if(el)el.textContent='本机版本 V'+APP_VER;
